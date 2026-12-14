@@ -137,3 +137,134 @@ body {
 .formulario small.error {
   color: #b3261e;
 }
+
+/* Oferta pública (VG-6, P-01) */
+.oferta section + section {
+  margin-top: 2rem;
+}
+
+.portada h1 {
+  margin-bottom: 0.25rem;
+}
+
+.estado-inscripciones {
+  display: inline-block;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #e8f1fb;
+  color: var(--color-primario);
+  font-weight: 600;
+}
+
+.selector-sede {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.selector-sede button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-primario);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-primario);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.selector-sede button[aria-pressed='true'] {
+  background: var(--color-primario);
+  color: #fff;
+}
+
+.lista-franjas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-franja {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+}
+
+.tarjeta-franja > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.horas {
+  font-variant-numeric: tabular-nums;
+  color: #444;
+}
+
+.cupos {
+  font-weight: 600;
+}
+
+.cupos-libres {
+  color: #1b6e2f;
+}
+
+.cupos-pocos {
+  color: #8a5300;
+}
+
+.cupos-agotado {
+  color: #b3261e;
+}
+
+.boton-secundario {
+  min-height: 44px;
+  text-align: center;
+}
+
+.boton[aria-disabled='true'] {
+  background: #ccc;
+  color: #555;
+  cursor: not-allowed;
+}
+
+.lista-simple {
+  padding-left: 1.25rem;
+}
+
+.nota {
+  color: #555;
+}
+
+.tabla-precios {
+  width: 100%;
+  max-width: 420px;
+  border-collapse: collapse;
+}
+
+.tabla-precios th,
+.tabla-precios td {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+}
+
+.tabla-precios td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.aviso {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #8a5300;
+  background: #fff7e6;
+}
