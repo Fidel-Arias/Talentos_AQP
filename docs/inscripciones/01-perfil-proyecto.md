@@ -297,7 +297,7 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 ## 1.9 Estándares, Metodologías, Técnicas y Herramientas
 
 - **Estándares:** ISO/IEC/IEEE 29148:2018 para los requerimientos; ISO/IEC 25010 para clasificar los RNF; OWASP Top 10 para seguridad web; PCI DSS en alcance SAQ-A, porque los pagos se tokenizan en Mercado Pago; IEEE 829 para el plan de pruebas (Fase 3); Ley N.º 29733 para datos personales.
-- **Metodología de gestión:** Scrum adaptado a un equipo de 2 integrantes dentro de un equipo integral de 4, con sprints de 2 semanas. Se justifica porque los requisitos del cliente cambian y porque la disponibilidad del propietario exige entregar incrementos cortos y validables.
+- **Metodología de gestión:** Scrum adaptado a un plazo de **dos días** (14 y 15 de diciembre de 2026) con el equipo integral de 4: un backlog priorizado en Jira, historias pequeñas que se cierran por PR y un corte de control al final de cada día. Se justifica porque el plazo es fijo, los requisitos del cliente cambian y la disponibilidad del propietario exige incrementos cortos y validables.
 - **Proceso de desarrollo:** iterativo incremental, con monolito modular (router → service → repository), Git Flow, Conventional Commits y PR con revisión (`CONTRIBUTING.md`).
 
 **Tabla 19. Mapeo etapa – técnica – herramienta**
@@ -497,7 +497,7 @@ flowchart LR
 | Matrículas por año | 360 (línea base, 1.2) |
 | Tiempo por intervención manual del propietario | 10 min |
 | Valor de la hora del propietario | S/ 20 |
-| Desarrollo del módulo valorizado | 2 integrantes × 10 h/sem × 8 semanas × S/ 15/h |
+| Inversión en desarrollo | Precio de la Entrega 1 acordado con la academia: **S/ 1,700** (Jira VG-13). Construida en 2 días por el equipo de 4 |
 | Tasa de descuento referencial | 10 % anual (≈ 0.80 % mensual) |
 | Horizonte | 12 meses |
 
@@ -506,12 +506,12 @@ flowchart LR
 | Criterio | Tipo | Resultado |
 |---|---|---|
 | Competencias del equipo, licencias, infraestructura | Técnico | Viable. Stack de código abierto que el equipo domina |
-| Inversión inicial: desarrollo valorizado (S/ 2,400) + dominio (S/ 60) | Económico | **S/ 2,460** |
+| Inversión inicial: precio de la Entrega 1 (S/ 1,700) + dominio (S/ 60) | Económico | **S/ 1,760** |
 | Costo operativo mensual (VPS) | Económico | ≈ S/ 25 al mes. Las comisiones de Mercado Pago las asume la academia en cada cobro |
 | Beneficio anual: 360 × 4 intervenciones × 10 min = 240 h × S/ 20 | Económico | **S/ 4,800 al año** (S/ 400 al mes) |
-| VAN a 12 meses (flujo neto de S/ 375 al mes) | Financiero | **≈ S/ 1,815 (positivo)** |
-| TIR | Financiero | **≈ 10.8 % mensual**, por encima de la tasa de descuento |
-| Periodo de recuperación | Financiero | **≈ 6.6 meses** |
+| VAN a 12 meses (flujo neto de S/ 375 al mes) | Financiero | **≈ S/ 2,515 (positivo)** |
+| TIR | Financiero | **≈ 18.5 % mensual**, por encima de la tasa de descuento |
+| Periodo de recuperación | Financiero | **≈ 4.7 meses** |
 
 **Conclusión:** el módulo es técnica, económica y financieramente viable bajo los supuestos declarados. El gasto de caja cabe en el presupuesto de S/ 700 del sistema integral.
 
@@ -537,35 +537,32 @@ flowchart LR
 ### EDT
 
 1. **Análisis:** 1.1 Diagnóstico y línea base · 1.2 Requerimientos y casos de uso · 1.3 Alternativas y evaluación · 1.4 Perfil aprobado
-2. **Desarrollo:** 2.1 Diseño (arquitectura, datos, interfaces) · 2.2 Sprint 1: acceso de usuarios, catálogo y consulta pública · 2.3 Sprint 2: inscripción y cupos · 2.4 Sprint 3: pago con Mercado Pago y webhooks · 2.5 Sprint 4: carnet, panel admin y entrenador
+2. **Desarrollo (Entrega 1):** 2.1 Diseño (arquitectura, datos, interfaces) · 2.2 Base: esqueleto, acceso, modelo de datos y catálogo, landing y asistente · 2.3 API de oferta e inscripción con cupos, comprobante PDF y despliegue · 2.4 Pago con Checkout Pro y webhook, panel admin y pago manual
 3. **Cierre:** 3.1 Pruebas y aceptación · 3.2 Implantación piloto · 3.3 Manuales · 3.4 Informe final y sustentación
 
-**Tabla 30. Cronograma general** *(semanas del curso; los responsables se asignan entre los integrantes del equipo)*
+**Tabla 30. Cronograma general** *(plazo real: 14 y 15 de diciembre de 2026; responsables según Jira)*
 
-| Actividad | Duración | Predecesora | Responsable |
+| Actividad | Fecha | Predecesora | Responsable |
 |---|---|---|---|
-| 1.1 Diagnóstico y línea base | Sem. 1–2 | — | Integrante A ⚠️ |
-| 1.2 Requerimientos y casos de uso | Sem. 2–3 | 1.1 | Integrantes A y B |
-| 1.3 Alternativas, evaluación y trade-offs | Sem. 3–4 | 1.2 | Integrante B ⚠️ |
-| 1.4 Perfil aprobado (hito) | Fin sem. 4 | 1.3 | Equipo / propietario |
-| 2.1 Diseño | Sem. 5–6 | 1.4 | Integrantes A y B |
-| 2.2 Sprint 1: acceso, catálogo y consulta pública | Sem. 5–6 | 2.1 (parcial) | — |
-| 2.3 Sprint 2: inscripción y cupos | Sem. 7–8 | 2.2 | — |
-| 2.4 Sprint 3: pago y webhooks | Sem. 9–10 | 2.3 | — |
-| 2.5 Sprint 4: carnet, panel admin y entrenador | Sem. 11–12 | 2.4 | — |
-| 3.1 Pruebas y aceptación | Sem. 13–14 | 2.5 | Integrantes A y B |
-| 3.2 Implantación piloto | Sem. 14–15 | 3.1 | — |
-| 3.3–3.4 Manuales, informe y sustentación | Sem. 15–16 | 3.2 | — |
+| 1.1–1.3 Diagnóstico, requerimientos, alternativas y evaluación | 14-dic (día 1) | — | Daniel y Vladimir |
+| 1.4 Perfil (hito; falta la validación del propietario) | 14-dic | 1.3 | Equipo / propietario |
+| 2.1 Diseño (arquitectura, datos, interfaces) | 14-dic | 1.4 (parcial) | Daniel |
+| 2.2 Base: esqueleto (VG-23), acceso (VG-25), modelo (VG-5), landing (VG-6) y asistente (VG-7) | 14-dic | 2.1 (parcial) | André y Daniel |
+| 2.3 API de inscripción (VG-8), comprobante PDF (VG-10) y despliegue (VG-24) | 15-dic, mañana | 2.2 | André y Fidel |
+| 2.4 Checkout Pro y webhook (VG-9), panel admin y pago manual (VG-11) | 15-dic, mediodía | 2.3 | Fidel y André |
+| 3.1 Integración y pruebas de punta a punta | 15-dic, tarde | 2.4 | Equipo |
+| 3.2 Despliegue final | 15-dic, tarde | 3.1 | Fidel |
+| 3.3–3.4 Manuales, informe y entrega | 15-dic, cierre | 3.2 | Equipo |
 
-**Costos:** desarrollo valorizado S/ 2,400; dominio S/ 60; VPS ≈ S/ 25 al mes (compartido con el sistema integral); licencias S/ 0; comisiones de la pasarela variables, a cargo de la academia. Detalle en 1.12.
+**Costos:** desarrollo de la Entrega 1 S/ 1,700 (precio acordado); dominio S/ 60; VPS ≈ S/ 25 al mes (compartido con el sistema integral); licencias S/ 0; comisiones de la pasarela variables, a cargo de la academia. Detalle en 1.12.
 
 **Tabla 31. Matriz de riesgos inicial**
 
 | Riesgo | Categoría | Probabilidad | Impacto | Mitigación |
 |---|---|---|---|---|
 | El propietario no tiene tiempo para validar requerimientos ni pruebas | Negocio | Alta | Alto | Sesiones de 20 min agendadas; validación asíncrona con capturas o prototipos por mensaje; validar con personal delegado |
-| El acceso de usuarios (incluido ahora en el módulo) consume tiempo del MVP | Gestión | Media | Medio | Hacer primero correo y contraseña; Google en el mismo sprint si alcanza el tiempo |
-| La academia no entrega su cuenta de Mercado Pago a tiempo | Técnico | Media | Alto | Desarrollar y probar con credenciales de prueba; solicitar la cuenta desde el Sprint 1 |
+| El acceso de usuarios (incluido ahora en el módulo) consume tiempo del MVP | Gestión | Media | Medio | Hacer primero correo y contraseña; Google como ampliación (VG-29) |
+| La academia no entrega su cuenta de Mercado Pago a tiempo | Técnico | Media | Alto | Desarrollar y probar con credenciales de prueba; solicitar la cuenta el día 1 (VG-12) |
 | Sobrecupo por inscripciones simultáneas | Técnico | Media | Alto | Bloqueo transaccional al reservar el cupo y prueba de concurrencia (RNF-02) |
 | Cambios de horarios, precios o categorías | Negocio | Alta | Medio | Catálogo configurable por el administrador (RF-14, RF-15) |
 | Baja adopción digital de los apoderados | Negocio | Media | Medio | Interfaz móvil simple, pago presencial alternativo (RF-11), prueba de usabilidad |
