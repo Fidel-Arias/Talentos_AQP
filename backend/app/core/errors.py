@@ -59,6 +59,36 @@ class PagoRechazado(ErrorDominio):
     http_status = status.HTTP_402_PAYMENT_REQUIRED
 
 
+class CredencialesInvalidas(ErrorDominio):
+    codigo = "CREDENCIALES_INVALIDAS"
+    mensaje = "Correo o contraseña incorrectos."
+    http_status = status.HTTP_401_UNAUTHORIZED
+
+
+class NoAutenticado(ErrorDominio):
+    codigo = "NO_AUTENTICADO"
+    mensaje = "Inicia sesión para continuar."
+    http_status = status.HTTP_401_UNAUTHORIZED
+
+
+class CorreoYaRegistrado(ErrorDominio):
+    codigo = "CORREO_YA_REGISTRADO"
+    mensaje = "Ya existe una cuenta con ese correo."
+    http_status = status.HTTP_409_CONFLICT
+
+
+class NoAutorizado(ErrorDominio):
+    codigo = "NO_AUTORIZADO"
+    mensaje = "No tienes permiso para realizar esta acción."
+    http_status = status.HTTP_403_FORBIDDEN
+
+
+class DemasiadosIntentos(ErrorDominio):
+    codigo = "DEMASIADOS_INTENTOS"
+    mensaje = "Demasiados intentos. Espera un minuto y vuelve a intentarlo."
+    http_status = status.HTTP_429_TOO_MANY_REQUESTS
+
+
 def _respuesta(http_status: int, codigo: str, mensaje: str, **extra: Any) -> JSONResponse:
     return JSONResponse(
         status_code=http_status, content={"codigo": codigo, "mensaje": mensaje, **extra}
