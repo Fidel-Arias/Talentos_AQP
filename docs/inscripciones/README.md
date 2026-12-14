@@ -1,0 +1,36 @@
+# Módulo de Inscripción y Matrícula
+
+Documentación del módulo dentro del sistema integral Talentos AQP. Rama de trabajo: `feature/inscripciones-matricula`.
+
+El trabajo sigue las tres fases del libro *Proyecto de Fin de Carrera* (Torres Gamarra, UCSM, 2026). Cada unidad pasa por el ciclo **avance → revisión entre los integrantes → validación con el propietario → ajuste** y se cierra con su checklist de autoevaluación. No hay asesor externo.
+
+Las decisiones de arquitectura, tecnología y presupuesto del sistema integral están en [`docs/sistema/`](../sistema/evaluacion-alternativas-y-tecnologia.md).
+
+## Documentos
+
+| Documento | Contenido |
+|---|---|
+| [01-perfil-proyecto.md](01-perfil-proyecto.md) | Fase 1: Perfil de Proyecto (14 unidades) |
+| [preguntas-validacion.md](preguntas-validacion.md) | Preguntas abiertas para la academia y el equipo |
+| [fuentes/](fuentes/) | Registro de entrevistas y otras fuentes, citadas como E-01, E-02… |
+
+## Estado de la Fase 1: Perfil de Proyecto
+
+| Unidad | Estado |
+|---|---|
+| 1. Introducción | Borrador provisional (se redacta al final) |
+| 2. Problema | Listo. Línea base: 4 intervenciones por matrícula, ≈ 360 matrículas al año |
+| 3. Objetivos y glosario | Borrador |
+| 4. Justificación, alcance y limitaciones | Borrador |
+| 5. Diseño metodológico | Borrador |
+| 6. Stakeholders | Borrador |
+| 7. Antecedentes | Omitida por decisión del equipo |
+| 8. Estado del arte | Borrador |
+| 9. Estándares y herramientas | Borrador |
+| 10. Requerimientos y casos de uso | Borrador |
+| 11. Alternativas | Listo (matrices en `docs/sistema/`) |
+| 12. Evaluación económica | Listo: VAN ≈ S/ 1,815, TIR ≈ 10.8 % mensual, recuperación ≈ 6.6 meses |
+| 13. Trade-offs | Borrador |
+| 14. Gestión del proyecto | Borrador |
+
+Fase 2 (Avance) y Fase 3 (Informe Final): por iniciar.
