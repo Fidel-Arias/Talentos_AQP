@@ -108,7 +108,7 @@ xychart-beta
 
 | Concepto | Supuesto | Costo estimado (S/) |
 |---|---|---|
-| Servidor VPS de 2 vCPU y 2–4 GB de RAM (API + PostgreSQL + frontend). Proveedor elegido en 3.5.1: InterServer, ≈ S/ 270 | US$ 5–8 al mes × 12 | 225 – 360 |
+| Servidor VPS de 2 vCPU y 2–4 GB de RAM (API + PostgreSQL + frontend). Proveedor elegido en 3.5.1: InterServer, 3 slices, ≈ S/ 405 | US$ 5–8 al mes × 12 | 225 – 360 |
 | Dominio `.com` por 1 año (`.pe` es más caro ⚠️) | US$ 12–16 | 45 – 60 |
 | Certificado TLS (Let's Encrypt) | Gratuito | 0 |
 | Correo transaccional para confirmaciones (capa gratuita: Brevo, Resend o similar) | Menos de 100 correos al día | 0 |
@@ -355,7 +355,23 @@ Los demás criterios mantienen sus pesos (confiabilidad 20 %, recursos 10 %, ope
 
 **Decisión del equipo (2026-12-14):** la latencia **no es prioritaria** y Vultr Santiago es **demasiado caro**. Por eso rige el escenario de costo priorizado.
 
-**Decisión final: InterServer, 2 slices (2 vCPU, 4 GB), ≈ S/ 270 al año (4.20 puntos).**
+**Decisión final: InterServer (4.20 puntos).** La matriz evaluó el plan de 2 slices.
+
+**Tamaño contratado (decisión del equipo, 2026-12-14): 3 slices**, comprados desde la cuenta de InterServer de un integrante del equipo:
+
+| Plan | Recursos | Precio mensual | Costo de 12 meses |
+|---|---|---|---|
+| 3 slices | 3 vCPU, 6 GB de RAM, 120 GB SSD, 6 TB de transferencia (cada slice: 1 vCPU, 2 GB, 40 GB, 2 TB ⚠️ verificar al comprar) | US$ 9 | ≈ S/ 405 |
+
+- **Presupuesto:** S/ 405 del VPS + S/ 60 del dominio = S/ 465. Con la contingencia de S/ 140 suma S/ 605, dentro de los S/ 700.
+- **Para qué sirve el margen:** API, PostgreSQL y Caddy usan menos de 2 GB. El resto deja espacio para crecer y para un entorno de pruebas (staging) en el mismo servidor, separado por su propio `docker compose`.
+- **Cambio de tamaño:** InterServer cobra por slice, así que se puede bajar a 2 slices o subir más adelante.
+
+**Riesgo de que la cuenta sea de un integrante, y cómo mitigarlo:**
+- El servidor de producción del cliente queda en una cuenta personal.
+- Las credenciales de acceso (panel de InterServer y SSH) se guardan en un gestor de contraseñas compartido del equipo, con al menos dos integrantes con acceso.
+- Al entregar el proyecto, el servicio se transfiere a una cuenta a nombre de la academia, o se documenta quién lo administra y paga.
+- Para la Ley 29733, el titular de los datos es la academia; el equipo y el proveedor actúan como encargados del tratamiento.
 
 **Centro de datos: Nueva Jersey (Secaucus).** InterServer ofrece Nueva Jersey, Dallas y Los Ángeles. La mayor parte del tráfico de Perú sale por cable submarino de Lima a Miami y de ahí sigue dentro de EE. UU.:
 
@@ -376,7 +392,7 @@ Nueva Jersey y Dallas quedan prácticamente empatados. Se elige Nueva Jersey por
 **Datos que quedan por verificar, sin que cambien la decisión:**
 1. **DonWeb:** confirmar con el integrante que lo cotizó su precio regular. Solo cambiaría el resultado si ofrece 2–4 GB por ≤ US$ 6 al mes sin promoción.
 
-InterServer factura mes a mes: si la experiencia no convence, migrar es restaurar el respaldo en otro servidor (diseño de datos, 7.1).
+InterServer factura mes a mes (≈ S/ 34 al mes con 3 slices): si la experiencia no convence, migrar es restaurar el respaldo en otro servidor (diseño de datos, 7.1).
 
 **Datos fuera del Perú (Ley 29733):** salvo el VPS en Lima, todas las opciones están en el extranjero. Es un **flujo transfronterizo** de datos personales: se informa en el texto del consentimiento, nombrando al proveedor y el país (⚠️ verificar los requisitos vigentes del reglamento).
 
@@ -421,7 +437,7 @@ InterServer factura mes a mes: si la experiencia no convence, migrar es restaura
 | Base de datos | PostgreSQL 16 | PostgreSQL 16 | 4.85 | ✅ Confirmada |
 | Autenticación | JWT + refresh rotativo | JWT + refresh (sesión en servidor 4.85) | 3.85 | ✅ Se mantiene por decisión del equipo (ver 3.4) |
 | Hosting | Pendiente | VPS + Docker Compose | 4.30 | ➕ Nueva |
-| Proveedor del VPS | Pendiente | InterServer, 2 slices, Nueva Jersey (≈ S/ 270 al año) | 4.20 (costo priorizado) | ➕ Nueva (confirmar precio al comprar) |
+| Proveedor del VPS | Pendiente | InterServer, 3 slices (3 vCPU, 6 GB), Nueva Jersey (≈ S/ 405 al año) | 4.20 (costo priorizado) | ➕ Nueva (confirmar precio al comprar) |
 | Pasarela | Mercado Pago | Mercado Pago | 4.85 | ✅ Confirmada (verificar tarifas) |
 | Presupuesto | No definido | S/ 410–560 de S/ 700 | — | ➕ Nuevo |
 
