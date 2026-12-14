@@ -1,0 +1,19 @@
+# Fin de línea LF en el repositorio y en la copia de trabajo, también en Windows.
+# Evita que Prettier y Ruff fallen por CRLF cuando core.autocrlf=true.
+* text=auto eol=lf
+
+# Scripts de Windows con CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binarios
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

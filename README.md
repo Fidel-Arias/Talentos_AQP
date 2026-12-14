@@ -25,7 +25,7 @@ docker compose up --build
 # Backend (necesita PostgreSQL corriendo; puedes levantar solo la BD con: docker compose up db)
 cd backend
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+pip install -c requirements.lock -e ".[dev]"
 alembic upgrade head
 uvicorn app.main:app --reload
 
@@ -44,6 +44,20 @@ alembic upgrade head
 ```
 
 Los modelos nuevos se registran en `backend/app/db/models.py` para que Alembic los detecte.
+
+### Dependencias
+
+Las versiones exactas del backend están en `backend/requirements.lock` (para Python 3.12, válido en Linux, Windows y macOS). Docker y la CI instalan con ese archivo. Para agregar o actualizar una dependencia:
+
+```bash
+cd backend
+# 1. Editar pyproject.toml
+# 2. Regenerar el lock (requiere uv: https://docs.astral.sh/uv/)
+uv pip compile pyproject.toml --extra dev --universal --python-version 3.12 --no-header -o requirements.lock
+# 3. Commitear pyproject.toml y requirements.lock juntos
+```
+
+El frontend ya fija sus versiones en `frontend/package-lock.json` (`npm ci`).
 
 ## Estructura
 
