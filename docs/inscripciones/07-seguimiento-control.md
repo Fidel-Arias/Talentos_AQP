@@ -1,0 +1,151 @@
+# Fase 2 — Unidad 7. Seguimiento y Control del Proyecto
+## Módulo de Inscripción y Matrícula (MVP)
+
+> **Estado:** v0.1. **Corte 1: cierre del día 1 (14-dic-2026).**
+> **Plazo real:** la Entrega 1 se entrega el **15-dic-2026**. El trabajo empezó el 14-dic, así que el proyecto dura **dos días**.
+> **Línea base:** el alcance de la Entrega 1 en Jira (épica VG-4, 10 historias de desarrollo) y su orden de trabajo. El cronograma de 16 semanas del Perfil (Tabla 30) **no aplica** (cambio C-08).
+
+---
+
+## 1. Mecanismo de seguimiento
+
+| Elemento | Cómo se hace | Frecuencia |
+|---|---|---|
+| Tablero | **Jira**, proyecto VG. Estados Por hacer → En curso → En revisión → Finalizado | Continua: cada integrante mueve sus historias |
+| Integración | PR a `develop` con la CI de GitHub Actions en verde (lint, tipos, migraciones y pruebas) | En cada cambio |
+| Punto de control | Corte en este documento: avance planificado frente al real, cambios, riesgos y acciones | **Al cierre del día 1 y en la entrega (día 2)** |
+| Bitácora técnica | Tabla 46 de la [Unidad 6](06-implementacion.md) | En cada corte |
+
+---
+
+## 2. Avance planificado frente al real
+
+**Cómo se mide.** Avance de la Entrega 1 por **puntos de las historias Finalizadas**. Los puntos son estimados, porque Jira no los tiene:
+
+| Historia | Puntos |
+|---|---|
+| VG-23 esqueleto | 3 |
+| VG-25 acceso | 5 |
+| VG-5 modelo de datos | 5 |
+| VG-6 landing | 3 |
+| VG-7 asistente | 5 |
+| VG-8 API de inscripción | 8 |
+| VG-9 pagos | 8 |
+| VG-11 panel admin | 5 |
+| VG-10 PDF | 3 |
+| VG-24 despliegue | 5 |
+| **Total** | **50** |
+
+**Plan:** repartir los 50 puntos en los dos días: **25 al cierre del día 1 y 50 al del día 2**. Es el orden de VG-4: esqueleto → modelo → acceso y el resto en paralelo → integración → despliegue.
+
+**Tabla 7-1. Control de avance (Tabla 49 del libro)**
+
+| Corte | Planificado | Real | Desviación | Acción correctiva |
+|---|---|---|---|---|
+| 1 — cierre del día 1 (14-dic) | 25 pts (50 %) | 21 pts (**42 %**) | **−4 pts (−8 pp)** | Ver sección 5: redistribuir las historias de André y fijar la ruta crítica del día 2 |
+| 2 — entrega (15-dic) | 50 pts (100 %) | | | |
+
+**Detalle del corte 1**
+
+| Historia | Responsable | Puntos | Estado al corte 1 |
+|---|---|---|---|
+| VG-23 Esqueleto | André | 3 | ✅ Finalizado (PR #2) |
+| VG-25 Registro e inicio de sesión | André | 5 | ✅ Finalizado (PR #3) |
+| VG-6 Landing y oferta | André | 3 | ✅ Finalizado (PR #4), **con datos simulados** |
+| VG-7 Asistente de inscripción | André | 5 | ✅ Finalizado (PR #4), **con datos simulados** |
+| VG-5 Modelo de datos y catálogo | Daniel | 5 | ✅ Finalizado (PR #5) |
+| VG-8 API de oferta e inscripción | André | 8 | ⬜ Por hacer. **Ruta crítica**: sin ella, las pantallas no usan datos reales |
+| VG-9 Pago con Checkout Pro | Fidel | 8 | ⬜ Por hacer, sin código |
+| VG-11 Panel admin y pago manual | André | 5 | ⬜ Por hacer |
+| VG-10 Comprobante PDF | André | 3 | ⬜ Por hacer |
+| VG-24 Despliegue con HTTPS | Fidel | 5 | ⬜ Por hacer |
+
+**Lectura.** Al cierre del día 1, la base está en `develop` y probada:
+- estructura del proyecto;
+- registro e inicio de sesión;
+- modelo de datos y catálogo de 360 cupos;
+- pantallas públicas;
+- documentación de las Fases 1 y 2.
+
+Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cupos, el pago con webhook y el despliegue con HTTPS. Las pantallas de VG-6 y VG-7 cuentan como terminadas, pero solo funcionarán de verdad cuando exista VG-8.
+
+**Documentación del libro al corte 1:**
+- Fase 1 (Perfil): redactada; falta la validación del propietario.
+- Fase 2: Unidades 1 a 4 y 6 redactadas, 5 no aplica y 7 es este documento.
+- Fase 3: pendiente.
+
+---
+
+## 3. Registro de cambios
+
+**Tabla 7-2. Cambios de alcance, tiempo y costo**
+
+| ID | Fecha | Tipo | Cambio | Justificación | Impacto | Registro |
+|---|---|---|---|---|---|---|
+| C-01 | 14-dic | Alcance | El MVP se divide en entregas. La **Entrega 1** incluye cuenta con correo, oferta, inscripción con reserva de cupo, Checkout Pro, pago manual, comprobante PDF y panel admin mínimo. Quedan fuera Google, Bricks, examen y vista del entrenador, correos, devoluciones y auditoría, cambio de nivel y carnet QR | Acuerdo con el cliente por S/ 1,700 y el plazo de dos días | Se postergan RF-18, RF-19 y RF-21 y la versión QR de RF-13. Los diseños 02 a 04 se conservan completos | Jira VG-4 y VG-14; Unidad 4 §2.1 |
+| C-02 | 14-dic | Alcance | Pago con **Checkout Pro** (redirección) en lugar del formulario embebido (Bricks) | Menos trabajo y menos riesgo | La pantalla de pago se simplifica. Bricks pasa a VG-15. `PLAN.md` y `CLAUDE.md` siguen diciendo Bricks ⚠️ | Jira VG-9 y VG-15 |
+| C-03 | 14-dic | Alcance | Nuevo medio de pago manual: **transferencia** | Pedido del cliente | `pagos.medio` acepta `transferencia`; el número de operación es único por medio | Jira VG-5, PR #5 |
+| C-04 | 14-dic | Alcance | **Comprobante PDF** en lugar del carnet digital con QR | Pedido del cliente | RF-13 se cumple en su versión PDF (VG-10); el QR pasa a VG-19 | Jira VG-10 y VG-19 |
+| C-05 | 14-dic | Gestión | VG-8 pasa de Daniel a André | Redistribución del equipo | André concentra 7 de las 10 historias de desarrollo (riesgo N-2) | Jira VG-8 |
+| C-06 | 14-dic | Gestión | El backlog se lleva en **Jira** en lugar de GitHub Projects | Herramienta del equipo | Ninguno en alcance | Unidad 6 §1 |
+| C-07 | 14-dic | Costo | VPS InterServer de 3 *slices* en Nueva Jersey, desde la cuenta de un integrante: unos US$ 9 al mes, S/ 405 al año | Matriz de decisión con el costo como criterio principal | Caja: 405 + 60 (dominio) + 140 (reserva) = **S/ 605 ≤ S/ 700** | `docs/sistema/` §3.5.1 |
+| C-08 | 14-dic | **Tiempo** | El proyecto se entrega el **15-dic**: dos días en lugar de las 16 semanas de la Tabla 30 del Perfil | Plazo real del curso y del cliente | Seguimiento por día y no por semana. Solo se construye la Entrega 1. **La Tabla 30 y el costo valorizado del Perfil (8 semanas) quedan desactualizados** ⚠️ | Este documento |
+
+---
+
+## 4. Estado de los riesgos
+
+**Tabla 7-3. Riesgos de la Fase 1 (Tabla 31) al corte 1**
+
+| Riesgo | Estado | Evidencia | Acción |
+|---|---|---|---|
+| El propietario no tiene tiempo para validar | **Materializándose** | Perfil y pantallas sin validar. P-05 (paquetes), P-06 (tarde) y P-10 (primer pago) sin respuesta | VG-12 (Vladimir): un solo mensaje con todas las preguntas **hoy**, con respuesta antes de la entrega |
+| El acceso consume tiempo del MVP | **Mitigado** | VG-25 terminada el día 1; Google pasó a VG-29 | — |
+| La cuenta de Mercado Pago de la academia no llega a tiempo | **Abierto, crítico** | No se ha pedido formalmente. Con la entrega mañana, es muy probable que no esté | Entregar VG-9 funcionando con **credenciales de prueba** y dejar documentado el paso a producción |
+| Sobrecupo por inscripciones simultáneas | **Mitigación en curso** | La base ya impone matrícula única, FK horario-franja y READ COMMITTED (PR #5) | VG-8 incluye la prueba de concurrencia del RNF-02 |
+| Cambios de horarios, precios o categorías | **Materializado (parcial)** | Franjas de la mañana provisionales; tarde y paquetes pendientes | Catálogo configurable; los cambios se hacen con migraciones nuevas |
+| Baja adopción digital | Sin cambios | Se mide en la Fase 3 (RNF-06) | — |
+| Conflictos de integración entre ramas | **Mitigado** | 7 PR mergeados el día 1, sin conflictos y con la CI en verde | Mantener PR pequeños el día 2 |
+| Exposición de datos de menores | **Mitigación parcial** | Roles, consentimiento y DNI solo del alumno; la auditoría completa pasó a VG-28 | HTTPS en VG-24; revisar los permisos de cada endpoint en VG-8 y VG-11 |
+
+**Tabla 7-4. Riesgos nuevos**
+
+| ID | Riesgo | Probabilidad | Impacto | Acción |
+|---|---|---|---|---|
+| N-1 | Un pago llega cuando la reserva ya venció y no queda cupo, pero **el cliente no acepta devoluciones** | Media | Alto | Definir la regla con el cliente (VG-12); mientras tanto, el pago queda marcado para revisión del admin |
+| N-2 | **Cuello de botella:** André tiene 3 de las 5 historias pendientes (VG-8, VG-10 y VG-11), incluida la ruta crítica, para un solo día | **Alta** | **Alto** | Redistribuir (sección 5) |
+| N-3 | VG-24 (despliegue) queda para el final y depende del dominio, el VPS y las variables de producción | Alta | Alto | Empezar el despliegue en paralelo desde temprano, con lo que ya hay en `develop` |
+| N-4 | El VPS está a nombre de un integrante | Media | Medio | Gestor de contraseñas; transferir la cuenta a la academia al entregar |
+
+---
+
+## 5. Acciones correctivas para el día 2
+
+La desviación es de **−8 pp** y queda un solo día. Acciones:
+
+1. **Redistribuir las historias de André (N-2).** Daniel quedó libre al cerrar VG-5 y puede tomar **VG-10 (comprobante PDF)**, que solo depende del modelo, o apoyar VG-8. André se concentra en **VG-8**, que es la ruta crítica, y luego en VG-11.
+2. **Desplegar en paralelo (N-3).** Fidel prepara el VPS, el dominio, HTTPS y Docker Compose con lo que ya está en `develop`, sin esperar a VG-9.
+3. **Pagos con credenciales de prueba.** VG-9 se entrega probado en el entorno de prueba de Mercado Pago. El paso a la cuenta real de la academia queda como tarea posterior documentada.
+4. **Cliente (VG-12), hoy:** un solo mensaje con P-05, P-06, P-10, N-1 y el pedido de la cuenta de Mercado Pago.
+
+**Tabla 7-5. Ruta del día 2 (15-dic)**
+
+| Orden | Historia | Responsable propuesto | Depende de |
+|---|---|---|---|
+| 1 | VG-8 API de oferta e inscripción | André | VG-5 ✅ |
+| 1 | VG-24 VPS, dominio y HTTPS | Fidel | — |
+| 1 | VG-10 Comprobante PDF | Daniel (propuesto) | VG-5 ✅ |
+| 2 | VG-9 Checkout Pro y webhook (credenciales de prueba) | Fidel | VG-8 |
+| 2 | VG-11 Panel admin y pago manual | André | VG-8 |
+| 3 | Integración en `develop`, despliegue final y prueba de punta a punta | Equipo | Todo lo anterior |
+
+---
+
+## 6. Checklist de autoevaluación (Tabla 50)
+
+| Criterio | Cumple |
+|---|---|
+| Existe un mecanismo de seguimiento con frecuencia definida y aplicada de forma consistente | Sí (sección 1): un corte al cierre de cada día |
+| El avance real se compara cuantitativamente contra el avance planificado | Sí (Tabla 7-1): 42 % real frente a 50 % planificado |
+| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-08) |
+| Ante desviaciones significativas, se documentan acciones correctivas concretas | Sí (sección 5 y Tabla 7-5) |
