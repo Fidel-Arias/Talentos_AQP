@@ -11,6 +11,7 @@ Las decisiones de arquitectura, tecnología y presupuesto del sistema integral e
 | Documento | Contenido |
 |---|---|
 | [01-perfil-proyecto.md](01-perfil-proyecto.md) | Fase 1: Perfil de Proyecto (14 unidades) |
+| [02-diseno-solucion.md](02-diseno-solucion.md) | Fase 2, Unidad 1: Diseño de la solución |
 | [preguntas-validacion.md](preguntas-validacion.md) | Preguntas abiertas para la academia y el equipo |
 | [fuentes/](fuentes/) | Registro de entrevistas y otras fuentes, citadas como E-01, E-02… |
 
@@ -33,4 +34,16 @@ Las decisiones de arquitectura, tecnología y presupuesto del sistema integral e
 | 13. Trade-offs | Borrador |
 | 14. Gestión del proyecto | Borrador |
 
-Fase 2 (Avance) y Fase 3 (Informe Final): por iniciar.
+## Estado de la Fase 2: Avance de Proyecto
+
+| Unidad | Documento | Estado |
+|---|---|---|
+| 1. Diseño de la solución | [02-diseno-solucion.md](02-diseno-solucion.md) | Borrador |
+| 2. Selección de tecnología | [`docs/sistema/`](../sistema/evaluacion-alternativas-y-tecnologia.md) | Listo (se mantiene el stack de `PLAN.md`) |
+| 3. Diseño de datos | — | Siguiente |
+| 4. Diseño de interfaces | — | Pendiente |
+| 5. Diseño para IA | — | No aplica (opcional en el libro) |
+| 6. Implementación | — | Pendiente |
+| 7. Seguimiento y control | — | Pendiente |
+
+Fase 3 (Informe Final): por iniciar.
