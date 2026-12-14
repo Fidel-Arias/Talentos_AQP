@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
 from app.core.errors import registrar_manejadores
+from app.modules.auth.router import router as auth_router
 
 
 def create_app() -> FastAPI:
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
     # Routers de los módulos. Ejemplo (VG-8):
     # from app.modules.inscripciones.router import router as inscripciones_router
     # api.include_router(inscripciones_router)
+    api.include_router(auth_router)
 
     app.include_router(api)
     return app
