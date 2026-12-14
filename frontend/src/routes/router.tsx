@@ -39,7 +39,16 @@ export const rutas = [
           </RutaProtegida>
         ),
       },
-      { path: 'pago/:resultado', element: <ResultadoPagoPage /> },
+      {
+        // Al volver de Mercado Pago se espera a recuperar la sesión (cookie de refresh)
+        // para consultar la inscripción y ofrecer el comprobante (VG-10).
+        path: 'pago/:resultado',
+        element: (
+          <RutaProtegida>
+            <ResultadoPagoPage />
+          </RutaProtegida>
+        ),
+      },
       {
         path: 'admin',
         element: (

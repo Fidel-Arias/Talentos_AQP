@@ -4,7 +4,7 @@
 // navegador con el mismo contrato (mocks/). Solo funciona en desarrollo: el build de
 // producción siempre llama al backend real y no incluye los mocks.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiGet, apiPost } from '../../api/client'
+import { apiArchivo, apiGet, apiPost } from '../../api/client'
 import { apiSimulada } from './mocks/api'
 import type {
   Inscripcion,
@@ -22,6 +22,8 @@ export interface InscripcionesApi {
   listarInscripciones(): Promise<Inscripcion[]>
   /** Crea la preferencia de Checkout Pro y devuelve la URL a la que se redirige (VG-9). */
   iniciarPago(id: number): Promise<PreferenciaPago>
+  /** Comprobante de matrícula en PDF (VG-10). Solo el dueño de la inscripción o un admin. */
+  descargarComprobante(id: number): Promise<Blob>
 }
 
 const real: InscripcionesApi = {
@@ -33,6 +35,7 @@ const real: InscripcionesApi = {
   crearInscripcion: (datos) => apiPost<Inscripcion>('/inscripciones', datos),
   listarInscripciones: () => apiGet<Inscripcion[]>('/inscripciones'),
   iniciarPago: (id) => apiPost<PreferenciaPago>(`/inscripciones/${id}/checkout`, {}),
+  descargarComprobante: (id) => apiArchivo(`/inscripciones/${id}/comprobante`),
 }
 
 export const usaMocks = import.meta.env.DEV && import.meta.env.VITE_USAR_MOCKS === 'true'

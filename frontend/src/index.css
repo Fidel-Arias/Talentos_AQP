@@ -506,3 +506,8 @@ button.boton:disabled {
 .campo label {
   font-weight: 600;
 }
+
+/* Comprobante de matrícula (VG-10) */
+.comprobante {
+  margin-top: 0.75rem;
+}
