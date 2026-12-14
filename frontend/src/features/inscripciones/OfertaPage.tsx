@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
-import { inscripcionesApi } from './api'
-import type { Categoria, Franja, Oferta, Turno } from './contrato'
+import { useOferta } from './api'
+import type { Categoria, Franja, Oferta, Turno } from './tipos'
 
 // VG-6 · P-01: landing y oferta pública (RF-01, RF-02).
 
@@ -156,15 +155,7 @@ function Precios({ oferta }: { oferta: Oferta }) {
 }
 
 export default function OfertaPage() {
-  const {
-    data: oferta,
-    isPending,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['oferta'],
-    queryFn: () => inscripcionesApi.obtenerOferta(),
-  })
+  const { data: oferta, isPending, isError, refetch } = useOferta()
 
   return (
     <div className="oferta">
