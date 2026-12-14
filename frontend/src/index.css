@@ -268,3 +268,241 @@ body {
   border-left: 4px solid #8a5300;
   background: #fff7e6;
 }
+/* Asistente de inscripción y mis inscripciones (VG-7) */
+.asistente,
+.lista-inscripciones {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.progreso {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #555;
+}
+
+.progreso progress {
+  flex: 1;
+  height: 0.5rem;
+  accent-color: var(--color-primario);
+}
+
+.formulario-paso {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.formulario-paso label:not(.opcion) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.formulario-paso input:not([type='radio'], [type='checkbox']),
+.formulario-paso select {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.formulario-paso input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.formulario-paso fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.formulario-paso legend {
+  font-weight: 600;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.opcion input {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.formulario-paso small {
+  color: #666;
+}
+
+.formulario-paso small.error {
+  color: #b3261e;
+}
+
+.acciones {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.acciones .boton,
+.formulario-paso button.boton,
+.asistente button.boton,
+.lista-inscripciones button.boton {
+  min-height: 44px;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.boton.boton-secundario {
+  background: #fff;
+  color: var(--color-primario);
+  border: 1px solid var(--color-primario);
+}
+
+.info {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: #e8f1fb;
+}
+
+.alerta-error {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: #fdecea;
+  color: #8c1d18;
+}
+
+.alerta-error p {
+  margin: 0 0 0.5rem;
+}
+
+.texto-consentimiento {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0 0.75rem;
+  font-size: 0.9rem;
+  color: #333;
+}
+
+.contador {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: #fff7e6;
+  font-variant-numeric: tabular-nums;
+}
+
+.contador-vencido {
+  background: #fdecea;
+  color: #8c1d18;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+}
+
+.resumen dt {
+  font-weight: 600;
+}
+
+.resumen dd {
+  margin: 0;
+  text-align: right;
+}
+
+.resumen .total {
+  padding-top: 0.5rem;
+  border-top: 1px solid #ddd;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.lista-inscripciones {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-inscripcion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+}
+
+.tarjeta-inscripcion h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.tarjeta-inscripcion p {
+  margin: 0.25rem 0;
+}
+
+.chip {
+  align-self: flex-start;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.chip-ok {
+  background: #e3f4e7;
+  color: #1b6e2f;
+}
+
+.chip-pendiente {
+  background: #fff7e6;
+  color: #8a5300;
+}
+
+.chip-apagado {
+  background: #eee;
+  color: #555;
+}
+
+@media (max-width: 400px) {
+  .resumen {
+    grid-template-columns: 1fr;
+  }
+
+  .resumen dd {
+    text-align: left;
+  }
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.campo label {
+  font-weight: 600;
+}

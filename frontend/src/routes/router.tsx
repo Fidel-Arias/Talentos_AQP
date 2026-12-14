@@ -6,6 +6,7 @@ import RegistroPage from '../features/auth/RegistroPage'
 import RutaProtegida from '../features/auth/RutaProtegida'
 import { SesionProvider } from '../features/auth/SesionProvider'
 import InscripcionPage from '../features/inscripciones/InscripcionPage'
+import MisInscripcionesPage from '../features/inscripciones/MisInscripcionesPage'
 import OfertaPage from '../features/inscripciones/OfertaPage'
 import ResultadoPagoPage from '../features/inscripciones/ResultadoPagoPage'
 import NoEncontradoPage from './NoEncontradoPage'
@@ -27,6 +28,14 @@ export const rutas = [
         element: (
           <RutaProtegida>
             <InscripcionPage />
+          </RutaProtegida>
+        ),
+      },
+      {
+        path: 'mis-inscripciones',
+        element: (
+          <RutaProtegida>
+            <MisInscripcionesPage />
           </RutaProtegida>
         ),
       },
