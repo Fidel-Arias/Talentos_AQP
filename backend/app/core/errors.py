@@ -1,0 +1,89 @@
+"""Errores de dominio y formato único de respuesta de error (diseño 7.12).
+
+Los services lanzan subclases de ``ErrorDominio``; los routers no capturan nada.
+Un manejador global las traduce a ``{"codigo": ..., "mensaje": ...}``.
+"""
+
+from typing import Any
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+
+class ErrorDominio(Exception):
+    codigo: str = "ERROR"
+    mensaje: str = "Ocurrió un error."
+    http_status: int = status.HTTP_400_BAD_REQUEST
+
+    def __init__(self, mensaje: str | None = None) -> None:
+        if mensaje is not None:
+            self.mensaje = mensaje
+        super().__init__(self.mensaje)
+
+
+class NoEncontrado(ErrorDominio):
+    codigo = "NO_ENCONTRADO"
+    mensaje = "El recurso no existe."
+    http_status = status.HTTP_404_NOT_FOUND
+
+
+class CupoAgotado(ErrorDominio):
+    codigo = "CUPO_AGOTADO"
+    mensaje = "La franja ya no tiene cupos disponibles."
+    http_status = status.HTTP_409_CONFLICT
+
+
+class MatriculaDuplicada(ErrorDominio):
+    codigo = "MATRICULA_DUPLICADA"
+    mensaje = "El alumno ya tiene una matrícula vigente en este periodo."
+    http_status = status.HTTP_409_CONFLICT
+
+
+class ReservaVencida(ErrorDominio):
+    codigo = "RESERVA_VENCIDA"
+    mensaje = "La reserva de cupo venció. Vuelve a inscribirte."
+    http_status = status.HTTP_410_GONE
+
+
+class CategoriaIncompatible(ErrorDominio):
+    codigo = "CATEGORIA_INCOMPATIBLE"
+    mensaje = "La franja elegida no corresponde a la categoría del alumno."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+class PagoRechazado(ErrorDominio):
+    codigo = "PAGO_RECHAZADO"
+    mensaje = "El pago fue rechazado."
+    http_status = status.HTTP_402_PAYMENT_REQUIRED
+
+
+def _respuesta(http_status: int, codigo: str, mensaje: str, **extra: Any) -> JSONResponse:
+    return JSONResponse(
+        status_code=http_status, content={"codigo": codigo, "mensaje": mensaje, **extra}
+    )
+
+
+def registrar_manejadores(app: FastAPI) -> None:
+    @app.exception_handler(ErrorDominio)
+    async def _dominio(_: Request, exc: ErrorDominio) -> JSONResponse:
+        return _respuesta(exc.http_status, exc.codigo, exc.mensaje)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validacion(_: Request, exc: RequestValidationError) -> JSONResponse:
+        detalle = [
+            {"campo": ".".join(str(p) for p in e["loc"][1:]), "mensaje": e["msg"]}
+            for e in exc.errors()
+        ]
+        return _respuesta(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "DATOS_INVALIDOS",
+            "Revisa los datos enviados.",
+            detalle=detalle,
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+        codigo = "NO_ENCONTRADO" if exc.status_code == 404 else "ERROR_HTTP"
+        return _respuesta(exc.status_code, codigo, str(exc.detail))
