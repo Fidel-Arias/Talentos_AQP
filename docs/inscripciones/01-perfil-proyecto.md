@@ -576,7 +576,7 @@ flowchart LR
 
 ## Pendientes para cerrar la Fase 1
 
-1. Confirmar con el propietario los datos que no están en la entrevista (P-05, P-06, P-10, P-20). No bloquean: el catálogo y los precios son configurables.
+1. Confirmar con el propietario los datos que no están en la entrevista (P-05, P-06, P-10). No bloquean: el catálogo y los precios son configurables.
 2. Acordar con el equipo los límites del módulo frente a `pagos` y `auth` (P-14, P-15).
 3. Revisión entre los integrantes y validación del Perfil con el propietario.
 4. Redactar la introducción definitiva al cierre del proyecto.
