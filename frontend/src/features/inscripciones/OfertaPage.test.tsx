@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { inscripcionesApi } from './api'
-import { ofertaSimulada } from './datosSimulados'
+import { ofertaSimulada } from './mocks/oferta'
 import OfertaPage from './OfertaPage'
 
 function renderizar() {

@@ -18,5 +18,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Los tests usan la API de inscripciones simulada.
+    env: { VITE_USAR_MOCKS: 'true' },
   },
 })
