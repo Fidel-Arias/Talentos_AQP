@@ -1,0 +1,44 @@
+"""Punto de entrada de la API de Talentos AQP."""
+
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import get_settings
+from app.core.errors import registrar_manejadores
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="Talentos AQP API",
+        version="0.1.0",
+        # Documentación interactiva desactivada en producción (OWASP A05).
+        docs_url=None if settings.es_produccion else "/api/docs",
+        redoc_url=None,
+        openapi_url=None if settings.es_produccion else "/api/openapi.json",
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origenes,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    registrar_manejadores(app)
+
+    api = APIRouter(prefix="/api/v1")
+
+    @api.get("/health", tags=["sistema"])
+    def health() -> dict[str, str]:
+        return {"estado": "ok"}
+
+    # Routers de los módulos. Ejemplo (VG-8):
+    # from app.modules.inscripciones.router import router as inscripciones_router
+    # api.include_router(inscripciones_router)
+
+    app.include_router(api)
+    return app
+
+
+app = create_app()
