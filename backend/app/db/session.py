@@ -1,7 +1,9 @@
 """Sesión de base de datos: una transacción por request (Unit of Work)."""
 
 from collections.abc import Iterator
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -12,7 +14,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_db() -> Iterator[Session]:
-    """Dependencia de FastAPI. Hace commit si el request termina bien y rollback si falla."""
+    """Abre la sesión, hace commit si el endpoint termina bien y rollback si falla."""
     db = SessionLocal()
     try:
         yield db
@@ -22,3 +24,10 @@ def get_db() -> Iterator[Session]:
         raise
     finally:
         db.close()
+
+
+# Usar siempre este alias en los routers: `def crear(..., db: DbSession)`.
+# scope="function" hace que el commit ocurra ANTES de enviar la respuesta. Con el
+# scope por defecto, el commit corre después y un error al confirmar (p. ej. una
+# restricción UNIQUE de cupo o de pago) dejaría al cliente con un 201 falso.
+DbSession = Annotated[Session, Depends(get_db, scope="function")]
