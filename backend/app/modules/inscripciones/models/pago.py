@@ -68,6 +68,14 @@ class Pago(IdMixin, Base):
             unique=True,
             postgresql_where=text(f"estado = '{EstadoPago.APROBADO}'"),
         ),
+        # Como máximo un pago pendiente por inscripción: un doble clic en "Pagar" no crea
+        # dos pagos ni dos preferencias en Mercado Pago (diseño de datos §4.2).
+        Index(
+            "ux_pagos_pendiente",
+            "inscripcion_id",
+            unique=True,
+            postgresql_where=text(f"estado = '{EstadoPago.PENDIENTE}'"),
+        ),
         # Un voucher no se usa dos veces en el mismo medio.
         Index(
             "ux_pagos_operacion",
