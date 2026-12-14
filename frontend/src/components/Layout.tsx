@@ -1,6 +1,7 @@
-import { Link, Outlet } from 'react-router'
+import { Link, Outlet, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from '../api/client'
+import { useSesion } from '../features/auth/sesion'
 
 function EstadoApi() {
   const { isSuccess, isError } = useQuery({
@@ -9,6 +10,34 @@ function EstadoApi() {
   })
   const texto = isSuccess ? 'API conectada' : isError ? 'API sin conexión' : 'Conectando…'
   return <small className="estado-api">{texto}</small>
+}
+
+function MenuSesion() {
+  const { usuario, cargando, cerrarSesion } = useSesion()
+  const navigate = useNavigate()
+
+  if (cargando) return null
+  if (!usuario) {
+    return (
+      <>
+        <Link to="/login">Ingresar</Link>
+        <Link to="/registro">Crear cuenta</Link>
+      </>
+    )
+  }
+  return (
+    <>
+      {usuario.rol === 'admin' && <Link to="/admin">Panel</Link>}
+      <span className="usuario">{usuario.nombres}</span>
+      <button
+        type="button"
+        className="enlace"
+        onClick={() => void cerrarSesion().finally(() => navigate('/'))}
+      >
+        Salir
+      </button>
+    </>
+  )
 }
 
 export default function Layout() {
@@ -20,6 +49,7 @@ export default function Layout() {
         </Link>
         <nav>
           <Link to="/matricula">Matricular</Link>
+          <MenuSesion />
         </nav>
       </header>
       <main className="contenido">
