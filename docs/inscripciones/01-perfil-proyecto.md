@@ -306,10 +306,10 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 |---|---|---|
 | Elicitación | Entrevista semiestructurada, observación, análisis documentario | Guía de entrevista, registro de tiempos |
 | Especificación | RF/RNF ISO 29148, casos de uso, Given-When-Then, MoSCoW | Markdown en el repo, diagramas Mermaid |
-| Gestión | Product backlog, sprints, bitácora | GitHub Projects / Issues |
+| Gestión | Product backlog, sprints, bitácora | Jira (proyecto VG) |
 | Diseño | Arquitectura en capas, modelo E-R, OpenAPI | Mermaid / draw.io, OpenAPI de FastAPI |
 | Implementación | TDD en servicios críticos (cupos, pagos) | Python 3.12 + FastAPI, SQLAlchemy 2 + Alembic, PostgreSQL 16, React + Vite + TS, Docker Compose |
-| Pagos | Checkout embebido, webhooks idempotentes | Mercado Pago Bricks + SDK Python, credenciales de prueba |
+| Pagos | Checkout Pro en la Entrega 1 (Bricks después), webhooks idempotentes | Mercado Pago + SDK Python, credenciales de prueba |
 | Calidad / CI | Análisis estático, pruebas automatizadas | Ruff, mypy, pytest, ESLint, Vitest, GitHub Actions |
 | Pruebas | Caja negra y blanca, carga, aceptación | pytest, k6, OWASP ZAP |
 
