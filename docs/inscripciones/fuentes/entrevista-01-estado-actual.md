@@ -14,8 +14,8 @@
 | E-01.4 | 08:00–09:30 señoritas de 13 a 17 años. |
 | E-01.5 | 09:30–11:00 niños de 5 a 9 años. |
 | E-01.6 | 11:00–11:30 niños de 10 a 12 años. **[Aclaración]** confirmado por el equipo. |
-| E-01.7 | Turno tarde: solo **Don Bosco** (Cayma no atiende en la tarde), desde las 13:30. |
-| E-01.8 | **[Aclaración]** Cada sede tiene **2 canchas**. En la mañana un horario usa 4 canchas (2 por sede); en la tarde, 2 canchas. |
+| E-01.7 | Turno tarde: solo **Don Bosco** (Cayma no atiende en la tarde), desde las 13:30, **con 4 canchas**. |
+| E-01.8 | **Cada horario usa 4 canchas.** En la mañana: 2 canchas en Don Bosco + 2 en Cayma (cada sede con 2). En la tarde: las 4 en Don Bosco. ("Dos canchas turno mañana, solo una en tarde" se refiere a las sedes: 2 en la mañana y 1 en la tarde.) |
 | E-01.9 | Cada cancha tiene **15 cupos**. |
 | E-01.10 | Los alumnos se organizan por grupos. |
 | E-01.11 | Se pide poder **sugerir modificaciones de nivel o categoría** de un alumno. |
@@ -48,3 +48,6 @@
 | E-01.23 | El propietario **no quiere atender llamadas**. |
 | E-01.24 | **[Aclaración]** Problema de fondo: el negocio crece y el personal, en especial el propietario, no se da abasto. El propietario quiere más tiempo lejos de las obligaciones operativas. |
 | E-01.25 | **[Aclaración]** El módulo debe incluir **pasarela de pagos**. |
+| E-01.26 | **[Aclaración]** El **propietario administra el catálogo** de horarios. |
+| E-01.27 | **[Aclaración]** El cobro se hace con **Yape**. La academia **no tiene POS** (terminal de tarjetas). |
+| E-01.28 | **[Aclaración]** El nivel no se asigna por edad: lo define un **examen de rendimiento** que el alumno rinde **después de pagar**, en su primera clase. La **edad sí define la franja horaria** (categoría). |

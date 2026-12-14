@@ -29,7 +29,7 @@
 | R-01 | **Presupuesto inicial de caja: S/ 700** para infraestructura y servicios. Horizonte asumido: 12 meses de operación ⚠️ confirmar quién lo financia y para qué periodo | Equipo / academia |
 | R-02 | Tiempo fijo del ciclo académico: 16 semanas (Fase 2 de 8 semanas) | Libro, Tabla 1 |
 | R-03 | Equipo de 4 desarrolladores trabajando en paralelo en módulos distintos | `CONTRIBUTING.md` |
-| R-04 | Escala: 2 sedes, 2 canchas por sede, 15 cupos por cancha. En la mañana caben unos 180 alumnos por grupo de días (3 bloques × 60) y hay 2 grupos de días (L-M-V y M-J-S), más el turno tarde. Total: **cientos de usuarios, no miles**, con picos en temporada de matrícula | E-01 |
+| R-04 | Escala: cada horario usa 4 canchas de 15 cupos (mañana: 2 en Don Bosco y 2 en Cayma; tarde: 4 en Don Bosco). En la mañana caben 180 alumnos por grupo de días (3 bloques × 60) y hay 2 grupos de días (L-M-V y M-J-S), más 120 por cada bloque de la tarde. Total: **cientos de usuarios, no miles**, con picos en temporada de matrícula | E-01 |
 | R-05 | Datos personales de **menores de edad** (Ley N.º 29733) y pagos con tarjeta o Yape | E-01, RNF-03 a RNF-05 |
 | S-01 | **Supuesto: el equipo domina Python y React/TypeScript.** `PLAN.md` justifica FastAPI y React por "experiencia del equipo". ⚠️ Cada integrante debe confirmar su nivel en Python, Django, FastAPI, Node, PHP y React | `PLAN.md` |
 | S-02 | Tipo de cambio referencial: **S/ 3.75 por US$** ⚠️ actualizar a la fecha de compra | Supuesto |
