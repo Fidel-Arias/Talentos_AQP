@@ -2,11 +2,29 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ErrorApi } from '../../api/client'
+import { ErrorApi, type Usuario } from '../../api/client'
+import { SesionContext, type ContextoSesion } from '../auth/sesion'
 import { inscripcionesApi } from './api'
 import InscripcionPage from './InscripcionPage'
 import MisInscripcionesPage from './MisInscripcionesPage'
 import { apiSimulada, reiniciarSimulacion } from './mocks/api'
+
+const apoderada: Usuario = {
+  id: 1,
+  nombres: 'Rosa',
+  apellidos: 'Quispe',
+  correo: 'rosa@ejemplo.com',
+  telefono: '987654321',
+  rol: 'apoderado',
+}
+
+const sesion: ContextoSesion = {
+  usuario: apoderada,
+  cargando: false,
+  iniciarSesion: async () => apoderada,
+  registrar: async () => apoderada,
+  cerrarSesion: async () => {},
+}
 
 function renderizar(elemento: React.ReactNode, ruta = '/matricula?franja=1') {
   const queryClient = new QueryClient({
@@ -14,7 +32,9 @@ function renderizar(elemento: React.ReactNode, ruta = '/matricula?franja=1') {
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[ruta]}>{elemento}</MemoryRouter>
+      <SesionContext value={sesion}>
+        <MemoryRouter initialEntries={[ruta]}>{elemento}</MemoryRouter>
+      </SesionContext>
     </QueryClientProvider>,
   )
 }
@@ -40,6 +60,7 @@ async function completarHastaReservar(dni?: string) {
   fireEvent.click(screen.getByLabelText(/Mensual/))
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
   await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
+  expect(screen.getByText(/rosa@ejemplo.com/)).toBeInTheDocument() // datos de la cuenta
   fireEvent.change(screen.getByLabelText('Soy su'), { target: { value: 'madre' } })
   fireEvent.click(screen.getByLabelText(/Declaro ser su representante legal/))
   fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
