@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 
 // Páginas de retorno de Mercado Pago Checkout Pro (back_urls): exito | pendiente | error (VG-9).
 const TEXTOS: Record<string, string> = {
@@ -17,6 +17,9 @@ export default function ResultadoPagoPage() {
       <h1>Resultado del pago</h1>
       <p>{TEXTOS[resultado] ?? TEXTOS.error}</p>
       {codigo && <p>Código de inscripción: {codigo}</p>}
+      <p>
+        <Link to="/mis-inscripciones">Ver mis inscripciones</Link>
+      </p>
     </section>
   )
 }

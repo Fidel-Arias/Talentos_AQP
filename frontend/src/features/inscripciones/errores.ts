@@ -1,0 +1,42 @@
+import { ErrorApi } from '../../api/client'
+
+export type AccionError = 'volver_horario' | 'mis_inscripciones' | 'contactar' | 'reintentar'
+
+export interface ErrorInscripcion {
+  mensaje: string
+  accion?: AccionError
+}
+
+const MENSAJES: Record<string, ErrorInscripcion> = {
+  CUPO_AGOTADO: {
+    mensaje: 'Esta franja se llenó hace un momento. Elige otra franja.',
+    accion: 'volver_horario',
+  },
+  MATRICULA_DUPLICADA: {
+    mensaje: 'Este alumno ya tiene una inscripción activa en este periodo.',
+    accion: 'mis_inscripciones',
+  },
+  CATEGORIA_INCOMPATIBLE: {
+    mensaje: 'Esta franja no corresponde a la edad del alumno. Elige otra franja.',
+    accion: 'volver_horario',
+  },
+  ALUMNO_YA_REGISTRADO: {
+    mensaje: 'No pudimos registrar este DNI. Comunícate con la academia.',
+    accion: 'contactar',
+  },
+  RESERVA_VENCIDA: {
+    mensaje: 'Tu reserva venció. Puedes volver a reservar si aún hay cupo.',
+    accion: 'volver_horario',
+  },
+}
+
+/** Traduce un error de la API al mensaje y la acción que muestra el asistente. */
+export function errorInscripcion(e: unknown): ErrorInscripcion {
+  if (!(e instanceof ErrorApi) || e.codigo === 'ERROR_RED') {
+    return {
+      mensaje: 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.',
+      accion: 'reintentar',
+    }
+  }
+  return MENSAJES[e.codigo] ?? { mensaje: e.message }
+}

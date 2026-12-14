@@ -1,0 +1,77 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { inscripcionesApi } from './api'
+import { ofertaSimulada } from './mocks/oferta'
+import OfertaPage from './OfertaPage'
+
+function renderizar() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <OfertaPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+describe('OfertaPage', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('muestra las franjas de la sede elegida con sus cupos', async () => {
+    renderizar()
+    await screen.findByRole('heading', { name: 'Horarios y cupos' })
+    // Don Bosco (primera sede): 12 cupos, sin cupos y 25 cupos.
+    expect(screen.getByRole('button', { name: 'Don Bosco' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByText('12 cupos libres')).toBeInTheDocument()
+    expect(screen.getAllByText('Sin cupos').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cayma' }))
+    expect(screen.getByText('Últimos 3 cupos')).toBeInTheDocument()
+    expect(screen.queryByText('12 cupos libres')).not.toBeInTheDocument()
+  })
+
+  it('enlaza "Inscribir" al formulario con la franja, salvo si no hay cupos', async () => {
+    renderizar()
+    const inscribir = await screen.findByRole('link', { name: /Inscribir en Señoritas 13–17/ })
+    expect(inscribir).toHaveAttribute('href', '/matricula?franja=1')
+    expect(screen.queryByRole('link', { name: /Inscribir en Niños 5–9/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Matricular' })).toHaveAttribute('href', '/matricula')
+  })
+
+  it('muestra niveles con sus días, precios vigentes y el aviso de no devoluciones', async () => {
+    renderizar()
+    const precios = await screen.findByRole('table')
+    expect(within(precios).getByText('S/ 30.00')).toBeInTheDocument()
+    expect(within(precios).getByText('S/ 170.00')).toBeInTheDocument()
+    expect(within(precios).getAllByText('Por confirmar')).toHaveLength(2)
+    expect(screen.getByText(/Avanzado:/).parentElement).toHaveTextContent(
+      'Lunes, miércoles y viernes',
+    )
+    expect(screen.getByRole('note')).toHaveTextContent('No hay devoluciones')
+  })
+
+  it('oculta los botones de inscripción si las inscripciones están cerradas', async () => {
+    const oferta = ofertaSimulada()
+    oferta.periodo.inscripciones_abiertas = false
+    vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue(oferta)
+    renderizar()
+    expect(await screen.findByText(/aún no están abiertas/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Inscribir|Matricular/ })).not.toBeInTheDocument()
+  })
+
+  it('permite reintentar si la oferta no carga', async () => {
+    const espia = vi
+      .spyOn(inscripcionesApi, 'obtenerOferta')
+      .mockRejectedValueOnce(new Error('sin red'))
+    renderizar()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('12 cupos libres')).toBeInTheDocument()
+    expect(espia).toHaveBeenCalledTimes(2)
+  })
+})
