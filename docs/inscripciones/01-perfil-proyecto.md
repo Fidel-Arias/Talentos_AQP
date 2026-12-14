@@ -420,7 +420,7 @@ flowchart LR
 |---|---|
 | Actor principal | Apoderado |
 | Precondición | El apoderado inició sesión y existe al menos una franja con cupo |
-| Flujo normal | 1. El apoderado ingresa los datos del alumno (nombres, DNI, fecha de nacimiento). 2. El sistema calcula la edad y propone la categoría y las franjas compatibles con cupo. 3. El apoderado elige sede, franja y plan. 4. Acepta el consentimiento de datos. 5. El sistema registra la inscripción en estado *pendiente de pago*, reserva el cupo en la franja y redirige al pago (CU-03) |
+| Flujo normal | 1. El apoderado ingresa los datos del alumno (nombres, DNI, fecha de nacimiento y sexo) o elige uno ya registrado para renovar. 2. El sistema calcula la edad y propone la categoría y las franjas compatibles con cupo. 3. El apoderado elige sede, franja y plan. 4. Acepta el consentimiento de datos. 5. El sistema registra la inscripción en estado *pendiente de pago*, reserva el cupo en la franja y redirige al pago (CU-03) |
 | Flujo alternativo A1 | En el paso 2 no hay franjas con cupo para la categoría: el sistema lo informa y no permite continuar |
 | Flujo alternativo A2 | En el paso 5 otro usuario tomó el último cupo: el sistema rechaza la reserva y pide elegir otro horario |
 | Flujo alternativo A3 | El DNI ya tiene matrícula vigente: el sistema rechaza el registro |
