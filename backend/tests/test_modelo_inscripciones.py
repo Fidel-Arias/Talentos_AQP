@@ -309,6 +309,19 @@ def test_un_solo_pago_aprobado_por_inscripcion(db: Session) -> None:
         _pago(db, inscripcion, estado=EstadoPago.APROBADO, mp_payment_id="222")
 
 
+def test_un_solo_pago_pendiente_por_inscripcion(db: Session) -> None:
+    """Un doble clic en "Pagar" no crea dos pagos pendientes (ux_pagos_pendiente)."""
+    inscripcion = _inscripcion(db)
+    primero = _pago(db, inscripcion)
+    with pytest.raises(IntegrityError, match="ux_pagos_pendiente"), db.begin_nested():
+        _pago(db, inscripcion)
+
+    # Si el primero se rechaza, se puede reintentar con un pago nuevo.
+    primero.estado = EstadoPago.RECHAZADO
+    db.flush()
+    _pago(db, inscripcion)
+
+
 def test_pago_de_pasarela_aprobado_requiere_id_de_mercado_pago(db: Session) -> None:
     inscripcion = _inscripcion(db)
     with pytest.raises(IntegrityError, match="ck_pagos_pasarela"), db.begin_nested():
