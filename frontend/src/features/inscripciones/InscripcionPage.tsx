@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
+import { useSesion } from '../auth/sesion'
 import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from './api'
 import { categoriaPara, edadAFecha } from './categoria'
 import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
@@ -10,7 +11,7 @@ import type { Inscripcion, Oferta, Parentesco, Plan, Sexo } from './tipos'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
 
 // VG-7 · P-05: asistente de inscripción (RF-03 a RF-09).
-// Requiere sesión de apoderado: el router lo envuelve con RutaProtegida cuando llegue VG-25.
+// Requiere sesión: el router lo envuelve con RutaProtegida (VG-25).
 
 const TOTAL_PASOS = 4
 const EDAD_MINIMA = 5
@@ -404,6 +405,7 @@ function PasoConsentimiento({
   onAtras: () => void
   onReservar: (parentesco: Parentesco) => void
 }) {
+  const { usuario } = useSesion()
   const [parentesco, setParentesco] = useState<Parentesco | ''>('')
   const [acepta, setAcepta] = useState(false)
 
@@ -416,6 +418,15 @@ function PasoConsentimiento({
     <Paso numero={3} titulo="Consentimiento de datos personales">
       <AvisoError error={error} />
       <form className="formulario-paso" onSubmit={enviar}>
+        {usuario && (
+          // Los datos del apoderado salen de su cuenta: no se pide su DNI.
+          <div className="info">
+            <strong>Apoderado:</strong> {usuario.nombres} {usuario.apellidos}
+            <br />
+            {usuario.correo}
+            {usuario.telefono && ` · ${usuario.telefono}`}
+          </div>
+        )}
         <label>
           Soy su
           <select

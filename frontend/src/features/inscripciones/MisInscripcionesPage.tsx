@@ -7,7 +7,7 @@ import { BotonPagar } from './InscripcionPage'
 import type { EstadoInscripcion, Inscripcion } from './tipos'
 
 // VG-7 · P-04 (parte): mis inscripciones y su estado (RF-12).
-// Requiere sesión de apoderado: el router lo envuelve con RutaProtegida cuando llegue VG-25.
+// Requiere sesión: el router lo envuelve con RutaProtegida (VG-25).
 
 const TONO: Record<EstadoInscripcion, string> = {
   pendiente_pago: 'pendiente',
