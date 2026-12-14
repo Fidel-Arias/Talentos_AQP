@@ -1,0 +1,126 @@
+// Tipos del contrato de la API de inscripciones (/api/v1/inscripciones).
+// Sale de docs/inscripciones/02-diseno-solucion.md §5 y del diseño de datos v0.2.
+// El backend lo implementa en VG-8. Si al implementarlo cambia algo, se ajusta aquí.
+// Montos en céntimos (INTEGER) y horas "HH:MM" en hora de Lima.
+
+export type Sexo = 'F' | 'M'
+export type Turno = 'manana' | 'tarde'
+
+export interface Periodo {
+  nombre: string // "2027"
+  fecha_inicio_clases: string // ISO date
+  fecha_corte_edad: string // ISO date: la edad se calcula a esta fecha
+  minutos_reserva: number
+  inscripciones_abiertas: boolean
+}
+
+/** Precios vigentes. null = aún no definido por la academia. */
+export interface Tarifas {
+  matricula: number
+  mensual: number
+  semestral: number | null
+  anual: number | null
+}
+
+export interface Sede {
+  id: number
+  nombre: string
+  direccion: string | null
+}
+
+export interface Categoria {
+  id: number
+  nombre: string
+  edad_min: number
+  edad_max: number
+  sexo: Sexo | null // null = mixta
+}
+
+export interface Nivel {
+  id: number
+  nombre: string
+  orden: number
+  dias: { codigo: string; nombre: string } // "MJS", "Martes, jueves y sábado"
+}
+
+export interface Franja {
+  id: number
+  sede_id: number
+  categoria_id: number
+  hora_inicio: string // "08:00"
+  hora_fin: string
+  turno: Turno
+  cupos_libres: number
+}
+
+/** GET /inscripciones/oferta (público). */
+export interface Oferta {
+  periodo: Periodo
+  tarifas: Tarifas
+  sedes: Sede[]
+  categorias: Categoria[]
+  niveles: Nivel[]
+  franjas: Franja[]
+}
+
+// --- Inscripción (VG-7) -------------------------------------------------------
+
+export type Plan = 'mensual' | 'semestral' | 'anual'
+export type Parentesco = 'madre' | 'padre' | 'tutor'
+export type EstadoInscripcion =
+  'pendiente_pago' | 'pendiente_examen' | 'matriculada' | 'vencida' | 'en_revision' | 'anulada'
+
+/** GET /inscripciones/oferta/sugerencias?fecha_nacimiento&sexo (público). */
+export interface Sugerencias {
+  edad: number // a la fecha de corte del periodo
+  categoria: Categoria | null // null = no hay categoría para esa edad y sexo
+  franjas: Franja[] // compatibles y con cupo
+}
+
+export interface AlumnoNuevo {
+  nombres: string
+  apellidos: string
+  dni: string // 8 dígitos
+  fecha_nacimiento: string // ISO date
+  sexo: Sexo
+}
+
+/** Cuerpo de POST /inscripciones (diseño de la solución §5). */
+export interface NuevaInscripcion {
+  alumno: AlumnoNuevo
+  franja_id: number
+  plan: Plan
+  consentimiento: {
+    parentesco: Parentesco
+    declara_representacion: true
+    version: string
+  }
+}
+
+/** Respuesta de POST /inscripciones (201), GET /inscripciones y GET /inscripciones/{id}. */
+export interface Inscripcion {
+  id: number
+  codigo: string // "INS-0123", para el mensaje del Yape directo
+  periodo: string
+  alumno: { nombres: string; apellidos: string; dni_enmascarado: string }
+  sede: string
+  categoria: string
+  hora_inicio: string
+  hora_fin: string
+  plan: Plan
+  estado: EstadoInscripcion
+  nivel: string | null
+  dias: string | null // "Martes, jueves y sábado" cuando ya tiene horario
+  monto_matricula_centimos: number
+  monto_plan_centimos: number
+  monto_total_centimos: number // lo calcula el servidor
+  fecha_inicio: string // primer día; para alumnos nuevos, el del examen
+  reserva_expira_en: string // ISO datetime
+  motivo_anulacion: string | null
+  comprobante_url: string | null // comprobante del pago aprobado
+}
+
+/** POST /inscripciones/{id}/checkout → preferencia de Checkout Pro (VG-9). */
+export interface PreferenciaPago {
+  init_point: string
+}
