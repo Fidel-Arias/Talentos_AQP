@@ -1,0 +1,27 @@
+# CLAUDE.md — Talentos AQP
+
+Sistema web para una academia de vóley (Arequipa, Perú). Trabajo real para un cliente. Idioma del equipo: español (código y nombres de tablas en español cuando sea dominio del negocio).
+
+**Lee `docs/PLAN.md` antes de empezar**: ahí están el stack, la arquitectura, el modelo de datos, la seguridad, los pagos y la estrategia de ramas.
+
+## Resumen de decisiones (no cambiar sin consultar)
+
+- Backend: FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL. Frontend: React + Vite + TypeScript.
+- Monolito modular: `backend/app/modules/{auth,alumnos,horarios,pagos}`, cada uno con router → service → repository.
+- Auth: Google OAuth 2.0 (Authorization Code + PKCE) **y** correo + contraseña (Argon2id). Access JWT corto; refresh token opaco en cookie httpOnly, guardado hasheado en tabla `sesiones`, con rotación.
+- Pagos: **solo Mercado Pago**. Card Payment Brick (tokenización en el navegador), tarjetas guardadas vía Customers, Yape. Nunca guardar ni loguear datos de tarjeta. Webhooks con firma verificada e idempotentes.
+- Moneda: PEN. Zona horaria: America/Lima.
+
+## Reglas de trabajo
+
+- Ramas: `main` (producción), `develop` (dev), `feature/<requerimiento>` desde `develop`, `hotfix/<desc>` desde `main`. Nunca commitear directo a `main` ni a `develop`; todo por PR.
+- Conventional Commits.
+- Secretos solo en `.env` (nunca en el repo). Mantener `.env.example` actualizado.
+- Cada endpoint nuevo con tests (pytest). Cada migración con Alembic, nunca editar una migración ya mergeada.
+- En pagos usar siempre credenciales de prueba de Mercado Pago salvo en producción.
+
+## Comandos (se completan al crear el esqueleto)
+
+- `docker compose up` — levanta api, web y db.
+- Backend: `ruff check .`, `mypy app`, `pytest`.
+- Frontend: `npm run lint`, `npm test`, `npm run dev`.
