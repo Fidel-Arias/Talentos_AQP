@@ -4,6 +4,7 @@ Sistema web para la academia de vóley Talentos AQP: registro e inicio de sesió
 
 - Plan y arquitectura: [docs/PLAN.md](docs/PLAN.md)
 - Guía para Claude Code: [CLAUDE.md](CLAUDE.md)
+- Cómo contribuir (ramas, commits, PR): [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Ramas
 
