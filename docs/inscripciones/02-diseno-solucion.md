@@ -101,7 +101,7 @@ flowchart LR
   subgraph Cliente
     B["Navegador del celular o PC"]
   end
-  subgraph VPS["VPS — Docker Compose"]
+  subgraph VPS["VPS Hetzner CX23 (2 vCPU, 4 GB) — Docker Compose"]
     C["Caddy<br/>HTTPS automático, sirve el frontend estático,<br/>proxy inverso a /api"]
     API["Contenedor API<br/>FastAPI + Uvicorn"]
     PG[("Contenedor PostgreSQL 16<br/>volumen persistente")]
@@ -122,7 +122,7 @@ flowchart LR
   BK -->|HTTPS| S3
 ```
 
-Hay un solo servidor para todo el sistema integral. Solo Caddy expone los puertos 80 y 443; la API y PostgreSQL no se publican fuera de la red interna de Docker.
+Hay un solo servidor para todo el sistema integral. El proveedor se eligió con una matriz ponderada (`docs/sistema/`, 3.5.1). Solo Caddy expone los puertos 80 y 443; la API y PostgreSQL no se publican fuera de la red interna de Docker.
 
 ---
 
