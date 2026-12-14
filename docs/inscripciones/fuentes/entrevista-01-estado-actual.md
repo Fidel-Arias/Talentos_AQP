@@ -26,6 +26,7 @@
 |---|---|
 | E-01.12 | Pago de **matrícula anual**; la mensualidad se paga aparte. |
 | E-01.13 | Mensualidad: **S/ 170**. |
+| E-01.29 | **[Aclaración]** Matrícula anual: **S/ 30**. |
 | E-01.14 | Paquetes: semestral y anual. |
 | E-01.15 | Venta adicional de equipos según costos: buzos, rodilleras, mangas. |
 

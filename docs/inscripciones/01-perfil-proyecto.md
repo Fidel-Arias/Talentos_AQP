@@ -141,6 +141,7 @@ flowchart TB
 | Apoderado | Padre, madre o tutor que inscribe y paga por un alumno menor de edad |
 | Inscripción | Registro del alumno con la sede y franja elegidas. Reserva un cupo mientras el pago está pendiente |
 | Matrícula | Formalización anual del alumno en la academia. Se confirma al aprobarse el pago, habilita el carnet y deja al alumno pendiente de examen |
+| Matrícula (monto) | S/ 30 al año (E-01.29) |
 | Mensualidad | Pago mensual por entrenamiento (S/ 170), separado de la matrícula |
 | Paquete | Pago adelantado de varios meses: semestral o anual |
 | Voucher | Comprobante de pago (hoy, la captura del Yape) que se presenta en persona |
@@ -199,7 +200,7 @@ flowchart TB
 - Tiempo fijo del ciclo académico.
 - La disponibilidad del propietario para validar es limitada, que es justamente el problema que se ataca. Se usarán sesiones cortas y validación asíncrona.
 - El desarrollo y las pruebas usan credenciales de **prueba** de Mercado Pago hasta que la academia entregue su cuenta de negocio.
-- Los precios de matrícula y paquetes y las franjas de la tarde están por confirmar (⚠️ P-05, P-06). El catálogo se diseña configurable para no bloquear el avance.
+- Los precios de los paquetes y las franjas de la tarde están por confirmar (⚠️ P-05, P-06). El catálogo se diseña configurable para no bloquear el avance.
 
 ### Cumplimiento normativo
 
@@ -371,7 +372,7 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | RF-04, RF-05 | OE3 | E-01.17 (nombre, DNI, fecha de nacimiento) |
 | RF-06, RF-07, RF-02 | OE2, OE3 | E-01.7 a E-01.9 (4 canchas por horario, 15 cupos por cancha) |
 | RF-08 | OE3 | Ley N.º 29733 |
-| RF-09 | OE3 | E-01.12 a E-01.14 (matrícula anual, mensualidad, paquetes) |
+| RF-09 | OE3 | E-01.12 a E-01.14, E-01.29 (matrícula anual S/ 30, mensualidad S/ 170, paquetes) |
 | RF-10 | OE3 | E-01.25, E-01.27 (pasarela de pagos, cobro con Yape) |
 | RF-11 | OE3 | E-01.18, E-01.19, E-01.27 (voucher de Yape) |
 | RF-21 | OE3 | E-01.2, E-01.28 (examen de rendimiento, días por nivel) |
