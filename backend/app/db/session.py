@@ -9,7 +9,12 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+# READ COMMITTED explícito: el conteo de cupos que sigue a un SELECT ... FOR UPDATE
+# debe ver las inscripciones ya confirmadas por otras transacciones (diseño de datos §4.4).
+# En REPEATABLE READ no las vería y habría sobrecupo silencioso.
+engine = create_engine(
+    get_settings().database_url, pool_pre_ping=True, isolation_level="READ COMMITTED"
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
