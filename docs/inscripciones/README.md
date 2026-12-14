@@ -16,6 +16,7 @@ Las decisiones de arquitectura, tecnología y presupuesto del sistema integral e
 | [02-diseno-solucion.md](02-diseno-solucion.md) | Fase 2, Unidad 1: Diseño de la solución |
 | [03-diseno-datos.md](03-diseno-datos.md) | Fase 2, Unidad 3: Diseño de datos |
 | [04-diseno-interfaces.md](04-diseno-interfaces.md) | Fase 2, Unidad 4: Diseño de interfaces |
+| [06-implementacion.md](06-implementacion.md) | Fase 2, Unidad 6: Implementación (backlog en Jira, convenciones, CI y bitácora) |
 | [preguntas-validacion.md](preguntas-validacion.md) | Preguntas abiertas para la academia y el equipo |
 | [fuentes/](fuentes/) | Registro de entrevistas y otras fuentes, citadas como E-01, E-02… |
 
@@ -45,9 +46,9 @@ Las decisiones de arquitectura, tecnología y presupuesto del sistema integral e
 | 1. Diseño de la solución | [02-diseno-solucion.md](02-diseno-solucion.md) | Borrador v0.3 |
 | 2. Selección de tecnología | [`docs/sistema/`](../sistema/evaluacion-alternativas-y-tecnologia.md) | Listo (se mantiene el stack de `PLAN.md`) |
 | 3. Diseño de datos | [03-diseno-datos.md](03-diseno-datos.md) | Borrador v0.2, auditado (sección 13) |
-| 4. Diseño de interfaces | [04-diseno-interfaces.md](04-diseno-interfaces.md) | Borrador v0.1 (falta validar con el propietario) |
+| 4. Diseño de interfaces | [04-diseno-interfaces.md](04-diseno-interfaces.md) | v0.2: con el alcance de la Entrega 1 (falta validar con el propietario) |
 | 5. Diseño para IA | — | No aplica (opcional en el libro) |
-| 6. Implementación | — | Siguiente. El esqueleto de código ya existe (`feature/esqueleto-base`) |
+| 6. Implementación | [06-implementacion.md](06-implementacion.md) | En curso: Sprint 1 (VG-23 y VG-25 mergeadas; VG-5 en curso) |
 | 7. Seguimiento y control | — | Pendiente |
 
 Fase 3 (Informe Final): por iniciar.

@@ -1,12 +1,13 @@
 # Fase 2 — Unidad 4. Diseño de Interfaces
 ## Módulo de Inscripción y Matrícula (MVP)
 
-> **Estado:** borrador v0.1 (2026-12-14), listo para revisión del equipo y validación con el propietario.
+> **Estado:** borrador v0.2 (2026-12-14), listo para revisión del equipo y validación con el propietario. La v0.2 agrega el alcance de la **Entrega 1** (sección 2.1).
 > **Base:**
 > - Requerimientos RF-01 a RF-21 y casos de uso CU-01 a CU-11 ([Perfil](01-perfil-proyecto.md)).
 > - API y estados ([Diseño de la solución](02-diseno-solucion.md)).
 > - Tablas y validaciones ([Diseño de datos](03-diseno-datos.md)).
-> - Rutas ya creadas en el esqueleto (`feature/esqueleto-base`).
+> - Rutas ya creadas en `develop` (esqueleto VG-23 y acceso VG-25).
+> - Alcance de la Entrega 1 acordado por el equipo en Jira (épica VG-4).
 >
 > **Fidelidad:** baja (bocetos en texto), como pide el libro. El estilo visual definitivo (colores, tipografía, logo) se define después de validar la estructura.
 
@@ -43,7 +44,7 @@ Cada pantalla sale de un requerimiento o caso de uso. Ninguna pantalla existe si
 |---|---|---|---|---|---|
 | **P-01** | Oferta (inicio), con "¿Qué horario le toca?" | Público | `/` | RF-01, RF-02, RF-03 | CU-01 |
 | **P-02** | Verificación de carnet (al escanear el QR) | Público | `/carnet/:codigo` | RF-13 | CU-06 |
-| **P-03** | Ingresar y crear cuenta | Público | `/ingresar`, `/registro` | Acceso (`PLAN.md` §3) | — |
+| **P-03** | Ingresar y crear cuenta | Público | `/login`, `/registro` | Acceso (`PLAN.md` §3) | — |
 | **P-04** | Mi cuenta: mis alumnos e inscripciones | Apoderado | `/mi-cuenta` | RF-04 (renovar), RF-12 | — |
 | **P-05** | Asistente de inscripción (3 pasos) | Apoderado | `/matricula` | RF-03 a RF-09 | CU-02 |
 | **P-06** | Pago con Yape | Apoderado | `/matricula/:id/pago` | RF-09, RF-10, RF-11 (instrucciones) | CU-03 |
@@ -58,9 +59,32 @@ Cada pantalla sale de un requerimiento o caso de uso. Ninguna pantalla existe si
 | **P-15** | Catálogo y precios (pestañas) | Admin | `/admin/catalogo` | RF-14, RF-15 | CU-07 |
 | **P-16** | Devoluciones pendientes | Admin | `/admin/devoluciones` | RF-17 | — |
 
-Las rutas `/`, `/matricula`, `/pago/:resultado` y `/admin` ya existen en el esqueleto; las demás se agregan.
+Las rutas `/`, `/login`, `/registro`, `/matricula`, `/pago/:resultado` y `/admin` ya existen en `develop`; las demás se agregan.
 
-**Fuera del MVP** (sin requerimiento todavía): recuperar contraseña por correo (mientras tanto, el ingreso con Google cubre el olvido), editar el perfil del apoderado y asistencia diaria con el QR.
+**Fuera del MVP** (sin requerimiento todavía): recuperar contraseña por correo, editar el perfil del apoderado y asistencia diaria con el QR.
+
+### 2.1 Alcance de la Entrega 1 (Jira, épica VG-4)
+
+El equipo dividió el MVP en entregas. La **Entrega 1** es lo mínimo para que una familia se matricule y pague en línea; lo demás queda en el backlog (épica VG-14). Este documento conserva el diseño completo y esta tabla indica qué se construye ahora y con qué ajuste.
+
+**Tabla 4-2. Pantallas en la Entrega 1**
+
+| Pantalla | Entrega 1 | Ajuste respecto al diseño completo | Historia |
+|---|---|---|---|
+| P-01 Oferta | Sí | Indica que no hay devoluciones | VG-6 |
+| P-02 Verificación de carnet | No | Sin carnet QR en la Entrega 1 | VG-19 |
+| P-03 Ingresar y crear cuenta | Sí | Solo correo y contraseña; el botón de Google queda para después | VG-25 (Google: VG-29) |
+| P-04 Mi cuenta | Sí | "Mis inscripciones" con estado y enlace al comprobante. "Ver carnet" pasa a **"Descargar comprobante"** | VG-7 |
+| P-05 Asistente de inscripción | Sí | Sin cambios | VG-7 |
+| P-06 Pago | Sí, **simplificada** | No hay formulario dentro del sitio: muestra el resumen y el botón **"Pagar con Mercado Pago"**, que redirige a **Checkout Pro** (Yape o tarjeta). Se mantiene la sección "Yapear directo o transferir" | VG-9 (Bricks: VG-15) |
+| P-07 Resultado del pago | Sí | Tres páginas de retorno de Checkout Pro: éxito, pendiente y error. "Ver carnet" pasa a "Descargar comprobante". "Te enviamos un correo" se quita | VG-7, VG-9 |
+| P-08 Carnet digital | **Reemplazada** | **Comprobante de matrícula en PDF** (`GET /inscripciones/{id}/comprobante`) con los datos del carnet; los días dicen "según nivel, se asigna en la primera clase" | VG-10 (carnet QR: VG-19) |
+| P-09 a P-11 Entrenador | No | El examen se toma en la cancha como hoy; el admin registra el horario en P-14 | VG-26, VG-16 |
+| P-12 Panel del propietario | Parcial | Sin bandejas de revisiones, devoluciones ni correos; queda la ocupación y el acceso a Inscripciones | VG-11 |
+| P-13 Inscripciones | Sí | Sin cambios | VG-11 |
+| P-14 Detalle de inscripción | Sí, **ampliada** | El pago manual acepta **Yape directo o transferencia** (campo Medio). "Asignar horario" se habilita en `pendiente_examen`, porque no hay vista del entrenador | VG-11 |
+| P-15 Catálogo y precios | Parcial | Solo **editar precios** y **activar o desactivar franjas**; el resto del catálogo se carga por migración de datos (VG-5) | VG-11 |
+| P-16 Devoluciones | No | El cliente no acepta devoluciones; el caso del pago sin cupo está por definir con él | VG-28, VG-12 |
 
 ---
 
@@ -482,6 +506,14 @@ Las validaciones del frontend son una **ayuda** al usuario. El backend repite to
 | Pagar con tarjeta | Enlace | — | Muestra la pestaña de tarjeta del mismo formulario |
 | Yapear directo | Sección desplegable | — | Muestra el número de la academia, el monto exacto y el código de la inscripción para el mensaje; advierte que la confirmación es manual |
 
+**P-06 en la Entrega 1 (Checkout Pro):**
+
+| Elemento | Tipo | Validación | Acción asociada |
+|---|---|---|---|
+| Resumen y contador de reserva | Texto | Igual que arriba | — |
+| Botón Pagar con Mercado Pago | Botón | Se desactiva al pulsar | `POST /inscripciones/{id}/pagos` crea la preferencia y el navegador va al `init_point` de Mercado Pago. Mercado Pago devuelve a `/pago/exito`, `/pago/pendiente` o `/pago/error` |
+| Yapear directo o transferir | Sección desplegable | — | Número de Yape, cuenta bancaria (titular y CCI), monto exacto y código de la inscripción; la academia confirma manualmente |
+
 ### P-10 Registrar examen
 
 | Elemento | Tipo | Validación | Acción asociada |
@@ -506,7 +538,8 @@ Las validaciones del frontend son una **ayuda** al usuario. El backend repite to
 | Filtros (sede, franja, horario, categoría, estado) | Listas desplegables | — | Recarga la lista (se reflejan en la URL para compartir el filtro) |
 | Buscar | Texto | Mín. 3 caracteres; nombre o DNI | — |
 | Exportar CSV + casilla "Con DNI" | Botón + casilla | Casilla desmarcada por defecto | Descarga con los filtros aplicados; queda en la auditoría |
-| N.º de operación (Yape directo) | Texto numérico | Obligatorio, 6–20 dígitos | El backend rechaza un número ya usado (`OPERACION_YAPE_DUPLICADA`) |
+| Medio del pago manual (Entrega 1) | Opción única: Yape directo, transferencia | Obligatorio | Define el medio guardado (`yape_directo` o `transferencia`) |
+| N.º de operación (Yape directo o transferencia) | Texto numérico | Obligatorio, 6–20 dígitos | El backend rechaza un número ya usado (`OPERACION_YAPE_DUPLICADA`) |
 | Fecha de operación | Fecha | Obligatoria, no posterior a hoy | — |
 | Monto recibido | Moneda | Obligatorio, > 0; precargado con el total | Si no coincide: `MONTO_NO_COINCIDE` y no se confirma |
 | Botón Confirmar pago | Botón | Pide confirmación | `POST /admin/inscripciones/{id}/pago-yape-directo` |
