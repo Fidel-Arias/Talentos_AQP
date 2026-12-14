@@ -108,7 +108,7 @@ xychart-beta
 
 | Concepto | Supuesto | Costo estimado (S/) |
 |---|---|---|
-| Servidor VPS de 2 vCPU y 2–4 GB de RAM (API + PostgreSQL + frontend). Proveedor elegido en 3.5.1: Hetzner CX23, ≈ S/ 315 | US$ 5–8 al mes × 12 | 225 – 360 |
+| Servidor VPS de 2 vCPU y 2–4 GB de RAM (API + PostgreSQL + frontend). Proveedor elegido en 3.5.1: InterServer, ≈ S/ 270 (Vultr Santiago ≈ S/ 540 si se prioriza la latencia) | US$ 5–8 al mes × 12 | 225 – 360 |
 | Dominio `.com` por 1 año (`.pe` es más caro ⚠️) | US$ 12–16 | 45 – 60 |
 | Certificado TLS (Let's Encrypt) | Gratuito | 0 |
 | Correo transaccional para confirmaciones (capa gratuita: Brevo, Resend o similar) | Menos de 100 correos al día | 0 |
@@ -281,47 +281,81 @@ FastAPI gana en contrato OpenAPI y en el dominio supuesto del equipo.
 
 **Requisito mínimo:** 2 GB de RAM (API + PostgreSQL + Caddy), idealmente 4 GB; 40 GB de disco; IPv4 pública; Linux con Docker; facturación mensual con tarjeta.
 
-**Precios consultados en diciembre de 2026** en páginas de terceros que se contradicen entre sí. La propia industria subió precios varias veces en 2026. ⚠️ Confirmar en la página oficial el día de la compra. Conversión: US$ 1 ≈ S/ 3.75 y € 1 ≈ US$ 1.17 (⚠️ supuestos).
+**Contexto:** los usuarios están en **Arequipa** y usan el celular, así que la cercanía del servidor importa. Por pedido del equipo se evaluaron las opciones que estaba ponderando un integrante (InterServer y DonWeb), proveedores de la región (Lima, Santiago, São Paulo, Argentina) y las nubes grandes (AWS y Azure).
 
-| Opción | Plan | Recursos | Precio mensual | Costo de 12 meses | Ubicación más cercana |
-|---|---|---|---|---|---|
-| V1. Hetzner | CX23 | 2 vCPU, 4 GB, 40 GB | ≈ € 5.99 con IPv4 | ≈ S/ 315 | Alemania o Finlandia (los planes CX solo existen en Europa) |
-| V2. Contabo | Cloud VPS 10 | 4 vCPU, 8 GB, 75 GB NVMe | ≈ € 5.50 (puede haber recargo por región o por instalación ⚠️) | ≈ S/ 290 o más | EE. UU. |
-| V3. Vultr | Regular 2 GB | 1 vCPU, 2 GB | ≈ US$ 10–12 (la región de Latinoamérica puede costar más ⚠️) | ≈ S/ 450–540 | **Santiago de Chile** |
-| V4. DigitalOcean | Basic 2 GB | 1 vCPU, 2 GB, 50 GB | ≈ US$ 12 | ≈ S/ 540 | Nueva York |
-| V5. Hostinger | KVM 2 | 2 vCPU, 8 GB, 100 GB | US$ 8.99 solo **prepagando 24 meses** (≈ S/ 810 por adelantado); renueva a US$ 14.99 | Excede el presupuesto en el primer pago | São Paulo |
-| V6. Oracle Cloud | Always Free (Ampere A1) | 2 OCPU, 12 GB (límite reducido a la mitad en 2026) | S/ 0 | S/ 0 | Santiago o São Paulo |
+**Precios consultados en diciembre de 2026**, la mayoría en páginas de terceros que no siempre coinciden. ⚠️ Confirmar en la página oficial el día de la compra. Conversión: US$ 1 ≈ S/ 3.75 y € 1 ≈ US$ 1.17 (⚠️ supuestos).
 
-| Criterio | Peso | Justificación | V1 Hetzner | V2 Contabo | V3 Vultr | V4 DigitalOcean | V5 Hostinger | V6 Oracle Free |
-|---|---|---|---|---|---|---|---|---|
-| Costo de 12 meses y pago sin prepago largo | 30 % | R-01: S/ 700 en total, incluido el dominio y la contingencia | 5 | 5 | 3 | 3 | 3 | 5 |
-| Recursos (RAM y disco) | 15 % | API + PostgreSQL + Caddy en un solo servidor | 4 | 5 | 3 | 3 | 5 | 5 |
-| Confiabilidad del servicio y estabilidad del precio | 20 % | RNF-09 y webhooks de pago siempre disponibles | 3 | 3 | 4 | 5 | 4 | 1 |
-| Latencia hacia Arequipa | 10 % | Apoderados que usan el celular. Peso bajo: la app son formularios, no tiempo real | 2 | 3 | 5 | 3 | 4 | 5 |
-| Operación: snapshots, firewall, consola, documentación | 15 % | El equipo opera el servidor (riesgo aceptado en 3.5) | 5 | 3 | 5 | 5 | 4 | 3 |
-| Facturación accesible: mensual, con tarjeta, sin sorpresas | 10 % | El propietario paga con tarjeta peruana | 5 | 4 | 5 | 5 | 2 | 4 |
-| **Total** | | | **4.15** | **4.00** | **3.90** | **3.90** | **3.65** | **3.80** |
+**Latencia estimada desde Arequipa**, por rangos de distancia de red. ⚠️ No es una medición: antes de comprar hay que medirla con `ping` a las IP de prueba de cada proveedor.
 
-**Por qué cada puntaje bajo:**
-- **Hetzner (confiabilidad 3):** el CX23 subió de € 2.99 a € 5.49 en 2026 y figuró como agotado en algunas fechas.
-- **Contabo (confiabilidad 3, operación 3):** CPU compartida muy sobrevendida, soporte lento y snapshots limitados.
-- **Vultr y DigitalOcean (costo 3):** con 2 GB cuestan casi el doble que los demás.
-- **Hostinger (costo 3, facturación 2):** su precio bajo exige prepagar 24 meses, lo que pasa el presupuesto, y renueva un 67 % más caro.
-- **Oracle Free (confiabilidad 1):**
-  - Recupera las instancias que considera ociosas: CPU por debajo del 20 % durante 7 días, que es el caso de esta app.
-  - Recortó los límites gratuitos sin aviso en 2026.
-  - Suele quedarse sin capacidad en la región.
+##### Paso 1: filtro de restricciones
 
-  No es aceptable para el servidor de producción de un cliente.
+Se descartan las opciones que no cumplen una restricción dura, antes de ponderar:
+- **Presupuesto (R-01):** el VPS no debe pasar de ≈ S/ 560 al año, para que con el dominio (≈ S/ 60) quede dentro de los S/ 700.
+- **Producción estable:** el servidor no puede apagarse ni recuperarse sin aviso.
 
-**Sensibilidad:** si la latencia pesara 20 % y el costo 20 %, **Vultr en Santiago (4.10)** quedaría primero, seguido de DigitalOcean (3.90) y Hetzner (3.85). La elección depende de cuánto se valore la latencia. Con el peso actual, la diferencia de unos 200 ms por consulta desde Europa es perceptible pero tolerable para formularios.
+| Opción | Plan | Costo de 12 meses | Resultado |
+|---|---|---|---|
+| Azure, región Chile Central | B2s (2 vCPU, 4 GB) ≈ US$ 42/mes; B1ms (1 vCPU, 2 GB) ≈ US$ 21/mes más disco (estimado) | ≈ S/ 950 a 1,900 | ❌ Excede el presupuesto |
+| AWS EC2 en la Local Zone de Lima | Solo tipos de instancia medianos y grandes, con precio superior al de la región | Varias veces el presupuesto | ❌ Excede el presupuesto |
+| Créditos gratuitos de AWS o Azure (incluido Azure for Students) | Temporales; el de estudiantes no es para uso comercial | S/ 0 por un tiempo | ❌ No sirve para el servidor de un cliente |
+| Arena Servers (Lima, factura en soles) | Desde S/ 59/mes | ≈ S/ 708 | ❌ Excede el presupuesto |
+| LightNode o Avanetco (Lima) | 2 GB desde US$ 19–21/mes | ≈ S/ 850–950 | ❌ Excede el presupuesto |
+| Hostinger KVM 2 (São Paulo) | US$ 8.99 solo prepagando 24 meses | ≈ S/ 810 por adelantado | ❌ Excede el presupuesto en el primer pago |
+| Oracle Cloud Always Free (Santiago) | 2 OCPU, 12 GB | S/ 0 | ❌ Recupera instancias de poco uso y recortó su capa gratuita en 2026. Sirve solo para pruebas (staging) |
 
-**Decisión: Hetzner CX23** (≈ S/ 315 al año).
-- **Si el CX23 no está disponible al comprar**, la segunda opción es **Contabo Cloud VPS 10** en EE. UU.
-- **Si la academia prefiere pagar más por menor latencia**, Vultr de 2 GB en Santiago entra en el presupuesto: S/ 540 + dominio S/ 60 = S/ 600 ≤ 700, aunque con poca contingencia.
-- **Oracle Always Free** se puede usar gratis como **entorno de pruebas (staging)**, nunca para producción.
+##### Paso 2: matriz ponderada de las opciones que pasan el filtro
 
-**Datos fuera del Perú (Ley 29733):** todas las opciones están en el extranjero. Esto es un **flujo transfronterizo** de datos personales: se informa en el texto del consentimiento, nombrando al proveedor y el país (⚠️ verificar los requisitos vigentes del reglamento).
+| Opción | Plan | Recursos | Precio mensual | Costo de 12 meses | Ubicación | Latencia estimada desde Arequipa |
+|---|---|---|---|---|---|---|
+| V1. Hetzner | CX23 | 2 vCPU, 4 GB, 40 GB | ≈ € 5.99 | ≈ S/ 315 | Alemania o Finlandia | > 200 ms |
+| V2. Contabo | Cloud VPS 10 | 4 vCPU, 8 GB, 75 GB | ≈ € 5.50 (puede haber recargo por región ⚠️) | ≈ S/ 290 o más | EE. UU. | ≈ 110–150 ms |
+| V3. **InterServer** | 2 "slices" | 2 vCPU, 4 GB, 80 GB | US$ 6 (US$ 3 por slice), con garantía de precio | ≈ S/ 270 | EE. UU.: Nueva York (Secaucus), Dallas o Los Ángeles | ≈ 100–130 ms |
+| V4. DonWeb | Cloud Server 2 GB | 1–2 vCPU, 2 GB | ≈ US$ 8–10 a precio regular; descuentos de hasta 45 % que cambian según el país ⚠️ | ≈ S/ 360–450 | Argentina | ≈ 70–100 ms |
+| V5. Vultr | Regular 2 GB | 1 vCPU, 2 GB | ≈ US$ 10–12 (la región Latinoamérica puede costar más ⚠️) | ≈ S/ 450–540 | **Santiago de Chile** | ≈ 40–70 ms |
+| V6. AWS Lightsail | General 2 GB | 2 vCPU, 2 GB, 60 GB | ≈ US$ 12 (en São Paulo trae la mitad de transferencia, que igual alcanza) | ≈ S/ 540 | São Paulo | ≈ 70–110 ms |
+| V7. DigitalOcean | Basic 2 GB | 1 vCPU, 2 GB, 50 GB | ≈ US$ 12 | ≈ S/ 540 | Nueva York | ≈ 100–130 ms |
+| V8. VPS en Lima | Infrawire, plan de entrada | Por confirmar | ≈ € 9.10 | ≈ S/ 480 | **Lima** | ≈ 10–20 ms |
+
+**Escalas:**
+- **Costo:** ≤ S/ 300 = 5; ≤ S/ 400 = 4; ≤ S/ 500 = 3; ≤ S/ 560 = 2.
+- **Latencia:** ≤ 30 ms = 5; ≤ 70 ms = 4; ≤ 110 ms = 3; ≤ 150 ms = 2; más = 1.
+
+| Criterio | Peso | Justificación | V1 Hetzner | V2 Contabo | V3 InterServer | V4 DonWeb | V5 Vultr Santiago | V6 Lightsail São Paulo | V7 DigitalOcean | V8 VPS Lima |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Costo de 12 meses | 30 % | R-01: S/ 700 en total | 4 | 5 | 5 | 3 | 2 | 2 | 2 | 3 |
+| Latencia hacia Arequipa | 20 % | Apoderados que usan el celular en Arequipa. Se subió de 10 % a 20 % por pedido del equipo | 1 | 2 | 2 | 3 | 4 | 3 | 2 | 5 |
+| Confiabilidad del servicio y estabilidad del precio | 20 % | RNF-09 y webhooks de pago siempre disponibles | 3 | 3 | 4 | 3 | 4 | 5 | 5 | 2 |
+| Recursos (RAM y disco) | 10 % | API + PostgreSQL + Caddy en un servidor | 4 | 5 | 4 | 3 | 3 | 3 | 3 | 3 |
+| Operación: snapshots, firewall, consola, documentación | 10 % | El equipo opera el servidor | 5 | 3 | 3 | 3 | 5 | 5 | 5 | 2 |
+| Facturación accesible: mensual, con tarjeta, sin sorpresas | 10 % | El propietario paga con tarjeta peruana | 5 | 4 | 5 | 4 | 5 | 4 | 5 | 3 |
+| **Total** | | | **3.40** | **3.70** | **3.90** | **3.10** | **3.50** | **3.40** | **3.30** | **3.10** |
+
+**Por qué cada puntaje:**
+- **InterServer:**
+  - Es el más barato con 4 GB.
+  - Ofrece **garantía de precio**: no sube mientras dure el servicio, justo lo que falló en 2026 con Hetzner, Vultr y DigitalOcean.
+  - Opera desde 1999 y factura mes a mes.
+  - En contra: solo da soporte del sistema operativo en planes chicos, los respaldos del proveedor se pagan aparte (este diseño ya los hace por su cuenta, ver diseño de datos 7.1) y sus servidores están solo en EE. UU.
+- **DonWeb:**
+  - A favor: es el más cercano de los conocidos (Argentina) y da soporte en español.
+  - En contra: el precio cambia según el país y la promoción, y no se pudo confirmar el precio regular de un plan de 2 GB ⚠️. Si el integrante que lo evaluó consigue un precio de **≤ US$ 6 al mes por 2–4 GB a precio regular** (no de promoción), el costo subiría a 5 y el total a 3.70.
+- **Vultr Santiago:** es la mejor latencia entre los proveedores grandes, pero cuesta casi el doble.
+- **VPS en Lima:** tiene la latencia ideal, pero son proveedores pequeños con poca información pública (confiabilidad 2), y los conocidos se salen del presupuesto.
+- **Hetzner:** pasa del 1.er puesto de la primera versión de esta matriz al 4.º, empatado con Lightsail, porque la latencia ahora pesa el doble y está en Europa.
+
+**Sensibilidad:**
+- **Latencia 30 % y costo 20 %:** gana **Vultr Santiago (3.70)**, seguido de InterServer (3.60).
+- **Costo 40 % y latencia 10 %:** InterServer gana con más margen (4.20).
+
+La decisión se reduce a **InterServer** (barato y con precio fijo) frente a **Vultr Santiago** (más cerca, el doble de caro). Los dos entran en el presupuesto.
+
+**Decisión: InterServer, 2 slices (2 vCPU, 4 GB), ≈ S/ 270 al año**, con dos condiciones:
+1. **Medir antes de comprar.** El equipo hace `ping` desde Arequipa (fibra del hogar y 4G) a las IP de prueba de InterServer en Nueva York y Dallas, de Vultr en Santiago y de DonWeb (`cloudmeter.donweb.com`). Se elige el centro de datos de InterServer con menor latencia. Si la diferencia con Santiago pasa de unos **80 ms**, se cambia a Vultr Santiago: total ≈ S/ 600 con dominio, dentro de los S/ 700.
+2. **Confirmar el precio de DonWeb** con el integrante que lo cotizó. Si cumple la condición de arriba, pasa a empatar con Contabo y se compara con InterServer con la latencia medida.
+
+Como InterServer factura mes a mes, se puede probar un mes (≈ S/ 23) y migrar si la experiencia en el celular no convence. Con Docker Compose y los respaldos del diseño, migrar de proveedor es restaurar el respaldo en otro servidor.
+
+**Datos fuera del Perú (Ley 29733):** salvo el VPS en Lima, todas las opciones están en el extranjero. Es un **flujo transfronterizo** de datos personales: se informa en el texto del consentimiento, nombrando al proveedor y el país (⚠️ verificar los requisitos vigentes del reglamento).
 
 ### 3.6 Pasarela de pagos ⚠️ preliminar: verificar tarifarios y documentación vigentes
 
@@ -364,7 +398,7 @@ FastAPI gana en contrato OpenAPI y en el dominio supuesto del equipo.
 | Base de datos | PostgreSQL 16 | PostgreSQL 16 | 4.85 | ✅ Confirmada |
 | Autenticación | JWT + refresh rotativo | JWT + refresh (sesión en servidor 4.85) | 3.85 | ✅ Se mantiene por decisión del equipo (ver 3.4) |
 | Hosting | Pendiente | VPS + Docker Compose | 4.30 | ➕ Nueva |
-| Proveedor del VPS | Pendiente | Hetzner CX23 (2.ª opción: Contabo; Vultr Santiago si se prioriza latencia) | 4.15 | ➕ Nueva (verificar precio y stock al comprar) |
+| Proveedor del VPS | Pendiente | InterServer, 2 slices (Vultr Santiago si la latencia medida lo justifica) | 3.90 | ➕ Nueva (medir latencia y confirmar precio al comprar) |
 | Pasarela | Mercado Pago | Mercado Pago | 4.85 | ✅ Confirmada (verificar tarifas) |
 | Presupuesto | No definido | S/ 410–560 de S/ 700 | — | ➕ Nuevo |
 
