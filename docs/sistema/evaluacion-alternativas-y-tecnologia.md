@@ -309,7 +309,7 @@ Se descartan las opciones que no cumplen una restricción dura, antes de pondera
 |---|---|---|---|---|---|---|
 | V1. Hetzner | CX23 | 2 vCPU, 4 GB, 40 GB | ≈ € 5.99 | ≈ S/ 315 | Alemania o Finlandia | > 200 ms |
 | V2. Contabo | Cloud VPS 10 | 4 vCPU, 8 GB, 75 GB | ≈ € 5.50 (puede haber recargo por región ⚠️) | ≈ S/ 290 o más | EE. UU. | ≈ 110–150 ms |
-| V3. **InterServer** | 2 "slices" | 2 vCPU, 4 GB, 80 GB | US$ 6 (US$ 3 por slice), con garantía de precio | ≈ S/ 270 | EE. UU.: Nueva York (Secaucus), Dallas o Los Ángeles | ≈ 100–130 ms |
+| V3. **InterServer** | 2 "slices" | 2 vCPU, 4 GB, 80 GB | US$ 6 (US$ 3 por slice), con garantía de precio | ≈ S/ 270 | EE. UU.: Nueva Jersey (Secaucus), Dallas o Los Ángeles | ≈ 100–130 ms |
 | V4. DonWeb | Cloud Server 2 GB | 1–2 vCPU, 2 GB | ≈ US$ 8–10 a precio regular; descuentos de hasta 45 % que cambian según el país ⚠️ | ≈ S/ 360–450 | Argentina | ≈ 70–100 ms |
 | V5. Vultr | Regular 2 GB | 1 vCPU, 2 GB | ≈ US$ 10–12 (la región Latinoamérica puede costar más ⚠️) | ≈ S/ 450–540 | **Santiago de Chile** | ≈ 40–70 ms |
 | V6. AWS Lightsail | General 2 GB | 2 vCPU, 2 GB, 60 GB | ≈ US$ 12 (en São Paulo trae la mitad de transferencia, que igual alcanza) | ≈ S/ 540 | São Paulo | ≈ 70–110 ms |
@@ -357,6 +357,16 @@ Los demás criterios mantienen sus pesos (confiabilidad 20 %, recursos 10 %, ope
 
 **Decisión final: InterServer, 2 slices (2 vCPU, 4 GB), ≈ S/ 270 al año (4.20 puntos).**
 
+**Centro de datos: Nueva Jersey (Secaucus).** InterServer ofrece Nueva Jersey, Dallas y Los Ángeles. La mayor parte del tráfico de Perú sale por cable submarino de Lima a Miami y de ahí sigue dentro de EE. UU.:
+
+| Centro de datos | Ruta típica desde Arequipa | Latencia estimada |
+|---|---|---|
+| **Nueva Jersey** | Lima → Miami → costa este | ≈ 100–115 ms |
+| Dallas | Lima → Miami → Texas | ≈ 100–115 ms |
+| Los Ángeles | Lima → Miami → cruza EE. UU. | ≈ 120–140 ms |
+
+Nueva Jersey y Dallas quedan prácticamente empatados. Se elige Nueva Jersey porque Secaucus sería el centro de datos propio y principal de InterServer (⚠️ a verificar). Las latencias son estimaciones; un `tracert` desde Arequipa lo confirma.
+
 **¿Es asumible la latencia desde EE. UU. (≈ 100–130 ms estimados)?** Sí, para este sistema:
 - **Tipo de uso:** la aplicación es de formularios: consultar la oferta, inscribir y pagar. No es tiempo real. Cada acción hace una o dos llamadas a la API, así que añade unos 0.1–0.3 s, poco perceptible.
 - **Primera carga:** es la más afectada por el establecimiento de HTTPS, unos 0.3–0.5 s extra estimados. Después el frontend queda en el navegador, y Caddy mantiene la conexión abierta y comprime los archivos.
@@ -364,8 +374,7 @@ Los demás criterios mantienen sus pesos (confiabilidad 20 %, recursos 10 %, ope
 - **Si alguna vez molesta:** se puede poner el frontend estático detrás de una CDN gratuita sin cambiar de proveedor.
 
 **Datos que quedan por verificar, sin que cambien la decisión:**
-1. **Centro de datos:** elegir el de InterServer (Nueva York o Dallas) que responda mejor a un `ping` desde Arequipa.
-2. **DonWeb:** confirmar con el integrante que lo cotizó su precio regular. Solo cambiaría el resultado si ofrece 2–4 GB por ≤ US$ 6 al mes sin promoción.
+1. **DonWeb:** confirmar con el integrante que lo cotizó su precio regular. Solo cambiaría el resultado si ofrece 2–4 GB por ≤ US$ 6 al mes sin promoción.
 
 InterServer factura mes a mes: si la experiencia no convence, migrar es restaurar el respaldo en otro servidor (diseño de datos, 7.1).
 
@@ -412,7 +421,7 @@ InterServer factura mes a mes: si la experiencia no convence, migrar es restaura
 | Base de datos | PostgreSQL 16 | PostgreSQL 16 | 4.85 | ✅ Confirmada |
 | Autenticación | JWT + refresh rotativo | JWT + refresh (sesión en servidor 4.85) | 3.85 | ✅ Se mantiene por decisión del equipo (ver 3.4) |
 | Hosting | Pendiente | VPS + Docker Compose | 4.30 | ➕ Nueva |
-| Proveedor del VPS | Pendiente | InterServer, 2 slices (≈ S/ 270 al año) | 4.20 (costo priorizado) | ➕ Nueva (confirmar precio al comprar) |
+| Proveedor del VPS | Pendiente | InterServer, 2 slices, Nueva Jersey (≈ S/ 270 al año) | 4.20 (costo priorizado) | ➕ Nueva (confirmar precio al comprar) |
 | Pasarela | Mercado Pago | Mercado Pago | 4.85 | ✅ Confirmada (verificar tarifas) |
 | Presupuesto | No definido | S/ 410–560 de S/ 700 | — | ➕ Nuevo |
 

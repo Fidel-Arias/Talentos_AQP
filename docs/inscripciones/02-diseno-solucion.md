@@ -101,7 +101,7 @@ flowchart LR
   subgraph Cliente
     B["Navegador del celular o PC"]
   end
-  subgraph VPS["VPS InterServer (2 vCPU, 4 GB) — Docker Compose"]
+  subgraph VPS["VPS InterServer, Nueva Jersey (2 vCPU, 4 GB) — Docker Compose"]
     C["Caddy<br/>HTTPS automático, sirve el frontend estático,<br/>proxy inverso a /api"]
     API["Contenedor API<br/>FastAPI + Uvicorn"]
     PG[("Contenedor PostgreSQL 16<br/>volumen persistente")]
