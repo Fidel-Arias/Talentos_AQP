@@ -17,10 +17,10 @@ Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de 
 
 | ID | Pregunta | Por qué importa | Respuesta |
 |---|---|---|---|
-| P-05 | ¿Cuánto cuestan la matrícula anual y los paquetes semestral y anual? | Precios del resumen de pago. Mientras tanto son configurables | |
+| P-05 | ¿Cuánto cuestan los paquetes semestral y anual? | Precios del resumen de pago. Mientras tanto son configurables | Parcial: matrícula anual S/ 30 (E-01.29); faltan los paquetes |
 | P-06 | En la tarde (Don Bosco, desde 13:30), ¿qué categorías y franjas hay? | La entrevista solo indica la hora de inicio | |
 | P-10 | En la primera matrícula, ¿se paga solo la matrícula o también el primer mes o el paquete? | Define el monto del primer pago | |
-| P-20 | ¿Cuál es el monto máximo de una operación con Yape? | El paquete anual podría superarlo | |
+| P-20 | ¿Cuál es el monto máximo de una operación con Yape? | Matrícula + 1 mes = S/ 200; pero matrícula + paquete anual sin descuento ≈ S/ 2,070 podría superarlo | |
 
 ## Abiertas: para el equipo del sistema integral
 
