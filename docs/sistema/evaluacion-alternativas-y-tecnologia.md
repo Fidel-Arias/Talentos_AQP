@@ -108,7 +108,7 @@ xychart-beta
 
 | Concepto | Supuesto | Costo estimado (S/) |
 |---|---|---|
-| Servidor VPS de 2 vCPU y 2–4 GB de RAM (API + PostgreSQL + frontend) | US$ 5–8 al mes × 12 | 225 – 360 |
+| Servidor VPS de 2 vCPU y 2–4 GB de RAM (API + PostgreSQL + frontend). Proveedor elegido en 3.5.1: Hetzner CX23, ≈ S/ 315 | US$ 5–8 al mes × 12 | 225 – 360 |
 | Dominio `.com` por 1 año (`.pe` es más caro ⚠️) | US$ 12–16 | 45 – 60 |
 | Certificado TLS (Let's Encrypt) | Gratuito | 0 |
 | Correo transaccional para confirmaciones (capa gratuita: Brevo, Resend o similar) | Menos de 100 correos al día | 0 |
@@ -277,6 +277,52 @@ FastAPI gana en contrato OpenAPI y en el dominio supuesto del equipo.
 
 **Decisión:** **VPS + Docker Compose**, con proxy y HTTPS automático, frontend estático en el mismo servidor y respaldo diario externo. **Completa `PLAN.md`**, que dejaba el hosting como pendiente. Riesgo aceptado: el equipo opera el servidor (actualizaciones, firewall, respaldos), mitigado con una guía y un checklist en el manual técnico.
 
+#### 3.5.1 Proveedor del VPS
+
+**Requisito mínimo:** 2 GB de RAM (API + PostgreSQL + Caddy), idealmente 4 GB; 40 GB de disco; IPv4 pública; Linux con Docker; facturación mensual con tarjeta.
+
+**Precios consultados en diciembre de 2026** en páginas de terceros que se contradicen entre sí. La propia industria subió precios varias veces en 2026. ⚠️ Confirmar en la página oficial el día de la compra. Conversión: US$ 1 ≈ S/ 3.75 y € 1 ≈ US$ 1.17 (⚠️ supuestos).
+
+| Opción | Plan | Recursos | Precio mensual | Costo de 12 meses | Ubicación más cercana |
+|---|---|---|---|---|---|
+| V1. Hetzner | CX23 | 2 vCPU, 4 GB, 40 GB | ≈ € 5.99 con IPv4 | ≈ S/ 315 | Alemania o Finlandia (los planes CX solo existen en Europa) |
+| V2. Contabo | Cloud VPS 10 | 4 vCPU, 8 GB, 75 GB NVMe | ≈ € 5.50 (puede haber recargo por región o por instalación ⚠️) | ≈ S/ 290 o más | EE. UU. |
+| V3. Vultr | Regular 2 GB | 1 vCPU, 2 GB | ≈ US$ 10–12 (la región de Latinoamérica puede costar más ⚠️) | ≈ S/ 450–540 | **Santiago de Chile** |
+| V4. DigitalOcean | Basic 2 GB | 1 vCPU, 2 GB, 50 GB | ≈ US$ 12 | ≈ S/ 540 | Nueva York |
+| V5. Hostinger | KVM 2 | 2 vCPU, 8 GB, 100 GB | US$ 8.99 solo **prepagando 24 meses** (≈ S/ 810 por adelantado); renueva a US$ 14.99 | Excede el presupuesto en el primer pago | São Paulo |
+| V6. Oracle Cloud | Always Free (Ampere A1) | 2 OCPU, 12 GB (límite reducido a la mitad en 2026) | S/ 0 | S/ 0 | Santiago o São Paulo |
+
+| Criterio | Peso | Justificación | V1 Hetzner | V2 Contabo | V3 Vultr | V4 DigitalOcean | V5 Hostinger | V6 Oracle Free |
+|---|---|---|---|---|---|---|---|---|
+| Costo de 12 meses y pago sin prepago largo | 30 % | R-01: S/ 700 en total, incluido el dominio y la contingencia | 5 | 5 | 3 | 3 | 3 | 5 |
+| Recursos (RAM y disco) | 15 % | API + PostgreSQL + Caddy en un solo servidor | 4 | 5 | 3 | 3 | 5 | 5 |
+| Confiabilidad del servicio y estabilidad del precio | 20 % | RNF-09 y webhooks de pago siempre disponibles | 3 | 3 | 4 | 5 | 4 | 1 |
+| Latencia hacia Arequipa | 10 % | Apoderados que usan el celular. Peso bajo: la app son formularios, no tiempo real | 2 | 3 | 5 | 3 | 4 | 5 |
+| Operación: snapshots, firewall, consola, documentación | 15 % | El equipo opera el servidor (riesgo aceptado en 3.5) | 5 | 3 | 5 | 5 | 4 | 3 |
+| Facturación accesible: mensual, con tarjeta, sin sorpresas | 10 % | El propietario paga con tarjeta peruana | 5 | 4 | 5 | 5 | 2 | 4 |
+| **Total** | | | **4.15** | **4.00** | **3.90** | **3.90** | **3.65** | **3.80** |
+
+**Por qué cada puntaje bajo:**
+- **Hetzner (confiabilidad 3):** el CX23 subió de € 2.99 a € 5.49 en 2026 y figuró como agotado en algunas fechas.
+- **Contabo (confiabilidad 3, operación 3):** CPU compartida muy sobrevendida, soporte lento y snapshots limitados.
+- **Vultr y DigitalOcean (costo 3):** con 2 GB cuestan casi el doble que los demás.
+- **Hostinger (costo 3, facturación 2):** su precio bajo exige prepagar 24 meses, lo que pasa el presupuesto, y renueva un 67 % más caro.
+- **Oracle Free (confiabilidad 1):**
+  - Recupera las instancias que considera ociosas: CPU por debajo del 20 % durante 7 días, que es el caso de esta app.
+  - Recortó los límites gratuitos sin aviso en 2026.
+  - Suele quedarse sin capacidad en la región.
+
+  No es aceptable para el servidor de producción de un cliente.
+
+**Sensibilidad:** si la latencia pesara 20 % y el costo 20 %, **Vultr en Santiago (4.10)** quedaría primero, seguido de DigitalOcean (3.90) y Hetzner (3.85). La elección depende de cuánto se valore la latencia. Con el peso actual, la diferencia de unos 200 ms por consulta desde Europa es perceptible pero tolerable para formularios.
+
+**Decisión: Hetzner CX23** (≈ S/ 315 al año).
+- **Si el CX23 no está disponible al comprar**, la segunda opción es **Contabo Cloud VPS 10** en EE. UU.
+- **Si la academia prefiere pagar más por menor latencia**, Vultr de 2 GB en Santiago entra en el presupuesto: S/ 540 + dominio S/ 60 = S/ 600 ≤ 700, aunque con poca contingencia.
+- **Oracle Always Free** se puede usar gratis como **entorno de pruebas (staging)**, nunca para producción.
+
+**Datos fuera del Perú (Ley 29733):** todas las opciones están en el extranjero. Esto es un **flujo transfronterizo** de datos personales: se informa en el texto del consentimiento, nombrando al proveedor y el país (⚠️ verificar los requisitos vigentes del reglamento).
+
 ### 3.6 Pasarela de pagos ⚠️ preliminar: verificar tarifarios y documentación vigentes
 
 | Criterio | Peso | Justificación | Mercado Pago | Culqi | Niubiz | Izipay |
@@ -318,6 +364,7 @@ FastAPI gana en contrato OpenAPI y en el dominio supuesto del equipo.
 | Base de datos | PostgreSQL 16 | PostgreSQL 16 | 4.85 | ✅ Confirmada |
 | Autenticación | JWT + refresh rotativo | JWT + refresh (sesión en servidor 4.85) | 3.85 | ✅ Se mantiene por decisión del equipo (ver 3.4) |
 | Hosting | Pendiente | VPS + Docker Compose | 4.30 | ➕ Nueva |
+| Proveedor del VPS | Pendiente | Hetzner CX23 (2.ª opción: Contabo; Vultr Santiago si se prioriza latencia) | 4.15 | ➕ Nueva (verificar precio y stock al comprar) |
 | Pasarela | Mercado Pago | Mercado Pago | 4.85 | ✅ Confirmada (verificar tarifas) |
 | Presupuesto | No definido | S/ 410–560 de S/ 700 | — | ➕ Nuevo |
 
