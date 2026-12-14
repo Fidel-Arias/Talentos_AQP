@@ -2,7 +2,7 @@
 
 Sistema web para una academia de vóley (Arequipa, Perú). Trabajo real para un cliente. Idioma del equipo: español (código y nombres de tablas en español cuando sea dominio del negocio).
 
-**Lee `docs/PLAN.md` antes de empezar**: ahí están el stack, la arquitectura, el modelo de datos, la seguridad, los pagos y la estrategia de ramas.
+**Lee `docs/PLAN.md` antes de empezar**: ahí están el stack, la arquitectura, el modelo de datos, la seguridad, los pagos y la estrategia de ramas. El flujo de ramas, commits y PR está en `CONTRIBUTING.md`.
 
 ## Resumen de decisiones (no cambiar sin consultar)
 
