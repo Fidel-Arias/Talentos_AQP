@@ -19,10 +19,10 @@ El backlog del equipo está en **Jira** (proyecto **VG**, "Talentos Academica - 
 |---|---|---|---|---|
 | VG-23 | Esqueleto del repositorio | RNF-08 | André | `feature/esqueleto-base` (mergeada, PR #2) |
 | VG-25 | Registro e inicio de sesión con correo y contraseña | RNF-05, acceso (`PLAN.md` §3) | André | `feature/auth` (mergeada, PR #3) |
-| VG-5 | Modelo de datos, migraciones y catálogo inicial | RF-14 (carga inicial), RNF-02 | Daniel | `feature/modelo-datos` |
-| VG-8 | API de oferta e inscripción con reserva de cupo | RF-01 a RF-08, RNF-02 | Daniel | `feature/inscripciones-api` |
-| VG-6 | Landing y oferta pública | RF-01, RF-02, RNF-07 | André | `feature/landing` |
-| VG-7 | Asistente de inscripción (frontend) | RF-03 a RF-09, RNF-06 | André | `feature/inscripcion-front` |
+| VG-5 | Modelo de datos, migraciones y catálogo inicial | RF-14 (carga inicial), RNF-02 | Daniel | `feature/modelo-datos` (PR #5) |
+| VG-8 | API de oferta e inscripción con reserva de cupo | RF-01 a RF-08, RNF-02 | André (reasignada el 14-dic) | `feature/inscripciones-api` |
+| VG-6 | Landing y oferta pública | RF-01, RF-02, RNF-07 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
+| VG-7 | Asistente de inscripción (frontend) | RF-03 a RF-09, RNF-06 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
 | VG-9 | Pago con Checkout Pro y webhook | RF-09, RF-10, RNF-03, RNF-04 | Fidel | `feature/pagos-mercadopago` |
 | VG-10 | Comprobante de matrícula en PDF | RF-12, RF-13 (en su versión PDF) | André | `feature/comprobante-pdf` |
 | VG-11 | Panel admin mínimo: inscritos y pago manual | RF-11, RF-15 (parcial), RF-16, RF-17 | André | `feature/admin-basico` |
@@ -94,6 +94,8 @@ Talentos_AQP/
   - PR #1: guía de contribución.
   - PR #2: esqueleto (VG-23).
   - PR #3: acceso (VG-25).
+  - PR #4: landing y asistente con datos simulados (VG-6 y VG-7).
+  - PR #5: modelo de datos y catálogo inicial (VG-5), con CI en verde.
   - Rama `feature/inscripciones-matricula`: documentos de las Fases 1 y 2.
 
 ---
@@ -104,7 +106,7 @@ Talentos_AQP/
 |---|---|
 | Análisis estático | **Ruff**: estilo, errores comunes, imports, modernización y simplificación. **mypy** en modo estricto. **oxlint** en el frontend. Se propone agregar a Ruff las reglas `C90` (complejidad ciclomática) y `S` (seguridad, equivalentes a Bandit), y ejecutar una vez **SonarQube** (local con Docker o SonarQube Cloud, según el plan disponible para repositorios privados) para documentar hallazgos |
 | Hallazgos principales | *(Se completa al ejecutar el análisis en el Sprint 2)* |
-| Integración continua | **GitHub Actions** en cada PR y push a `develop` y `main`. Backend: ruff, formato, mypy, `alembic upgrade head` contra PostgreSQL 16 y pytest. Frontend: lint, tests y build. Corridas en verde para los PR #2 y #3 |
+| Integración continua | **GitHub Actions** en cada PR y push a `develop` y `main`. Backend: ruff, formato, mypy, `alembic upgrade head` contra PostgreSQL 16 y pytest. Frontend: lint, tests y build. Corridas en verde para los PR #2 a #5 |
 | Despliegue | Contenedores Docker con Docker Compose. El despliegue al VPS de InterServer (Nueva Jersey) es la historia VG-24. Un entorno de **staging** en el mismo VPS queda como mejora si el tiempo lo permite |
 
 ---
@@ -115,7 +117,7 @@ Sprints de 2 semanas. Se completa al cierre de cada sprint.
 
 | Sprint | Historias | Completado | Pendiente / desviación |
 |---|---|---|---|
-| Sprint 1 (desde el 14-dic-2026) | VG-23 esqueleto, VG-25 acceso, VG-5 modelo, VG-6 landing, VG-7 asistente | VG-23 y VG-25 mergeadas el 14-dic | **Cambio de alcance:** el equipo y el cliente acordaron la Entrega 1 (Checkout Pro en vez de Bricks, comprobante PDF en vez de carnet QR, sin vista del entrenador). Los diseños 02 a 04 se mantienen completos y la Unidad 4 marca qué entra (sección 2.1) |
+| Sprint 1 (desde el 14-dic-2026) | VG-23 esqueleto, VG-25 acceso, VG-5 modelo, VG-6 landing, VG-7 asistente | VG-23, VG-25, VG-6 y VG-7 mergeadas el 14-dic; VG-5 en revisión (PR #5) | **Cambio de alcance:** el equipo y el cliente acordaron la Entrega 1 (Checkout Pro en vez de Bricks, comprobante PDF en vez de carnet QR, sin vista del entrenador). Los diseños 02 a 04 se mantienen completos y la Unidad 4 marca qué entra (sección 2.1). VG-8 pasó de Daniel a André |
 
 ---
 
