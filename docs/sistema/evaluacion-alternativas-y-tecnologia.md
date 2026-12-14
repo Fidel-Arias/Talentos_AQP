@@ -108,7 +108,7 @@ xychart-beta
 
 | Concepto | Supuesto | Costo estimado (S/) |
 |---|---|---|
-| Servidor VPS de 2 vCPU y 2–4 GB de RAM (API + PostgreSQL + frontend). Proveedor elegido en 3.5.1: InterServer, ≈ S/ 270 (Vultr Santiago ≈ S/ 540 si se prioriza la latencia) | US$ 5–8 al mes × 12 | 225 – 360 |
+| Servidor VPS de 2 vCPU y 2–4 GB de RAM (API + PostgreSQL + frontend). Proveedor elegido en 3.5.1: InterServer, ≈ S/ 270 | US$ 5–8 al mes × 12 | 225 – 360 |
 | Dominio `.com` por 1 año (`.pe` es más caro ⚠️) | US$ 12–16 | 45 – 60 |
 | Certificado TLS (Let's Encrypt) | Gratuito | 0 |
 | Correo transaccional para confirmaciones (capa gratuita: Brevo, Resend o similar) | Menos de 100 correos al día | 0 |
@@ -323,7 +323,7 @@ Se descartan las opciones que no cumplen una restricción dura, antes de pondera
 | Criterio | Peso | Justificación | V1 Hetzner | V2 Contabo | V3 InterServer | V4 DonWeb | V5 Vultr Santiago | V6 Lightsail São Paulo | V7 DigitalOcean | V8 VPS Lima |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Costo de 12 meses | 30 % | R-01: S/ 700 en total | 4 | 5 | 5 | 3 | 2 | 2 | 2 | 3 |
-| Latencia hacia Arequipa | 20 % | Apoderados que usan el celular en Arequipa. Se subió de 10 % a 20 % por pedido del equipo | 1 | 2 | 2 | 3 | 4 | 3 | 2 | 5 |
+| Latencia hacia Arequipa | 20 % | Apoderados que usan el celular en Arequipa. Escenario base; el equipo luego la consideró no prioritaria (ver sensibilidad) | 1 | 2 | 2 | 3 | 4 | 3 | 2 | 5 |
 | Confiabilidad del servicio y estabilidad del precio | 20 % | RNF-09 y webhooks de pago siempre disponibles | 3 | 3 | 4 | 3 | 4 | 5 | 5 | 2 |
 | Recursos (RAM y disco) | 10 % | API + PostgreSQL + Caddy en un servidor | 4 | 5 | 4 | 3 | 3 | 3 | 3 | 3 |
 | Operación: snapshots, firewall, consola, documentación | 10 % | El equipo opera el servidor | 5 | 3 | 3 | 3 | 5 | 5 | 5 | 2 |
@@ -343,17 +343,31 @@ Se descartan las opciones que no cumplen una restricción dura, antes de pondera
 - **VPS en Lima:** tiene la latencia ideal, pero son proveedores pequeños con poca información pública (confiabilidad 2), y los conocidos se salen del presupuesto.
 - **Hetzner:** pasa del 1.er puesto de la primera versión de esta matriz al 4.º, empatado con Lightsail, porque la latencia ahora pesa el doble y está en Europa.
 
-**Sensibilidad:**
-- **Latencia 30 % y costo 20 %:** gana **Vultr Santiago (3.70)**, seguido de InterServer (3.60).
-- **Costo 40 % y latencia 10 %:** InterServer gana con más margen (4.20).
+**Sensibilidad (los tres escenarios calculados):**
 
-La decisión se reduce a **InterServer** (barato y con precio fijo) frente a **Vultr Santiago** (más cerca, el doble de caro). Los dos entran en el presupuesto.
+| Escenario de pesos | InterServer | Contabo | Vultr Santiago | Hetzner | Lightsail | DigitalOcean | DonWeb | VPS Lima |
+|---|---|---|---|---|---|---|---|---|
+| Base: costo 30 %, latencia 20 % | **3.90** | 3.70 | 3.50 | 3.40 | 3.40 | 3.30 | 3.10 | 3.10 |
+| Latencia priorizada: costo 20 %, latencia 30 % | 3.60 | 3.40 | **3.70** | 3.10 | 3.50 | 3.30 | 3.10 | 3.30 |
+| **Costo priorizado: costo 40 %, latencia 10 %** | **4.20** | 4.00 | 3.30 | 3.70 | 3.30 | 3.30 | 3.10 | 2.90 |
 
-**Decisión: InterServer, 2 slices (2 vCPU, 4 GB), ≈ S/ 270 al año**, con dos condiciones:
-1. **Medir antes de comprar.** El equipo hace `ping` desde Arequipa (fibra del hogar y 4G) a las IP de prueba de InterServer en Nueva York y Dallas, de Vultr en Santiago y de DonWeb (`cloudmeter.donweb.com`). Se elige el centro de datos de InterServer con menor latencia. Si la diferencia con Santiago pasa de unos **80 ms**, se cambia a Vultr Santiago: total ≈ S/ 600 con dominio, dentro de los S/ 700.
-2. **Confirmar el precio de DonWeb** con el integrante que lo cotizó. Si cumple la condición de arriba, pasa a empatar con Contabo y se compara con InterServer con la latencia medida.
+Los demás criterios mantienen sus pesos (confiabilidad 20 %, recursos 10 %, operación 10 %, facturación 10 %). InterServer gana en dos de los tres escenarios. Vultr Santiago solo gana si la latencia pesa más que el costo.
 
-Como InterServer factura mes a mes, se puede probar un mes (≈ S/ 23) y migrar si la experiencia en el celular no convence. Con Docker Compose y los respaldos del diseño, migrar de proveedor es restaurar el respaldo en otro servidor.
+**Decisión del equipo (2026-12-14):** la latencia **no es prioritaria** y Vultr Santiago es **demasiado caro**. Por eso rige el escenario de costo priorizado.
+
+**Decisión final: InterServer, 2 slices (2 vCPU, 4 GB), ≈ S/ 270 al año (4.20 puntos).**
+
+**¿Es asumible la latencia desde EE. UU. (≈ 100–130 ms estimados)?** Sí, para este sistema:
+- **Tipo de uso:** la aplicación es de formularios: consultar la oferta, inscribir y pagar. No es tiempo real. Cada acción hace una o dos llamadas a la API, así que añade unos 0.1–0.3 s, poco perceptible.
+- **Primera carga:** es la más afectada por el establecimiento de HTTPS, unos 0.3–0.5 s extra estimados. Después el frontend queda en el navegador, y Caddy mantiene la conexión abierta y comprime los archivos.
+- **Pago:** el formulario de Yape se carga desde los servidores de Mercado Pago, no desde el VPS. Los webhooks son entre servidores y no dependen de la distancia al usuario.
+- **Si alguna vez molesta:** se puede poner el frontend estático detrás de una CDN gratuita sin cambiar de proveedor.
+
+**Datos que quedan por verificar, sin que cambien la decisión:**
+1. **Centro de datos:** elegir el de InterServer (Nueva York o Dallas) que responda mejor a un `ping` desde Arequipa.
+2. **DonWeb:** confirmar con el integrante que lo cotizó su precio regular. Solo cambiaría el resultado si ofrece 2–4 GB por ≤ US$ 6 al mes sin promoción.
+
+InterServer factura mes a mes: si la experiencia no convence, migrar es restaurar el respaldo en otro servidor (diseño de datos, 7.1).
 
 **Datos fuera del Perú (Ley 29733):** salvo el VPS en Lima, todas las opciones están en el extranjero. Es un **flujo transfronterizo** de datos personales: se informa en el texto del consentimiento, nombrando al proveedor y el país (⚠️ verificar los requisitos vigentes del reglamento).
 
@@ -398,7 +412,7 @@ Como InterServer factura mes a mes, se puede probar un mes (≈ S/ 23) y migrar 
 | Base de datos | PostgreSQL 16 | PostgreSQL 16 | 4.85 | ✅ Confirmada |
 | Autenticación | JWT + refresh rotativo | JWT + refresh (sesión en servidor 4.85) | 3.85 | ✅ Se mantiene por decisión del equipo (ver 3.4) |
 | Hosting | Pendiente | VPS + Docker Compose | 4.30 | ➕ Nueva |
-| Proveedor del VPS | Pendiente | InterServer, 2 slices (Vultr Santiago si la latencia medida lo justifica) | 3.90 | ➕ Nueva (medir latencia y confirmar precio al comprar) |
+| Proveedor del VPS | Pendiente | InterServer, 2 slices (≈ S/ 270 al año) | 4.20 (costo priorizado) | ➕ Nueva (confirmar precio al comprar) |
 | Pasarela | Mercado Pago | Mercado Pago | 4.85 | ✅ Confirmada (verificar tarifas) |
 | Presupuesto | No definido | S/ 410–560 de S/ 700 | — | ➕ Nuevo |
 
