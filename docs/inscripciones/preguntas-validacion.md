@@ -20,6 +20,7 @@ P-01 a P-04 quedan resueltas con la entrevista E-01: 1 matrícula al año por al
 | P-12 | ¿Quién más podría operar el sistema como administrador (secretaria, entrenador de confianza)? | |
 | P-16 | ¿El carnet digital (en el celular, con código QR) reemplaza al físico o deben convivir? | |
 | P-17 | ¿Cuándo empieza la temporada de matrícula y desde cuándo se puede inscribir? | |
+| P-19 | ¿Con qué edad se ubica a un alumno en su categoría: la que tiene al inicio de clases, o la que cumple en el año? | |
 
 ## Para el equipo del sistema integral
 
