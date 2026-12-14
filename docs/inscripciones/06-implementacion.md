@@ -19,7 +19,7 @@ El backlog del equipo está en **Jira** (proyecto **VG**, "Talentos Academica - 
 |---|---|---|---|---|
 | VG-23 | Esqueleto del repositorio | RNF-08 | André | `feature/esqueleto-base` (mergeada, PR #2) |
 | VG-25 | Registro e inicio de sesión con correo y contraseña | RNF-05, acceso (`PLAN.md` §3) | André | `feature/auth` (mergeada, PR #3) |
-| VG-5 | Modelo de datos, migraciones y catálogo inicial | RF-14 (carga inicial), RNF-02 | Daniel | `feature/modelo-datos` (PR #5) |
+| VG-5 | Modelo de datos, migraciones y catálogo inicial | RF-14 (carga inicial), RNF-02 | Daniel | `feature/modelo-datos` (mergeada, PR #5) y `fix/vg5-pagos-pendiente` |
 | VG-8 | API de oferta e inscripción con reserva de cupo | RF-01 a RF-08, RNF-02 | André (reasignada el 14-dic) | `feature/inscripciones-api` |
 | VG-6 | Landing y oferta pública | RF-01, RF-02, RNF-07 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
 | VG-7 | Asistente de inscripción (frontend) | RF-03 a RF-09, RNF-06 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
@@ -96,6 +96,8 @@ Talentos_AQP/
   - PR #3: acceso (VG-25).
   - PR #4: landing y asistente con datos simulados (VG-6 y VG-7).
   - PR #5: modelo de datos y catálogo inicial (VG-5), con CI en verde.
+  - Rama `fix/lf-y-dependencias`: fin de línea LF, `requirements.lock` y sin `egg-info` (compilaba distinto en Windows y Mac).
+  - Rama `fix/vg5-pagos-pendiente`: índice `ux_pagos_pendiente` que faltó en el PR #5 y comando para crear el periodo.
   - Rama `feature/inscripciones-matricula`: documentos de las Fases 1 y 2.
 
 ---
@@ -117,7 +119,7 @@ Sprints de 2 semanas. Se completa al cierre de cada sprint.
 
 | Sprint | Historias | Completado | Pendiente / desviación |
 |---|---|---|---|
-| Sprint 1 (desde el 14-dic-2026) | VG-23 esqueleto, VG-25 acceso, VG-5 modelo, VG-6 landing, VG-7 asistente | VG-23, VG-25, VG-6 y VG-7 mergeadas el 14-dic; VG-5 en revisión (PR #5) | **Cambio de alcance:** el equipo y el cliente acordaron la Entrega 1 (Checkout Pro en vez de Bricks, comprobante PDF en vez de carnet QR, sin vista del entrenador). Los diseños 02 a 04 se mantienen completos y la Unidad 4 marca qué entra (sección 2.1). VG-8 pasó de Daniel a André |
+| Sprint 1 (desde el 14-dic-2026) | VG-23 esqueleto, VG-25 acceso, VG-5 modelo, VG-6 landing, VG-7 asistente | VG-23, VG-25, VG-6, VG-7 y VG-5 mergeadas el 14-dic. En la revisión de VG-5 faltaba `ux_pagos_pendiente`; se agrega en una migración nueva | **Cambio de alcance:** el equipo y el cliente acordaron la Entrega 1 (Checkout Pro en vez de Bricks, comprobante PDF en vez de carnet QR, sin vista del entrenador). Los diseños 02 a 04 se mantienen completos y la Unidad 4 marca qué entra (sección 2.1). VG-8 pasó de Daniel a André |
 
 ---
 

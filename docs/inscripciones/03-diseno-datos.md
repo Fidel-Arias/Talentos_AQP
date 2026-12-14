@@ -8,6 +8,11 @@
 > - En 13–17 años **solo hay categoría de señoritas**.
 > - Al alumno se le asigna **un horario**, sin cancha ni grupo dentro de él.
 >
+> **Ajustes de la implementación (VG-5, 2026-12-14):**
+> - `pagos.medio` acepta `transferencia` (pedido del cliente). Yape directo y transferencia son **pagos manuales**: los registra el admin con el voucher.
+> - El número de operación es único **por medio** entre los pagos manuales (`ux_pagos_operacion`, reemplaza a `ux_pagos_yape_operacion`).
+> - Las tarifas de matrícula (3000) y mensual (17000) se cargan en la migración del catálogo. El periodo se crea con un comando idempotente (8.2).
+>
 > **Motor:** PostgreSQL 16 (Unidad 2). **Migraciones:** Alembic.
 > **Convenciones:**
 > - Tablas en plural y `snake_case`.
@@ -263,16 +268,16 @@ erDiagram
 | examenes_rendimiento | rendido_en | TIMESTAMPTZ | NOT NULL, DEFAULT now() | Fecha |
 | pagos | id | BIGINT | PK, identidad | Identificador |
 | pagos | inscripcion_id | BIGINT | FK → inscripciones, NOT NULL | Inscripción |
-| pagos | medio | VARCHAR(20) | NOT NULL, CHECK IN ('yape_pasarela','tarjeta_pasarela','yape_directo') | Medio (E-01.27) |
+| pagos | medio | VARCHAR(20) | NOT NULL, CHECK IN ('yape_pasarela','tarjeta_pasarela','yape_directo','transferencia') | Medio (E-01.27). Checkout Pro guarda `yape_pasarela` o `tarjeta_pasarela` según el `payment_method_id` |
 | pagos | monto_centimos | INTEGER | NOT NULL, CHECK > 0 | Monto **esperado**, calculado por el servidor |
 | pagos | monto_confirmado_centimos | INTEGER | NULL | Monto que reporta Mercado Pago o que registra el admin |
 | pagos | estado | VARCHAR(12) | NOT NULL, CHECK IN ('pendiente','aprobado','rechazado','por_devolver','devuelto') | Estado del pago (sección 4.3) |
 | pagos | mp_payment_id | VARCHAR(30) | UNIQUE, NULL | Id del pago en Mercado Pago |
 | pagos | mp_status_detail | VARCHAR(60) | NULL | Motivo del rechazo, para mostrarlo al apoderado |
 | pagos | idempotency_key | UUID | UNIQUE, NOT NULL, DEFAULT gen_random_uuid() | Clave enviada a Mercado Pago para no cobrar dos veces |
-| pagos | numero_operacion | VARCHAR(20) | NULL, CHECK `~ '^[0-9]{6,20}$'` | Número de operación del Yape directo, solo dígitos |
-| pagos | fecha_operacion | DATE | NULL | Fecha del Yape directo según el voucher |
-| pagos | registrado_por | BIGINT | FK → usuarios, NULL | Admin que registró el Yape directo |
+| pagos | numero_operacion | VARCHAR(20) | NULL, CHECK `~ '^[0-9]{6,20}$'` | Número de operación del pago manual (Yape directo o transferencia), solo dígitos |
+| pagos | fecha_operacion | DATE | NULL | Fecha del pago manual según el voucher |
+| pagos | registrado_por | BIGINT | FK → usuarios, NULL | Admin que registró el pago manual |
 | pagos | aprobado_en | TIMESTAMPTZ | NULL | Momento de la aprobación |
 | pagos | motivo_devolucion | VARCHAR(200) | NULL | Por qué se devuelve |
 | pagos | operacion_devolucion | VARCHAR(30) | NULL | Id del reembolso en Mercado Pago o número de operación del Yape devuelto |
@@ -369,14 +374,16 @@ ALTER TABLE inscripciones ADD CONSTRAINT ck_inscripciones_renovacion
 ALTER TABLE inscripciones ADD CONSTRAINT ck_inscripciones_anulada
   CHECK (estado <> 'anulada' OR btrim(coalesce(motivo_anulacion, '')) <> '');
 
--- Pagos: como máximo uno aprobado por inscripción; un voucher de Yape no se usa dos veces
+-- Pagos: como máximo uno aprobado y uno pendiente por inscripción; un voucher no se usa dos veces
 CREATE UNIQUE INDEX ux_pagos_aprobado ON pagos (inscripcion_id) WHERE estado = 'aprobado';
 CREATE UNIQUE INDEX ux_pagos_pendiente ON pagos (inscripcion_id) WHERE estado = 'pendiente';  -- evita el doble clic
-CREATE UNIQUE INDEX ux_pagos_yape_operacion ON pagos (numero_operacion) WHERE medio = 'yape_directo';
-ALTER TABLE pagos ADD CONSTRAINT ck_pagos_yape_directo
-  CHECK (medio <> 'yape_directo' OR (numero_operacion IS NOT NULL AND fecha_operacion IS NOT NULL AND registrado_por IS NOT NULL));
+CREATE UNIQUE INDEX ux_pagos_operacion ON pagos (medio, numero_operacion)
+  WHERE medio IN ('yape_directo','transferencia');
+ALTER TABLE pagos ADD CONSTRAINT ck_pagos_manual
+  CHECK (medio NOT IN ('yape_directo','transferencia')
+         OR (numero_operacion IS NOT NULL AND fecha_operacion IS NOT NULL AND registrado_por IS NOT NULL));
 ALTER TABLE pagos ADD CONSTRAINT ck_pagos_pasarela
-  CHECK (medio = 'yape_directo' OR estado IN ('pendiente','rechazado') OR mp_payment_id IS NOT NULL);
+  CHECK (medio IN ('yape_directo','transferencia') OR estado IN ('pendiente','rechazado') OR mp_payment_id IS NOT NULL);
 ALTER TABLE pagos ADD CONSTRAINT ck_pagos_devuelto
   CHECK (estado <> 'devuelto' OR (devuelto_por IS NOT NULL AND devuelto_en IS NOT NULL AND operacion_devolucion IS NOT NULL));
 
@@ -561,9 +568,9 @@ La academia no tiene un sistema previo (llamadas, vouchers y carnets físicos), 
 | usuarios | Un admin inicial (el propietario). El correo se toma de `.env`; la contraseña la define él en el primer ingreso | — |
 
 **8.2 Datos provisionales: desde el panel o con un script idempotente** (no se ponen en una migración, porque cambiarán y `CLAUDE.md` prohíbe editar migraciones ya mergeadas):
-- tarifas: matrícula 3000 y mensual 17000; semestral y anual ⚠️ P-05;
+- tarifas: semestral y anual ⚠️ P-05. Matrícula (3000) y mensual (17000) ya entran en la migración del catálogo (VG-5); un cambio de precio es una tarifa nueva con su vigencia;
 - franjas y horarios de la tarde: Don Bosco desde 13:30, con las 4 canchas ⚠️ P-06;
-- el periodo y sus fechas.
+- el periodo y sus fechas: `python -m app.modules.inscripciones.cargar_periodo` (idempotente; por defecto el periodo 2027 provisional).
 
 **Verificación:** con 8.1, la capacidad de la mañana es 3 franjas × 2 sedes × 2 horarios × 2 canchas × 15 = **360**, igual que la línea base del Perfil (1.2).
 
@@ -643,7 +650,7 @@ Son **menos de 15,000 filas al año**, unos pocos MB. No hace falta particionar 
 | RF-08 | Sí | consentimientos (parentesco, declaración, versión, huella del texto) |
 | RF-09 | Sí | plan + tarifas → montos fotografiados |
 | RF-10 | Sí | pagos (yape_pasarela) + webhook_eventos + verificación del monto |
-| RF-11 | Sí | pagos (yape_directo, numero_operacion único, fecha_operacion, registrado_por) |
+| RF-11 | Sí | pagos (yape_directo o transferencia, numero_operacion único por medio, fecha_operacion, registrado_por) |
 | RF-12 | Sí | inscripciones.fecha_inicio + franja + sede, y el registro de envío en notificaciones |
 | RF-13 | Sí | codigo_carnet (128 bits) + alumno, franja, nivel y estado del pago; vigente hasta `periodos.fecha_fin` |
 | RF-14, RF-15 | Sí | Tablas del catálogo y tarifas (sin superposición por EXCLUDE) |
