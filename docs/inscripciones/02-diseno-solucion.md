@@ -212,7 +212,7 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
       '422': { description: Datos inválidos o franja incompatible con la categoría }
 ```
 
-**Formato único de error:** `{"codigo": "CUPO_AGOTADO", "mensaje": "La franja ya no tiene cupos disponibles."}`. Códigos previstos: `CUPO_AGOTADO` (409), `MATRICULA_DUPLICADA` (409), `RESERVA_VENCIDA` (410), `CATEGORIA_INCOMPATIBLE` (422), `PAGO_RECHAZADO` (402), `MONTO_EXCEDE_LIMITE_YAPE` (422).
+**Formato único de error:** `{"codigo": "CUPO_AGOTADO", "mensaje": "La franja ya no tiene cupos disponibles."}`. Códigos previstos: `CUPO_AGOTADO` (409), `MATRICULA_DUPLICADA` (409), `RESERVA_VENCIDA` (410), `CATEGORIA_INCOMPATIBLE` (422) y `PAGO_RECHAZADO` (402).
 
 ---
 
@@ -340,14 +340,13 @@ stateDiagram-v2
 | 7.4 | Vencimiento "perezoso" de reservas | Una reserva vencida simplemente deja de contar; una limpieza diaria solo cambia el estado a `vencida` | Sin procesos programados extra |
 | 7.5 | Plazo de reserva configurable | 30 minutos por defecto | Tiempo suficiente para yapear sin bloquear cupos |
 | 7.6 | **Yape como medio principal** | Pago con Yape vía Mercado Pago (se confirma solo). Respaldo: Yape directo al número de la academia, registrado por el propietario con el número de operación | E-01.27: la academia cobra con Yape y no tiene POS |
-| 7.7 | Límite de Yape por operación | Si el total (p. ej. matrícula + paquete anual) supera el límite de Yape, el sistema lo avisa y sugiere otro plan o el Yape directo en partes ⚠️ confirmar el límite (P-20) | Evitar pagos rechazados por monto |
-| 7.8 | Monto calculado por el servidor | Matrícula anual + plan según los precios vigentes; el cliente nunca envía el monto | OWASP A04 |
-| 7.9 | Montos en céntimos enteros (PEN) | `17000` = S/ 170.00 | Evita errores de redondeo con decimales |
-| 7.10 | Edad para la categoría | Edad cumplida a la fecha de inicio de clases del periodo (configurable) ⚠️ P-19 | Regla única y predecible |
-| 7.11 | Matrícula única | Un DNI no puede tener dos matrículas vigentes en el mismo periodo (restricción en la BD) | RF-05 |
-| 7.12 | Carnet digital | Página imprimible con QR hacia una URL de verificación con código aleatorio. Se emite al pagar con "nivel: por evaluar" y se completa tras el examen | E-01.19. El QR no expone datos personales |
-| 7.13 | Errores de dominio | El service lanza excepciones propias (`CupoAgotado`, ...) y un manejador global las traduce al formato único de error | Routers delgados y errores consistentes |
-| 7.14 | Zona horaria | Se guarda en UTC y se muestra en America/Lima | `CLAUDE.md` |
+| 7.7 | Monto calculado por el servidor | Matrícula anual + plan según los precios vigentes; el cliente nunca envía el monto | OWASP A04 |
+| 7.8 | Montos en céntimos enteros (PEN) | `17000` = S/ 170.00 | Evita errores de redondeo con decimales |
+| 7.9 | Edad para la categoría | Edad cumplida a la fecha de inicio de clases del periodo (configurable) ⚠️ P-19 | Regla única y predecible |
+| 7.10 | Matrícula única | Un DNI no puede tener dos matrículas vigentes en el mismo periodo (restricción en la BD) | RF-05 |
+| 7.11 | Carnet digital | Página imprimible con QR hacia una URL de verificación con código aleatorio. Se emite al pagar con "nivel: por evaluar" y se completa tras el examen | E-01.19. El QR no expone datos personales |
+| 7.12 | Errores de dominio | El service lanza excepciones propias (`CupoAgotado`, ...) y un manejador global las traduce al formato único de error | Routers delgados y errores consistentes |
+| 7.13 | Zona horaria | Se guarda en UTC y se muestra en America/Lima | `CLAUDE.md` |
 
 ---
 
@@ -387,4 +386,4 @@ stateDiagram-v2
 | Los procesos críticos están modelados | Sí: inscripción, pago, examen y estados |
 | Hay trazabilidad requerimiento – componente | Sí (sección 8) |
 
-**Pendientes que no bloquean:** P-14 (servicio de cobro compartido con `pagos`), P-19 (fecha de corte de edad) y P-20 (límite de Yape por operación).
+**Pendientes que no bloquean:** P-14 (servicio de cobro compartido con `pagos`).
