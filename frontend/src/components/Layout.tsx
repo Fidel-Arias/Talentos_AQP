@@ -27,6 +27,7 @@ function MenuSesion() {
   }
   return (
     <>
+      <Link to="/mis-inscripciones">Mis inscripciones</Link>
       {usuario.rol === 'admin' && <Link to="/admin">Panel</Link>}
       <span className="usuario">{usuario.nombres}</span>
       <button
