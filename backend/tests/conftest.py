@@ -11,6 +11,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 
 # Debe ir antes de importar la app: el engine se crea al importar app.db.session.
 _url = make_url(
@@ -51,12 +52,38 @@ def _base_de_datos() -> None:
     command.upgrade(config, "head")
 
 
+# Tablas con datos de cada prueba. El catálogo inicial (migración de datos) se conserva.
+# No se usa TRUNCATE ... CASCADE sobre usuarios: arrastraría a horarios (entrenador_id).
+_TABLAS_DE_PRUEBA = (
+    "pagos, webhook_eventos, inscripciones, consentimientos, alumnos, periodos, sesiones"
+)
+
+
 @pytest.fixture(autouse=True)
 def _limpiar() -> Iterator[None]:
     yield
     limitador_login.reiniciar()
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE usuarios, sesiones RESTART IDENTITY CASCADE"))
+        conn.execute(text(f"TRUNCATE {_TABLAS_DE_PRUEBA} RESTART IDENTITY"))
+        conn.execute(text("UPDATE horarios SET entrenador_id = NULL"))
+        conn.execute(text("DELETE FROM usuarios"))
+
+
+@pytest.fixture
+def db() -> Iterator[Session]:
+    """Sesión dentro de una transacción que se deshace al final de la prueba.
+
+    Para probar una restricción que debe fallar: ``with pytest.raises(IntegrityError),
+    db.begin_nested(): ...``; el savepoint deja la sesión usable después.
+    """
+    with engine.connect() as conn:
+        transaccion = conn.begin()
+        sesion = Session(bind=conn, join_transaction_mode="create_savepoint")
+        try:
+            yield sesion
+        finally:
+            sesion.close()
+            transaccion.rollback()
 
 
 @pytest.fixture
