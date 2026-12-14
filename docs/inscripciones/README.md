@@ -2,6 +2,8 @@
 
 Documentación del módulo dentro del sistema integral Talentos AQP. Rama de trabajo: `feature/inscripciones-matricula`.
 
+**Alcance actual (2026-12-14):** este es, por ahora, el único módulo del sistema y se desarrolla como **MVP**. Incluye el acceso de usuarios según `docs/PLAN.md` §3.
+
 El trabajo sigue las tres fases del libro *Proyecto de Fin de Carrera* (Torres Gamarra, UCSM, 2026). Cada unidad pasa por el ciclo **avance → revisión entre los integrantes → validación con el propietario → ajuste** y se cierra con su checklist de autoevaluación. No hay asesor externo.
 
 Las decisiones de arquitectura, tecnología y presupuesto del sistema integral están en [`docs/sistema/`](../sistema/evaluacion-alternativas-y-tecnologia.md).
@@ -39,9 +41,9 @@ Las decisiones de arquitectura, tecnología y presupuesto del sistema integral e
 
 | Unidad | Documento | Estado |
 |---|---|---|
-| 1. Diseño de la solución | [02-diseno-solucion.md](02-diseno-solucion.md) | Borrador |
+| 1. Diseño de la solución | [02-diseno-solucion.md](02-diseno-solucion.md) | Borrador v0.3 |
 | 2. Selección de tecnología | [`docs/sistema/`](../sistema/evaluacion-alternativas-y-tecnologia.md) | Listo (se mantiene el stack de `PLAN.md`) |
-| 3. Diseño de datos | [03-diseno-datos.md](03-diseno-datos.md) | Borrador |
+| 3. Diseño de datos | [03-diseno-datos.md](03-diseno-datos.md) | Borrador v0.2, auditado (sección 13) |
 | 4. Diseño de interfaces | — | Siguiente |
 | 5. Diseño para IA | — | No aplica (opcional en el libro) |
 | 6. Implementación | — | Pendiente |

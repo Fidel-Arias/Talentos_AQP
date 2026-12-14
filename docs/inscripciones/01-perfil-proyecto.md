@@ -2,7 +2,7 @@
 ## Módulo de Inscripción y Matrícula — Sistema Integral Talentos AQP
 
 > **Estado:** borrador v0.2 (2026-12-14). Ciclo de trabajo: avance → revisión entre los integrantes del equipo → validación con el propietario → ajuste. No hay asesor externo asignado.
-> **Alcance de este documento:** solo el módulo de inscripción y matrícula. El sistema integral tiene otros módulos a cargo de otros integrantes (ver `docs/PLAN.md`).
+> **Alcance de este documento:** solo el módulo de inscripción y matrícula. Por decisión del equipo (2026-12-14), **por ahora es el único módulo del sistema integral** y se desarrolla como MVP: incluye el acceso de usuarios (registro, login y sesiones) según `docs/PLAN.md` §3. Los demás módulos de `PLAN.md` quedan para después.
 > **Fuentes:** [E-01 Entrevista al propietario](fuentes/entrevista-01-estado-actual.md). Las preguntas abiertas están en [preguntas-validacion.md](preguntas-validacion.md).
 > **Convención:** ⚠️ marca un dato que falta o que debe validarse con la academia o el equipo antes de cerrar la unidad.
 
@@ -166,7 +166,7 @@ flowchart TB
 
 ### Justificación
 
-- **Técnica:** la academia no tiene ninguna herramienta para informes, inscripción, control de cupos ni cobro. Todo se hace por teléfono y en persona. El sistema integral en construcción ofrece la base común (usuarios, roles, pagos) sobre la que este módulo automatiza el flujo.
+- **Técnica:** la academia no tiene ninguna herramienta para informes, inscripción, control de cupos ni cobro. Todo se hace por teléfono y en persona. Este módulo construye también la base común (usuarios, roles y cobro) que reutilizarán los módulos futuros del sistema integral.
 - **Organizacional:** se espera que el propietario deje de atender informes rutinarios y de verificar vouchers uno por uno, y que intervenga solo en excepciones (pagos presenciales, cambios de nivel). Se espera además eliminar el sobrecupo y que la atención no dependa de su disponibilidad. En cifras, se evitan hasta **≈ 1,440 intervenciones manuales al año** (360 matrículas × 4), unas **240 horas al año** si cada intervención toma 10 minutos (supuesto).
 - **Social:** beneficia a los apoderados, que podrán informarse, inscribir y pagar a cualquier hora desde el celular, y a los alumnos, que tendrán su horario y fecha de inicio confirmados sin trámites presenciales.
 
@@ -189,7 +189,7 @@ flowchart TB
 | Cobro recurrente de mensualidades y control de morosidad | **Excluido** | Corresponde al módulo de pagos/cobranzas del sistema integral |
 | Control de asistencia diaria | **Excluido** | Otro módulo del sistema integral |
 | Venta de equipos y uniformes (buzos, rodilleras, mangas) | **Excluido** | Otro proceso (tienda) ⚠️ confirmar con el equipo |
-| Registro e inicio de sesión (Google y correo) | **Excluido**, es una dependencia | Lo provee el módulo `auth` del equipo |
+| Registro e inicio de sesión (Google y correo) | Incluido (base mínima) | Por ahora no hay otro módulo que lo provea; se implementa según `PLAN.md` §3 |
 | Facturación electrónica SUNAT | **Excluido** | Fuera del tiempo del curso |
 | Aplicación móvil nativa | **Excluido** | Se entrega una web adaptable a celular |
 
@@ -204,7 +204,7 @@ flowchart TB
 
 ### Cumplimiento normativo
 
-- **Datos personales tratados:** del alumno (nombres y apellidos, DNI, fecha de nacimiento) y del apoderado (nombre, DNI, correo, teléfono). La mayoría de alumnos son **menores de edad**.
+- **Datos personales tratados:** del alumno (nombres y apellidos, DNI, fecha de nacimiento) y del apoderado (nombres, correo y teléfono; no se pide su DNI). La mayoría de alumnos son **menores de edad**.
 - **Ley N.º 29733 y su reglamento:** consentimiento informado del padre, madre o tutor antes de registrar los datos de un menor; finalidad declarada (gestión académica y de cobros de la academia); acceso restringido por rol; datos mínimos necesarios; derecho de acceso, rectificación y cancelación. ⚠️ Verificar el artículo vigente del reglamento sobre menores al redactar la versión final.
 - **Datos de pago:** el pago principal es con Yape. El sistema **no recibe ni guarda** el código de aprobación de Yape, números de tarjeta ni CVV. Mercado Pago tokeniza los datos en el navegador (alcance PCI DSS SAQ-A).
 
@@ -245,7 +245,7 @@ flowchart TB
 | Apoderados (padres o tutores) | Bajo / Alto | Mantener informados | Usuarios principales. Participan en las pruebas de usabilidad y aceptación |
 | Entrenadores | Bajo / Alto | Mantener informados | Toman el examen de rendimiento y registran el nivel. Consultan listas y sugieren cambios de nivel |
 | Personal administrativo (si existe) ⚠️ | Bajo / Alto | Mantener informado | Usuario administrador delegado. Recibe capacitación |
-| Equipo de desarrollo del sistema integral (otros módulos) | Medio / Alto | Mantener satisfecho | Provee `auth` y la base común e integra por PR. Revisa el código y los entregables de cada fase |
+| Equipo de desarrollo (integrantes del proyecto) | Alto / Alto | Gestionar de cerca | Desarrolla el módulo, revisa el código por PR y los entregables de cada fase |
 | Mercado Pago | Alto / Bajo | Monitorear | Proveedor de la pasarela. Sus reglas condicionan el diseño del pago |
 | Alumnos | Bajo / Medio | Monitorear | Beneficiarios finales |
 
@@ -326,7 +326,7 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | RF-02 | El sistema debe mostrar en tiempo real los cupos disponibles de cada franja por sede | Must |
 | RF-03 | El sistema debe sugerir la categoría y las franjas compatibles a partir de la fecha de nacimiento del alumno (y del sexo cuando la categoría lo requiera) | Must |
 | **Inscripción** | | |
-| RF-04 | El sistema debe permitir que el apoderado inscriba a uno o más alumnos registrando nombres completos, DNI y fecha de nacimiento de cada uno | Must |
+| RF-04 | El sistema debe permitir que el apoderado inscriba a uno o más alumnos registrando nombres completos, DNI, fecha de nacimiento y sexo de cada uno (cada alumno con su propia inscripción y su propio pago), y renovar a un alumno ya registrado conservando su nivel | Must |
 | RF-05 | El sistema debe validar el formato del DNI (8 dígitos) y rechazar la inscripción si el alumno ya tiene una matrícula vigente en el periodo | Must |
 | RF-06 | El sistema debe permitir que el apoderado elija sede y franja horaria, mostrando solo las compatibles con la categoría del alumno y con cupo disponible. El nivel no se elige: lo define el examen | Must |
 | RF-07 | El sistema debe reservar el cupo mientras el pago está pendiente y liberarlo automáticamente si no se paga dentro del plazo configurado | Must |
@@ -419,7 +419,7 @@ flowchart LR
 | Elemento | Descripción |
 |---|---|
 | Actor principal | Apoderado |
-| Precondición | El apoderado inició sesión (módulo `auth`) y existe al menos una franja con cupo |
+| Precondición | El apoderado inició sesión y existe al menos una franja con cupo |
 | Flujo normal | 1. El apoderado ingresa los datos del alumno (nombres, DNI, fecha de nacimiento). 2. El sistema calcula la edad y propone la categoría y las franjas compatibles con cupo. 3. El apoderado elige sede, franja y plan. 4. Acepta el consentimiento de datos. 5. El sistema registra la inscripción en estado *pendiente de pago*, reserva el cupo en la franja y redirige al pago (CU-03) |
 | Flujo alternativo A1 | En el paso 2 no hay franjas con cupo para la categoría: el sistema lo informa y no permite continuar |
 | Flujo alternativo A2 | En el paso 5 otro usuario tomó el último cupo: el sistema rechaza la reserva y pide elegir otro horario |
@@ -537,10 +537,10 @@ flowchart LR
 ### EDT
 
 1. **Análisis:** 1.1 Diagnóstico y línea base · 1.2 Requerimientos y casos de uso · 1.3 Alternativas y evaluación · 1.4 Perfil aprobado
-2. **Desarrollo:** 2.1 Diseño (arquitectura, datos, interfaces) · 2.2 Sprint 1: catálogo y consulta pública · 2.3 Sprint 2: inscripción y cupos · 2.4 Sprint 3: pago con Mercado Pago y webhooks · 2.5 Sprint 4: carnet, panel admin y entrenador
+2. **Desarrollo:** 2.1 Diseño (arquitectura, datos, interfaces) · 2.2 Sprint 1: acceso de usuarios, catálogo y consulta pública · 2.3 Sprint 2: inscripción y cupos · 2.4 Sprint 3: pago con Mercado Pago y webhooks · 2.5 Sprint 4: carnet, panel admin y entrenador
 3. **Cierre:** 3.1 Pruebas y aceptación · 3.2 Implantación piloto · 3.3 Manuales · 3.4 Informe final y sustentación
 
-**Tabla 30. Cronograma general** *(semanas del curso; los responsables se asignan entre los 2 integrantes del módulo)*
+**Tabla 30. Cronograma general** *(semanas del curso; los responsables se asignan entre los integrantes del equipo)*
 
 | Actividad | Duración | Predecesora | Responsable |
 |---|---|---|---|
@@ -549,8 +549,8 @@ flowchart LR
 | 1.3 Alternativas, evaluación y trade-offs | Sem. 3–4 | 1.2 | Integrante B ⚠️ |
 | 1.4 Perfil aprobado (hito) | Fin sem. 4 | 1.3 | Equipo / propietario |
 | 2.1 Diseño | Sem. 5–6 | 1.4 | Integrantes A y B |
-| 2.2 Sprint 1: catálogo y consulta pública | Sem. 5–6 | 2.1 (parcial) | — |
-| 2.3 Sprint 2: inscripción y cupos | Sem. 7–8 | 2.2, `auth` del equipo | — |
+| 2.2 Sprint 1: acceso, catálogo y consulta pública | Sem. 5–6 | 2.1 (parcial) | — |
+| 2.3 Sprint 2: inscripción y cupos | Sem. 7–8 | 2.2 | — |
 | 2.4 Sprint 3: pago y webhooks | Sem. 9–10 | 2.3 | — |
 | 2.5 Sprint 4: carnet, panel admin y entrenador | Sem. 11–12 | 2.4 | — |
 | 3.1 Pruebas y aceptación | Sem. 13–14 | 2.5 | Integrantes A y B |
@@ -564,12 +564,12 @@ flowchart LR
 | Riesgo | Categoría | Probabilidad | Impacto | Mitigación |
 |---|---|---|---|---|
 | El propietario no tiene tiempo para validar requerimientos ni pruebas | Negocio | Alta | Alto | Sesiones de 20 min agendadas; validación asíncrona con capturas o prototipos por mensaje; validar con personal delegado |
-| Retraso del módulo `auth` del que depende la inscripción | Gestión | Media | Alto | Acordar el contrato de API temprano; usar un mock de usuario autenticado mientras tanto |
+| El acceso de usuarios (incluido ahora en el módulo) consume tiempo del MVP | Gestión | Media | Medio | Hacer primero correo y contraseña; Google en el mismo sprint si alcanza el tiempo |
 | La academia no entrega su cuenta de Mercado Pago a tiempo | Técnico | Media | Alto | Desarrollar y probar con credenciales de prueba; solicitar la cuenta desde el Sprint 1 |
 | Sobrecupo por inscripciones simultáneas | Técnico | Media | Alto | Bloqueo transaccional al reservar el cupo y prueba de concurrencia (RNF-02) |
 | Cambios de horarios, precios o categorías | Negocio | Alta | Medio | Catálogo configurable por el administrador (RF-14, RF-15) |
 | Baja adopción digital de los apoderados | Negocio | Media | Medio | Interfaz móvil simple, pago presencial alternativo (RF-11), prueba de usabilidad |
-| Conflictos de integración con otros módulos | Gestión | Media | Medio | Ramas cortas, rebase frecuente sobre `develop` y límites del módulo acordados |
+| Conflictos de integración entre ramas del equipo | Gestión | Media | Medio | Ramas cortas, rebase frecuente sobre `develop`, revisión por PR |
 | Exposición de datos personales de menores | Técnico / legal | Baja | Alto | Control por rol, consentimiento, auditoría y HTTPS |
 
 ---
@@ -577,6 +577,5 @@ flowchart LR
 ## Pendientes para cerrar la Fase 1
 
 1. Confirmar con el propietario los datos que no están en la entrevista (P-05, P-06, P-10). No bloquean: el catálogo y los precios son configurables.
-2. Acordar con el equipo los límites del módulo frente a `pagos` y `auth` (P-14, P-15).
-3. Revisión entre los integrantes y validación del Perfil con el propietario.
-4. Redactar la introducción definitiva al cierre del proyecto.
+2. Revisión entre los integrantes y validación del Perfil con el propietario.
+3. Redactar la introducción definitiva al cierre del proyecto.

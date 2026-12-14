@@ -1,7 +1,7 @@
 # Fase 2 — Unidad 1. Diseño de la Solución
 ## Módulo de Inscripción y Matrícula
 
-> **Estado:** borrador v0.2 (2026-12-14). Incorpora E-01.26 a E-01.28: el propietario administra el catálogo, el cobro es con Yape y el nivel se define por examen después de pagar.
+> **Estado:** borrador v0.3 (2026-12-14). La v0.2 incorporó E-01.26 a E-01.28: el propietario administra el catálogo, el cobro es con Yape y el nivel se define por examen después de pagar. La v0.3 aplica la auditoría del modelo de datos ([03-diseno-datos.md](03-diseno-datos.md), sección 13) y las decisiones del equipo: este es **el único módulo por ahora** e incluye el acceso de usuarios; la renovación conserva el nivel; un pago por inscripción; en 13–17 solo señoritas; basta con asignar el horario.
 > **Parte de:** la alternativa seleccionada en la Fase 1 (sistema web a medida) y de la arquitectura del sistema integral ([`docs/sistema/`](../sistema/evaluacion-alternativas-y-tecnologia.md)): monolito modular, capas con adaptadores para servicios externos, FastAPI, React, PostgreSQL, Mercado Pago y VPS con Docker Compose.
 > El modelo de datos detallado corresponde a la Unidad 3. Aquí solo se nombran las entidades.
 
@@ -24,7 +24,7 @@ flowchart LR
 
 | Decisión | Requerimiento no funcional que la justifica |
 |---|---|
-| **Monolito modular.** El módulo `inscripciones` vive dentro de la misma API que `auth` y los demás módulos, con una sola BD | RNF-02: reservar el cupo y confirmar la matrícula ocurre en **una sola transacción** de PostgreSQL, sin coordinar servicios distintos |
+| **Monolito modular.** Por ahora `inscripciones` es el único módulo: incluye el acceso de usuarios (registro, login y sesiones, según `PLAN.md` §3). Los módulos futuros se agregan a la misma API y la misma BD | RNF-02: reservar el cupo y confirmar la matrícula ocurre en **una sola transacción** de PostgreSQL, sin coordinar servicios distintos |
 | **Capas: router → service → repository** | RNF-08: las reglas de negocio (cupos, estados, asignación por nivel) se prueban en el service sin pasar por HTTP ni por la BD real |
 | **Adaptadores para servicios externos.** Hay un puerto de pagos (Mercado Pago) y uno de notificaciones (correo) | RNF-04 y RNF-08: los pagos se prueban con un adaptador falso, y cambiar de pasarela no toca la lógica |
 | **SPA en React + API REST con contrato OpenAPI** | RNF-06 y RNF-07: experiencia móvil, ya que los apoderados pagan con Yape desde el celular. Frontend y backend se desarrollan en paralelo contra el contrato (sección 5) |
@@ -56,7 +56,7 @@ flowchart TB
     A1["Adaptador Mercado Pago"]
     A2["Adaptador de correo"]
   end
-  AUTH["Módulo auth<br/>usuario actual y roles"]
+  AUTH["Acceso<br/>usuarios, sesiones y roles"]
   DB[(PostgreSQL)]
   MP[(Mercado Pago)]
   MAIL[(Servicio de correo)]
@@ -90,7 +90,7 @@ flowchart TB
 | Puerto + adaptador de pagos | Crear el pago con Yape, consultar su estado y verificar la firma del webhook | SDK `mercadopago` (Python) |
 | Puerto + adaptador de notificaciones | Enviar la confirmación de matrícula y del horario asignado | SMTP o API del proveedor de correo |
 
-**Dependencias con otros módulos:** `auth` provee el usuario actual y los roles (`admin`, `entrenador`, `apoderado`). Si el módulo `pagos` llega a exponer un servicio de cobro (P-14), basta con que implemente el mismo puerto de pagos.
+**Acceso y módulos futuros:** el componente de acceso (dentro de este módulo) provee el usuario actual y los roles (`admin`, `entrenador`, `apoderado`). Si en el futuro se separa un módulo `auth` o `pagos`, basta con mover ese componente o implementar el mismo puerto de pagos.
 
 ---
 
@@ -132,24 +132,24 @@ Hay un solo servidor para todo el sistema integral. Solo Caddy expone los puerto
 
 | Elemento | Decisión |
 |---|---|
-| Autenticación | La provee el módulo `auth`: Google o correo con contraseña, JWT de acceso corto y refresh rotativo en cookie httpOnly. Las páginas de oferta son públicas; inscribir exige sesión |
+| Autenticación | Componente de acceso de este módulo, según `PLAN.md` §3: Google o correo con contraseña, JWT de acceso corto y refresh rotativo en cookie httpOnly (tabla `sesiones`). Las páginas de oferta son públicas; inscribir exige sesión |
 | Autorización (RBAC) | **Visitante:** ver la oferta. **Apoderado:** inscribir, pagar y ver solo **sus** alumnos y carnets. **Entrenador:** ver y nivelar solo a los alumnos de **sus** franjas. **Admin (propietario):** todo el módulo. Se aplica con la dependencia `require_role(...)` y, además, con un filtro por dueño del recurso en el service |
 | Cifrado en tránsito | HTTPS/TLS en todo, con certificado Let's Encrypt gestionado por Caddy y HSTS |
-| Cifrado en reposo | Contraseñas con Argon2id (en `auth`). Los respaldos se cifran antes de salir del servidor. **No se guardan** el código de aprobación de Yape ni datos de tarjeta: solo el id del pago en Mercado Pago |
-| Datos de menores (Ley 29733) | Consentimiento del apoderado registrado con fecha y versión del texto; datos mínimos (nombres, DNI, fecha de nacimiento); acceso por rol; auditoría de cambios de estado |
+| Cifrado en reposo | Contraseñas con Argon2id; refresh tokens guardados como hash. Los respaldos se cifran antes de salir del servidor. **No se guardan** el código de aprobación de Yape ni datos de tarjeta: solo el id del pago en Mercado Pago |
+| Datos de menores (Ley 29733) | Consentimiento por alumno con parentesco, declaración de representación, versión y huella del texto; datos mínimos (del apoderado no se pide DNI); acceso por rol; auditoría de solo escritura; anonimización por retención (diseño de datos, 7.2) |
 | Webhooks | Solo se aceptan con firma `x-signature` válida; el evento se registra con id único (idempotencia) y el estado del pago **siempre se confirma consultando la API de Mercado Pago** |
 
 **Revisión frente al OWASP Top 10 (2021)**
 
 | Riesgo | Medida en el módulo |
 |---|---|
-| A01 Control de acceso roto | RBAC más filtro por dueño del recurso. Un apoderado que pide la inscripción de otro recibe 404; un entrenador no puede nivelar alumnos de otra franja |
+| A01 Control de acceso roto | RBAC más filtro por dueño del recurso en el repositorio, con una prueba de acceso indebido por endpoint. Un apoderado que pide la inscripción de otro recibe 404; un entrenador no puede nivelar alumnos de otra franja |
 | A02 Fallas criptográficas | TLS en todo, respaldos cifrados, sin códigos de Yape ni datos de tarjeta |
 | A03 Inyección | ORM con consultas parametrizadas; validación estricta con Pydantic (DNI de 8 dígitos, fechas, enums) |
 | A04 Diseño inseguro | Reserva de cupo con bloqueo transaccional; el monto lo calcula el **servidor**, nunca lo envía el cliente |
 | A05 Configuración insegura | Secretos solo en `.env`; CORS restringido al dominio propio; cabeceras de seguridad en Caddy; documentación `/docs` desactivada en producción |
 | A06 Componentes vulnerables | Dependabot y versiones fijadas en `requirements` y `package-lock` |
-| A07 Fallas de autenticación | Delegado en `auth`: limitación de intentos, rotación de tokens |
+| A07 Fallas de autenticación | Limitación de intentos en login y refresh, rotación de refresh tokens con detección de reuso |
 | A08 Integridad de datos | Webhook con firma verificada y consulta del estado real a Mercado Pago antes de cambiar nada |
 | A09 Registro y monitoreo | Log de auditoría para inscripción, pago, nivelación, anulación y cambio de nivel (usuario, fecha, estado anterior y nuevo). Los logs no contienen tokens |
 | A10 SSRF | La API solo llama a dominios fijos (Mercado Pago, correo); ninguna URL proviene del usuario |
@@ -164,7 +164,9 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 |---|---|---|---|
 | `GET /oferta` | Público | Sedes, franjas con cupos libres, categorías, niveles con sus días y precios vigentes | RF-01, RF-02 |
 | `GET /oferta/sugerencias?fecha_nacimiento&sexo` | Público | Categoría y franjas compatibles con cupo | RF-03 |
-| `POST /` | Apoderado | Crear una inscripción y reservar el cupo en la franja | RF-04 a RF-08 |
+| `POST /auth/registro` · `POST /auth/login` · `POST /auth/google` · `POST /auth/refresh` · `POST /auth/logout` | Público / Autenticado | Acceso, según `PLAN.md` §3 (prefijo `/api/v1/auth`) | — |
+| `GET /alumnos` | Apoderado | Mis alumnos, con su nivel vigente (para renovar) | RF-04 |
+| `POST /` | Apoderado | Crear una inscripción (alumno nuevo o `alumno_id` para renovar) y reservar el cupo | RF-04 a RF-08 |
 | `GET /` · `GET /{id}` | Apoderado | Mis inscripciones y su estado | RF-12 |
 | `POST /{id}/pagos` | Apoderado | Pagar con el token de Yape (o tarjeta) del formulario de Mercado Pago | RF-09, RF-10 |
 | `GET /{id}/carnet` | Apoderado | Datos del carnet digital con código QR | RF-13 |
@@ -173,11 +175,12 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 | `GET /entrenador/examenes-pendientes` | Entrenador | Alumnos pagados pendientes de examen en sus franjas | RF-21 |
 | `POST /entrenador/examenes` | Entrenador | Registrar el nivel y asignar el horario | RF-21 |
 | `GET /entrenador/alumnos` | Entrenador | Alumnos de sus horarios | RF-18 |
-| `POST /entrenador/cambios-nivel` · `PATCH /admin/cambios-nivel/{id}` | Entrenador / Admin | Sugerir y resolver cambios de nivel | RF-19 |
+| `POST /entrenador/cambios-sugeridos` · `PATCH /admin/cambios-sugeridos/{id}` | Entrenador / Admin | Sugerir y resolver cambios de nivel o de franja | RF-19 |
 | `GET/POST/PATCH /admin/catalogo/...` | Admin | Sedes, canchas, niveles, categorías, franjas, horarios y precios | RF-14, RF-15 |
-| `GET /admin/inscripciones?sede&franja&estado&formato=csv` | Admin | Listado filtrable y exportable (incluye *en revisión*) | RF-16 |
-| `POST /admin/inscripciones/{id}/pago-yape-directo` | Admin | Confirmar con el número de operación del Yape | RF-11 |
-| `POST /admin/inscripciones/{id}/horario` | Admin | Resolver una inscripción en revisión asignando otro horario | RF-21 |
+| `GET /admin/inscripciones?sede&franja&horario&categoria&estado&formato=csv` | Admin | Listado filtrable y exportable (incluye *en revisión*). El CSV no incluye el DNI salvo que se pida, y cada exportación se audita | RF-16 |
+| `POST /admin/inscripciones/{id}/pago-yape-directo` | Admin | Confirmar con el número y la fecha de operación del Yape y el monto recibido | RF-11 |
+| `GET /admin/pagos?estado=por_devolver` · `POST /admin/pagos/{id}/devolucion` | Admin | Bandeja de devoluciones y registro de la devolución | RF-17 |
+| `POST /admin/inscripciones/{id}/horario` | Admin | Resolver una inscripción en revisión asignando un horario (`horario_id` y, si cambia, `franja_id`) | RF-21 |
 | `POST /admin/inscripciones/{id}/anulacion` | Admin | Anular con motivo y liberar el cupo | RF-17 |
 | `GET /admin/ocupacion` | Admin | Ocupación por franja, horario y sede | RF-20 |
 
@@ -193,26 +196,37 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
         application/json:
           schema:
             type: object
-            required: [alumno, franja_id, plan, acepta_consentimiento]
+            required: [franja_id, plan, consentimiento]
+            oneOf:                             # alumno nuevo o renovación
+              - required: [alumno]
+              - required: [alumno_id]
             properties:
               alumno:
                 type: object
-                required: [nombres, apellidos, dni, fecha_nacimiento]
+                required: [nombres, apellidos, dni, fecha_nacimiento, sexo]
                 properties:
                   nombres: { type: string, maxLength: 100 }
                   apellidos: { type: string, maxLength: 100 }
                   dni: { type: string, pattern: '^[0-9]{8}$' }
                   fecha_nacimiento: { type: string, format: date }
+                  sexo: { type: string, enum: [F, M] }
+              alumno_id: { type: integer }       # renovación: conserva el nivel
               franja_id: { type: integer }       # sede + bloque horario + categoría
               plan: { type: string, enum: [mensual, semestral, anual] }
-              acepta_consentimiento: { type: boolean, const: true }
+              consentimiento:
+                type: object
+                required: [parentesco, declara_representacion, version]
+                properties:
+                  parentesco: { type: string, enum: [madre, padre, tutor] }
+                  declara_representacion: { type: boolean, const: true }
+                  version: { type: string }
     responses:
-      '201': { description: Inscripción pendiente de pago, con monto_total y reserva_expira_en }
-      '409': { description: CUPO_AGOTADO o MATRICULA_DUPLICADA }
+      '201': { description: Inscripción pendiente de pago, con monto_total, fecha_inicio y reserva_expira_en }
+      '409': { description: CUPO_AGOTADO, MATRICULA_DUPLICADA o ALUMNO_YA_REGISTRADO }
       '422': { description: Datos inválidos o franja incompatible con la categoría }
 ```
 
-**Formato único de error:** `{"codigo": "CUPO_AGOTADO", "mensaje": "La franja ya no tiene cupos disponibles."}`. Códigos previstos: `CUPO_AGOTADO` (409), `MATRICULA_DUPLICADA` (409), `RESERVA_VENCIDA` (410), `CATEGORIA_INCOMPATIBLE` (422) y `PAGO_RECHAZADO` (402).
+**Formato único de error:** `{"codigo": "CUPO_AGOTADO", "mensaje": "La franja ya no tiene cupos disponibles."}`. Códigos previstos: `CUPO_AGOTADO` (409), `MATRICULA_DUPLICADA` (409), `ALUMNO_YA_REGISTRADO` (409: el DNI pertenece a otro apoderado; el mensaje es genérico, "comuníquese con la academia", y el propietario verifica y reasigna), `OPERACION_YAPE_DUPLICADA` (409), `MONTO_NO_COINCIDE` (422), `RESERVA_VENCIDA` (410), `CATEGORIA_INCOMPATIBLE` (422) y `PAGO_RECHAZADO` (402).
 
 ---
 
@@ -233,8 +247,12 @@ sequenceDiagram
   R->>S: crear_inscripcion(...)
   S->>S: Edad → categoría. ¿La franja corresponde a la categoría?
   S->>DB: BEGIN
+  S->>DB: Marca vencidas sus reservas expiradas (no bloquean el reintento)
   S->>DB: SELECT franja ... FOR UPDATE (bloquea la fila)
   S->>DB: Cuenta ocupación de la franja (ver decisión 7.1)
+  opt Renovación (alumno_id con nivel del periodo anterior)
+    S->>DB: SELECT horario del nivel ... FOR UPDATE y cuenta su ocupación
+  end
   alt Sin cupo
     S-->>R: CupoAgotado
     R-->>FE: 409 CUPO_AGOTADO
@@ -242,7 +260,7 @@ sequenceDiagram
     S-->>R: MatriculaDuplicada
     R-->>FE: 409 MATRICULA_DUPLICADA
   else Hay cupo
-    S->>DB: INSERT inscripción (pendiente_pago, reserva_expira_en = ahora + 30 min)
+    S->>DB: INSERT consentimiento e inscripción (pendiente_pago, fecha_inicio, reserva_expira_en = ahora + minutos_reserva)
     S->>DB: COMMIT (libera el bloqueo)
     S-->>R: Inscripción y monto calculado por el servidor
     R-->>FE: 201
@@ -272,16 +290,19 @@ sequenceDiagram
   MP->>R: POST /webhooks/mercadopago (x-signature)
   R->>S: procesar_webhook(evento)
   S->>S: Verifica la firma. Si es inválida → 401
-  S->>DB: INSERT evento (id único). Si ya existía → 200 sin efectos
-  S->>MP: GET pago (estado real)
-  alt Aprobado y reserva vigente
-    S->>DB: Inscripción → pendiente_examen; genera el código de carnet
-    S->>S: Envía la confirmación (sede, franja, fecha de inicio = día del examen)
-  else Aprobado pero la reserva venció y no hay cupo
-    S->>DB: Inscripción → en_revision (el propietario decide otra franja o la devolución)
+  S->>DB: BEGIN. INSERT evento ON CONFLICT DO NOTHING. Si ya estaba procesado → 200 sin efectos
+  S->>MP: GET pago (estado real, monto, moneda, external_reference)
+  S->>DB: SELECT inscripción ... FOR UPDATE (y antes la franja si la reserva venció)
+  alt Aprobado, monto correcto y reserva vigente (o vencida con cupo y sin otra inscripción activa)
+    S->>DB: Pago → aprobado. Inscripción → pendiente_examen (renovación: matriculada); genera el código de carnet
+    S->>S: Envía la confirmación (sede, franja, fecha de inicio)
+  else Aprobado pero sin cupo, con otra inscripción activa, monto distinto o segundo pago
+    S->>DB: Pago → por_devolver. La inscripción no cambia
+    S->>S: Avisa al propietario para que devuelva el dinero
   else Rechazado
-    S->>DB: Se mantiene pendiente_pago (puede reintentar dentro del plazo)
+    S->>DB: Pago → rechazado. La inscripción sigue en pendiente_pago (puede reintentar dentro del plazo)
   end
+  S->>DB: Marca el evento como procesado. COMMIT (si algo falla, ROLLBACK y Mercado Pago reintenta)
   R-->>MP: 200
 ```
 
@@ -315,18 +336,22 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-  [*] --> pendiente_pago: crear (reserva cupo en la franja)
-  pendiente_pago --> pendiente_examen: pago aprobado (Yape vía pasarela o Yape directo)
-  pendiente_pago --> vencida: vence el plazo sin pago
-  vencida --> pendiente_examen: pago tardío aprobado con cupo
-  vencida --> en_revision: pago tardío aprobado sin cupo
+  [*] --> pendiente_pago: crear (reserva cupo en franja; y en horario si es renovación)
+  pendiente_pago --> pendiente_examen: pago aprobado, alumno nuevo
+  pendiente_pago --> matriculada: pago aprobado, renovación
+  pendiente_pago --> vencida: vence la reserva sin pago
+  vencida --> pendiente_examen: pago tardío aprobado, con cupo
+  vencida --> matriculada: pago tardío aprobado, renovación con cupo
   pendiente_examen --> matriculada: examen registrado y horario con cupo
   pendiente_examen --> en_revision: examen registrado y horario sin cupo
-  en_revision --> matriculada: el propietario asigna horario
-  en_revision --> anulada: el propietario devuelve el pago
+  en_revision --> matriculada: el propietario asigna horario (puede ser en otra franja)
+  en_revision --> anulada: el propietario anula y devuelve el pago
+  pendiente_examen --> anulada: anulación con motivo
   matriculada --> anulada: anulación con motivo
   anulada --> [*]
 ```
+
+Un pago tardío **sin cupo** no mueve la inscripción: queda `vencida` y el pago pasa a `por_devolver`. Las reglas completas de estados de inscripción y de pago están en el diseño de datos, sección 4.3.
 
 ---
 
@@ -335,10 +360,10 @@ stateDiagram-v2
 | # | Decisión | Detalle | Motivo |
 |---|---|---|---|
 | 7.1 | **Cupo en dos pasos** | Al inscribirse se reserva cupo en la **franja** (sede + bloque), cuya capacidad es la suma de sus horarios: 2 grupos de días × canchas de la sede en ese bloque × 15 (mañana: 2 canchas por sede; tarde: 4 en Don Bosco). Tras el examen se asigna el **horario** concreto (días del nivel), que tiene su propia capacidad | El nivel, y por lo tanto los días, no se conoce hasta el examen (E-01.28) |
-| 7.2 | Ocupación de la franja | Matriculados + pendientes de examen + reservas vigentes (`reserva_expira_en > ahora`) | Nadie paga por una franja llena |
-| 7.3 | Bloqueo pesimista | `SELECT ... FOR UPDATE` sobre la franja al inscribir y sobre el horario al nivelar | RNF-02: cero sobrecupos con operaciones simultáneas |
+| 7.2 | Ocupación de la franja | Matriculados + pendientes de examen + en revisión + reservas vigentes (`reserva_expira_en > ahora`) | Nadie paga por una franja llena |
+| 7.3 | Bloqueo pesimista | `SELECT ... FOR UPDATE` siempre en el orden franja → horario → inscripción: al inscribir, al confirmar un pago tardío, al nivelar, al resolver una revisión y al aprobar un cambio | RNF-02: cero sobrecupos con operaciones simultáneas, sin bloqueos mutuos |
 | 7.4 | Vencimiento "perezoso" de reservas | Una reserva vencida simplemente deja de contar; una limpieza diaria solo cambia el estado a `vencida` | Sin procesos programados extra |
-| 7.5 | Plazo de reserva configurable | 30 minutos por defecto | Tiempo suficiente para yapear sin bloquear cupos |
+| 7.5 | Plazo de reserva configurable | 30 minutos por defecto (`periodos.minutos_reserva`) | Tiempo suficiente para yapear sin bloquear cupos |
 | 7.6 | **Yape como medio principal** | Pago con Yape vía Mercado Pago (se confirma solo). Respaldo: Yape directo al número de la academia, registrado por el propietario con el número de operación | E-01.27: la academia cobra con Yape y no tiene POS |
 | 7.7 | Monto calculado por el servidor | Matrícula anual + plan según los precios vigentes; el cliente nunca envía el monto | OWASP A04 |
 | 7.8 | Montos en céntimos enteros (PEN) | `17000` = S/ 170.00 | Evita errores de redondeo con decimales |
@@ -347,6 +372,10 @@ stateDiagram-v2
 | 7.11 | Carnet digital | Página imprimible con QR hacia una URL de verificación con código aleatorio. Se emite al pagar con "nivel: por evaluar" y se completa tras el examen | E-01.19. El QR no expone datos personales |
 | 7.12 | Errores de dominio | El service lanza excepciones propias (`CupoAgotado`, ...) y un manejador global las traduce al formato único de error | Routers delgados y errores consistentes |
 | 7.13 | Zona horaria | Se guarda en UTC y se muestra en America/Lima | `CLAUDE.md` |
+| 7.14 | **Renovación** | Al renovar, el alumno conserva el nivel del periodo anterior y no rinde examen. El horario (franja de su nueva edad + días de su nivel) se reserva al inscribirse y queda matriculado al pagar. Los alumnos actuales, que aún no están en el sistema, rinden examen solo la primera vez | Decisión del equipo (2026-12-14) |
+| 7.15 | Un pago por inscripción | Cada hijo es una inscripción con su propio pago. Como máximo un pago aprobado por inscripción (restricción en la BD) | Decisión del equipo; conciliación simple |
+| 7.16 | Pago tardío sin cupo | No se fuerza la matrícula: el pago queda `por_devolver` y el propietario lo devuelve desde su bandeja | Evita sobrecupo y estados imposibles |
+| 7.17 | Monto verificado | Un pago solo se aprueba si el monto, la moneda (PEN) y la referencia coinciden con la inscripción. Si no, queda `por_devolver` | OWASP A04 y A08 |
 
 ---
 
@@ -386,4 +415,4 @@ stateDiagram-v2
 | Los procesos críticos están modelados | Sí: inscripción, pago, examen y estados |
 | Hay trazabilidad requerimiento – componente | Sí (sección 8) |
 
-**Pendientes que no bloquean:** P-14 (servicio de cobro compartido con `pagos`).
+**Pendientes que no bloquean:** P-05 (precios de los paquetes) y P-06 (franjas de la tarde); solo cambian la carga del catálogo.
