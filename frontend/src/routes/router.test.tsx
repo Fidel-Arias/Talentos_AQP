@@ -20,11 +20,25 @@ describe('rutas', () => {
   it('muestra la oferta en la página de inicio', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(new Response(JSON.stringify({ estado: 'ok' }))),
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.endsWith('/health')
+            ? new Response(JSON.stringify({ estado: 'ok' }))
+            : new Response(JSON.stringify({ codigo: 'NO_AUTENTICADO', mensaje: '' }), {
+                status: 401,
+              }),
+        ),
+      ),
     )
     renderRuta('/')
     expect(await screen.findByText('API conectada')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Talentos AQP')
+  })
+
+  it('pide iniciar sesión para matricular', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('sin red')))
+    renderRuta('/matricula')
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument()
   })
 
   it('muestra la página de no encontrado', () => {
