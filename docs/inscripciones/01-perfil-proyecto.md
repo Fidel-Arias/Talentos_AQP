@@ -51,7 +51,7 @@ flowchart BT
 |---|---|
 | Síntoma | El propietario "no se da abasto" y rechaza seguir atendiendo llamadas de informes (E-01.23, E-01.24) |
 | Causa directa 1 | Atención de informes manual y repetitiva, por teléfono |
-| Causa directa 2 | Registro de inscripciones y control de cupos sin herramienta: 15 cupos por cancha, 2 canchas por sede, 2 sedes en la mañana y 1 en la tarde (E-01.8, E-01.9) |
+| Causa directa 2 | Registro de inscripciones y control de cupos sin herramienta: 4 canchas por horario (2 por sede en la mañana, 4 en Don Bosco en la tarde) con 15 cupos cada una (E-01.7 a E-01.9) |
 | Causa directa 3 | Verificación de pago mediante voucher presencial (E-01.19) |
 | Causa directa 4 | Carnet de asistencia y pagos emitido y entregado en persona (E-01.19) |
 | Causa raíz | Proceso no estandarizado ni delegable, concentrado en el propietario |
@@ -74,8 +74,9 @@ flowchart BT
 |---|---|---|
 | Intervenciones manuales del propietario por matrícula | **4**: dar informes, registrar datos y horario, verificar el voucher, entregar el carnet | E-01.16 a E-01.20 |
 | Frecuencia de matrícula | 1 vez al año por alumno | E-01.12 |
-| Capacidad del turno mañana | 3 bloques × 4 canchas × 15 cupos × 2 grupos de días (L-M-V y M-J-S) = **360 alumnos** | E-01.2 a E-01.9 |
-| Matrículas por año (techo conservador, sin turno tarde) | **≈ 360** | Capacidad × 1 matrícula al año |
+| Capacidad del turno mañana | 3 bloques × 4 canchas (2 por sede) × 15 cupos × 2 grupos de días (L-M-V y M-J-S) = **360 alumnos** | E-01.2 a E-01.9 |
+| Capacidad del turno tarde | 4 canchas en Don Bosco × 15 × 2 grupos de días = **120 alumnos por bloque** desde las 13:30 (la entrevista no detalla los bloques) | E-01.7, E-01.8 |
+| Matrículas por año (base conservadora: solo turno mañana) | **≈ 360** | Capacidad × 1 matrícula al año |
 | Intervenciones manuales por año | 360 × 4 = **≈ 1,440** | Cálculo |
 
 **Tabla 5. Checklist — Unidad 2**
@@ -128,22 +129,25 @@ flowchart TB
 | Término | Definición |
 |---|---|
 | Sede | Local donde se entrena. Hoy: Don Bosco y Cayma |
-| Cancha | Espacio de juego dentro de una sede. Cada sede tiene 2 y cada cancha admite 15 alumnos |
+| Cancha | Espacio de juego. Cada cancha admite 15 alumnos y cada horario usa 4: en la mañana, 2 en Don Bosco y 2 en Cayma; en la tarde, 4 en Don Bosco |
 | Turno | Mañana o tarde. En la tarde solo opera Don Bosco |
-| Nivel | Grado de habilidad del alumno: básico, intermedio o avanzado. Determina los días de entrenamiento |
-| Categoría | Grupo por edad (y sexo cuando aplica): señoritas de 13–17, niños de 5–9, de 10–12 años |
-| Horario | Combinación de sede, turno, franja horaria, días, categoría y nivel, con un cupo máximo |
-| Cupo | Plaza disponible para un alumno en un horario |
+| Nivel | Grado de rendimiento del alumno: básico, intermedio o avanzado. Lo define el examen de rendimiento y determina los días de entrenamiento (avanzado L-M-V; básico e intermedio M-J-S) |
+| Examen de rendimiento | Evaluación que el alumno rinde en su primera clase, después de pagar. El entrenador registra el resultado (nivel) |
+| Categoría | Grupo por edad (y sexo cuando aplica): señoritas de 13–17, niños de 5–9, de 10–12 años. Define la franja horaria |
+| Franja horaria | Bloque de hora de una categoría en una sede (p. ej. 8:00–9:30 señoritas). Es lo que el apoderado elige al inscribirse |
+| Horario | Franja + días según el nivel, con su cupo máximo. Se asigna después del examen |
+| Cupo | Plaza disponible para un alumno. Se reserva en la franja al inscribirse y se asigna a un horario tras el examen |
 | Interesado | Persona que pide informes y aún no se inscribe |
 | Apoderado | Padre, madre o tutor que inscribe y paga por un alumno menor de edad |
-| Inscripción | Registro del alumno con el horario elegido. Reserva un cupo mientras el pago está pendiente |
-| Matrícula | Formalización anual del alumno en la academia. Se confirma al aprobarse el pago y habilita el carnet |
+| Inscripción | Registro del alumno con la sede y franja elegidas. Reserva un cupo mientras el pago está pendiente |
+| Matrícula | Formalización anual del alumno en la academia. Se confirma al aprobarse el pago, habilita el carnet y deja al alumno pendiente de examen |
 | Mensualidad | Pago mensual por entrenamiento (S/ 170), separado de la matrícula |
 | Paquete | Pago adelantado de varios meses: semestral o anual |
-| Voucher | Comprobante de pago que hoy se presenta en persona |
+| Voucher | Comprobante de pago (hoy, la captura del Yape) que se presenta en persona |
+| Yape | Billetera digital con la que hoy cobra la academia. No hay POS para tarjetas |
 | Carnet de asistencia y pagos | Documento del alumno donde se controlan asistencia y pagos. En el sistema será digital |
-| Pasarela de pagos | Servicio externo que procesa pagos con tarjeta o billetera digital (Mercado Pago) |
-| Fecha de inicio | Primer día en que el alumno matriculado se presenta a entrenar |
+| Pasarela de pagos | Servicio externo que procesa el pago con Yape (y tarjeta, opcional) y avisa al sistema: Mercado Pago |
+| Fecha de inicio | Primer día en que el alumno matriculado se presenta. Ese día rinde el examen de rendimiento |
 
 **Tabla 8. Checklist — Unidad 3**
 
@@ -172,13 +176,14 @@ flowchart TB
 | Módulo o proceso | Incluido / Excluido | Justificación |
 |---|---|---|
 | Consulta pública de la oferta (sedes, horarios, categorías, niveles, precios, cupos) | Incluido | Reemplaza los informes por llamada (E-01.22, E-01.23) |
-| Sugerencia de categoría y horarios según la fecha de nacimiento | Incluido | Reduce las consultas sobre "qué horario le toca" |
-| Registro de inscripción (datos del alumno y apoderado, elección de horario) | Incluido | Núcleo del módulo (E-01.16, E-01.17) |
-| Control de cupos por horario con reserva temporal | Incluido | Evita el sobrecupo (E-01.9) |
-| Pago en línea de matrícula y plan elegido mediante pasarela (Mercado Pago) | Incluido | Requisito explícito (E-01.25) |
-| Registro manual de pago presencial por el administrador | Incluido | No excluir a clientes que pagan en efectivo o por transferencia |
+| Sugerencia de categoría y franja horaria según la fecha de nacimiento | Incluido | La edad define la franja (E-01.28) |
+| Registro de inscripción (datos del alumno y apoderado, elección de sede y franja) | Incluido | Núcleo del módulo (E-01.16, E-01.17) |
+| Control de cupos con reserva temporal | Incluido | Evita el sobrecupo (E-01.9) |
+| Pago en línea de matrícula y plan con **Yape** mediante pasarela (Mercado Pago). Tarjeta, opcional | Incluido | Requisito explícito (E-01.25, E-01.27) |
+| Registro de un pago por Yape directo, verificado por el administrador | Incluido | Respaldo si el apoderado yapea directo al número de la academia, como hoy (E-01.27) |
+| Registro del resultado del examen de rendimiento y asignación de nivel y días | Incluido | El nivel se define por examen después de pagar (E-01.28) |
 | Carnet digital de asistencia y pagos | Incluido | Reemplaza la entrega presencial (E-01.19) |
-| Panel de administración: catálogo, precios, lista de inscritos y matriculados | Incluido | Permite delegar y configurar sin programar |
+| Panel de administración: catálogo de horarios, precios, lista de inscritos y matriculados | Incluido | El propietario administra el catálogo (E-01.26) |
 | Consulta de alumnos por entrenador y sugerencia de cambio de nivel o categoría | Incluido (prioridad baja) | E-01.11 |
 | Cobro recurrente de mensualidades y control de morosidad | **Excluido** | Corresponde al módulo de pagos/cobranzas del sistema integral |
 | Control de asistencia diaria | **Excluido** | Otro módulo del sistema integral |
@@ -194,13 +199,13 @@ flowchart TB
 - Tiempo fijo del ciclo académico.
 - La disponibilidad del propietario para validar es limitada, que es justamente el problema que se ataca. Se usarán sesiones cortas y validación asíncrona.
 - El desarrollo y las pruebas usan credenciales de **prueba** de Mercado Pago hasta que la academia entregue su cuenta de negocio.
-- Los precios de matrícula y paquetes y los horarios de la tarde están por confirmar (⚠️ P-05 a P-08). El catálogo se diseña configurable para no bloquear el avance.
+- Los precios de matrícula y paquetes y las franjas de la tarde están por confirmar (⚠️ P-05, P-06). El catálogo se diseña configurable para no bloquear el avance.
 
 ### Cumplimiento normativo
 
 - **Datos personales tratados:** del alumno (nombres y apellidos, DNI, fecha de nacimiento) y del apoderado (nombre, DNI, correo, teléfono). La mayoría de alumnos son **menores de edad**.
 - **Ley N.º 29733 y su reglamento:** consentimiento informado del padre, madre o tutor antes de registrar los datos de un menor; finalidad declarada (gestión académica y de cobros de la academia); acceso restringido por rol; datos mínimos necesarios; derecho de acceso, rectificación y cancelación. ⚠️ Verificar el artículo vigente del reglamento sobre menores al redactar la versión final.
-- **Datos de pago:** el sistema **no recibe ni guarda** números de tarjeta ni CVV. Mercado Pago tokeniza los datos en el navegador (alcance PCI DSS SAQ-A).
+- **Datos de pago:** el pago principal es con Yape. El sistema **no recibe ni guarda** el código de aprobación de Yape, números de tarjeta ni CVV. Mercado Pago tokeniza los datos en el navegador (alcance PCI DSS SAQ-A).
 
 **Tabla 10. Checklist — Unidad 4**
 
@@ -237,7 +242,7 @@ flowchart TB
 |---|---|---|---|
 | Propietario / director de la academia | Alto / Alto | Gestionar de cerca | Patrocinador. Aprueba el alcance y el Perfil y valida los requerimientos y la aceptación final |
 | Apoderados (padres o tutores) | Bajo / Alto | Mantener informados | Usuarios principales. Participan en las pruebas de usabilidad y aceptación |
-| Entrenadores | Bajo / Medio | Mantener informados | Consultan listas y sugieren cambios de nivel. Se les consulta sobre categorías y niveles |
+| Entrenadores | Bajo / Alto | Mantener informados | Toman el examen de rendimiento y registran el nivel. Consultan listas y sugieren cambios de nivel |
 | Personal administrativo (si existe) ⚠️ | Bajo / Alto | Mantener informado | Usuario administrador delegado. Recibe capacitación |
 | Equipo de desarrollo del sistema integral (otros módulos) | Medio / Alto | Mantener satisfecho | Provee `auth` y la base común e integra por PR. Revisa el código y los entregables de cada fase |
 | Mercado Pago | Alto / Bajo | Monitorear | Proveedor de la pasarela. Sus reglas condicionan el diseño del pago |
@@ -256,7 +261,7 @@ quadrantChart
   Mercado Pago: [0.2, 0.75]
   Equipo integral: [0.8, 0.55]
   Apoderados: [0.85, 0.25]
-  Entrenadores: [0.55, 0.3]
+  Entrenadores: [0.7, 0.3]
   Alumnos: [0.45, 0.15]
 ```
 
@@ -282,7 +287,7 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | Adaptación local (PEN, Yape, categorías propias) | Media | Alta | Baja a media |
 | Tiempo de puesta en marcha | Inmediato | Ciclo del curso | Corto |
 
-**Pasarelas disponibles en Perú:** Mercado Pago, Culqi, Niubiz e Izipay. ⚠️ Comparar comisiones y requisitos con los tarifarios vigentes. El equipo ya eligió Mercado Pago para el sistema integral (`docs/PLAN.md`) porque ofrece checkout embebido con tokenización, tarjetas guardadas y Yape.
+**Pasarelas disponibles en Perú:** Mercado Pago, Culqi, Niubiz e Izipay. ⚠️ Comparar comisiones y requisitos con los tarifarios vigentes. El equipo ya eligió Mercado Pago para el sistema integral (`docs/PLAN.md`) porque ofrece checkout embebido con tokenización y **Yape**, que es el único medio con el que hoy cobra la academia (sin POS, E-01.27).
 
 **Conclusión orientadora:** el carácter transaccional del proceso (cupos limitados y pagos) y la necesidad de integrarse con los demás módulos apuntan a una solución web con base de datos relacional. La decisión se formaliza en la Unidad 11.
 
@@ -316,23 +321,24 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | ID | Requerimiento | Prioridad (MoSCoW) |
 |---|---|---|
 | **Informes (público)** | | |
-| RF-01 | El sistema debe permitir que cualquier visitante consulte, sin registrarse, las sedes, turnos, horarios, categorías, niveles y precios vigentes | Must |
-| RF-02 | El sistema debe mostrar en tiempo real los cupos disponibles de cada horario | Must |
-| RF-03 | El sistema debe sugerir la categoría y los horarios compatibles a partir de la fecha de nacimiento del alumno (y del sexo cuando la categoría lo requiera) | Must |
+| RF-01 | El sistema debe permitir que cualquier visitante consulte, sin registrarse, las sedes, turnos, franjas horarias, categorías, niveles (con sus días) y precios vigentes | Must |
+| RF-02 | El sistema debe mostrar en tiempo real los cupos disponibles de cada franja por sede | Must |
+| RF-03 | El sistema debe sugerir la categoría y las franjas compatibles a partir de la fecha de nacimiento del alumno (y del sexo cuando la categoría lo requiera) | Must |
 | **Inscripción** | | |
 | RF-04 | El sistema debe permitir que el apoderado inscriba a uno o más alumnos registrando nombres completos, DNI y fecha de nacimiento de cada uno | Must |
 | RF-05 | El sistema debe validar el formato del DNI (8 dígitos) y rechazar la inscripción si el alumno ya tiene una matrícula vigente en el periodo | Must |
-| RF-06 | El sistema debe permitir que el apoderado elija sede, horario y nivel, mostrando solo horarios compatibles con la categoría del alumno y con cupo disponible | Must |
+| RF-06 | El sistema debe permitir que el apoderado elija sede y franja horaria, mostrando solo las compatibles con la categoría del alumno y con cupo disponible. El nivel no se elige: lo define el examen | Must |
 | RF-07 | El sistema debe reservar el cupo mientras el pago está pendiente y liberarlo automáticamente si no se paga dentro del plazo configurado | Must |
 | RF-08 | El sistema debe exigir que el apoderado acepte el consentimiento de tratamiento de datos personales antes de enviar la inscripción | Must |
 | **Matrícula y pago** | | |
 | RF-09 | El sistema debe permitir elegir el plan (mensual, semestral o anual) y mostrar el resumen a pagar: matrícula anual más el plan | Must |
-| RF-10 | El sistema debe permitir pagar en línea con tarjeta o Yape mediante la pasarela y confirmar la matrícula automáticamente cuando la pasarela notifique el pago aprobado | Must |
-| RF-11 | El sistema debe permitir que el administrador registre un pago presencial (efectivo o transferencia) con el número de operación del voucher para confirmar la matrícula | Should |
-| RF-12 | El sistema debe informar al apoderado, al confirmarse la matrícula, el horario, la sede y la fecha de inicio, en pantalla y por correo | Must |
-| RF-13 | El sistema debe generar un carnet digital de asistencia y pagos (datos del alumno, horario, código QR) descargable por el apoderado | Should |
+| RF-10 | El sistema debe permitir pagar en línea con **Yape** (y tarjeta, opcional) mediante la pasarela y confirmar la matrícula automáticamente cuando la pasarela notifique el pago aprobado | Must |
+| RF-11 | El sistema debe permitir que el administrador registre un pago por Yape hecho directo al número de la academia, con el número de operación del voucher, para confirmar la matrícula | Should |
+| RF-12 | El sistema debe informar al apoderado, al confirmarse la matrícula, la sede, la franja y la fecha de inicio (día del examen de rendimiento), en pantalla y por correo | Must |
+| RF-13 | El sistema debe generar un carnet digital de asistencia y pagos (datos del alumno, sede, franja, nivel cuando se asigne y código QR) descargable por el apoderado | Should |
+| RF-21 | El sistema debe permitir que el entrenador registre el resultado del examen de rendimiento (nivel) y asignar al alumno el horario con los días de ese nivel, en su sede y franja, si hay cupo. Si no hay, pasa a revisión del administrador | Must |
 | **Administración** | | |
-| RF-14 | El sistema debe permitir que el administrador gestione sedes, canchas, niveles, categorías (rango de edad, sexo) y horarios (días, horas, canchas, cupo) | Must |
+| RF-14 | El sistema debe permitir que el administrador (propietario) gestione sedes, canchas, niveles (con sus días), categorías (rango de edad, sexo), franjas y horarios (canchas, cupo) | Must |
 | RF-15 | El sistema debe permitir que el administrador configure los precios de matrícula, mensualidad y paquetes | Must |
 | RF-16 | El sistema debe permitir que el administrador consulte y exporte la lista de inscritos y matriculados, filtrando por sede, horario, categoría y estado | Must |
 | RF-17 | El sistema debe permitir que el administrador anule una inscripción o matrícula, liberando el cupo y dejando registro del motivo | Should |
@@ -361,16 +367,17 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | Requerimiento | Objetivo específico | Fuente |
 |---|---|---|
 | RF-01, RF-02 | OE3 | E-01.22, E-01.23 (landing page, no llamadas) |
-| RF-03 | OE3 | E-01.3 a E-01.6 (categorías por edad) |
+| RF-03 | OE3 | E-01.3 a E-01.6, E-01.28 (la edad define la franja) |
 | RF-04, RF-05 | OE3 | E-01.17 (nombre, DNI, fecha de nacimiento) |
-| RF-06, RF-07, RF-02 | OE2, OE3 | E-01.8, E-01.9 (2 canchas por sede, 15 cupos) |
+| RF-06, RF-07, RF-02 | OE2, OE3 | E-01.7 a E-01.9 (4 canchas por horario, 15 cupos por cancha) |
 | RF-08 | OE3 | Ley N.º 29733 |
 | RF-09 | OE3 | E-01.12 a E-01.14 (matrícula anual, mensualidad, paquetes) |
-| RF-10 | OE3 | E-01.25 (pasarela de pagos) |
-| RF-11 | OE3 | E-01.18, E-01.19 (voucher) |
+| RF-10 | OE3 | E-01.25, E-01.27 (pasarela de pagos, cobro con Yape) |
+| RF-11 | OE3 | E-01.18, E-01.19, E-01.27 (voucher de Yape) |
+| RF-21 | OE3 | E-01.2, E-01.28 (examen de rendimiento, días por nivel) |
 | RF-12 | OE3 | E-01.20 (fecha de inicio) |
 | RF-13 | OE3 | E-01.19 (carnet de asistencia y pagos) |
-| RF-14, RF-15 | OE2, OE3 | E-01.1 a E-01.14 |
+| RF-14, RF-15 | OE2, OE3 | E-01.1 a E-01.14, E-01.26 (el propietario administra el catálogo) |
 | RF-16, RF-17, RF-20 | OE3, OE4 | E-01.24 (delegar y reducir carga) |
 | RF-18, RF-19 | OE3 | E-01.11 (sugerir cambio de nivel o categoría) |
 | RNF-01 a RNF-09 | OE3, OE4 | Restricción del negocio, Ley 29733, reglas de Mercado Pago |
@@ -389,18 +396,19 @@ flowchart LR
     CU2([CU-02 Registrar inscripción])
     CU3([CU-03 Pagar matrícula en línea])
     CU4([CU-04 Confirmar pago])
-    CU5([CU-05 Registrar pago presencial])
+    CU5([CU-05 Registrar pago por Yape directo])
     CU6([CU-06 Descargar carnet digital])
     CU7([CU-07 Gestionar catálogo y precios])
     CU8([CU-08 Consultar inscritos y matriculados])
     CU9([CU-09 Sugerir cambio de nivel])
     CU10([CU-10 Resolver cambio de nivel])
+    CU11([CU-11 Registrar examen de rendimiento])
   end
   V --> CU1
   A --> CU1 & CU2 & CU3 & CU6
   MP --> CU4
   AD --> CU5 & CU7 & CU8 & CU10
-  EN --> CU8 & CU9
+  EN --> CU8 & CU9 & CU11
 ```
 
 ### Casos de uso críticos
@@ -410,16 +418,16 @@ flowchart LR
 | Elemento | Descripción |
 |---|---|
 | Actor principal | Apoderado |
-| Precondición | El apoderado inició sesión (módulo `auth`) y existe al menos un horario con cupo |
-| Flujo normal | 1. El apoderado ingresa los datos del alumno (nombres, DNI, fecha de nacimiento). 2. El sistema calcula la edad y propone la categoría y los horarios compatibles con cupo. 3. El apoderado elige sede, horario y nivel. 4. Acepta el consentimiento de datos. 5. El sistema registra la inscripción en estado *pendiente de pago*, reserva el cupo y redirige al pago (CU-03) |
-| Flujo alternativo A1 | En el paso 2 no hay horarios con cupo para la categoría: el sistema lo informa y no permite continuar |
+| Precondición | El apoderado inició sesión (módulo `auth`) y existe al menos una franja con cupo |
+| Flujo normal | 1. El apoderado ingresa los datos del alumno (nombres, DNI, fecha de nacimiento). 2. El sistema calcula la edad y propone la categoría y las franjas compatibles con cupo. 3. El apoderado elige sede, franja y plan. 4. Acepta el consentimiento de datos. 5. El sistema registra la inscripción en estado *pendiente de pago*, reserva el cupo en la franja y redirige al pago (CU-03) |
+| Flujo alternativo A1 | En el paso 2 no hay franjas con cupo para la categoría: el sistema lo informa y no permite continuar |
 | Flujo alternativo A2 | En el paso 5 otro usuario tomó el último cupo: el sistema rechaza la reserva y pide elegir otro horario |
 | Flujo alternativo A3 | El DNI ya tiene matrícula vigente: el sistema rechaza el registro |
 | Postcondición | Inscripción pendiente de pago con cupo reservado hasta el vencimiento del plazo |
 
 **Criterios de aceptación (Given-When-Then)**
-- *Dado* un horario con 1 cupo libre, *cuando* el apoderado confirma la inscripción en ese horario, *entonces* el sistema registra la inscripción como pendiente de pago y el cupo disponible pasa a 0.
-- *Dado* un horario con 0 cupos, *cuando* el apoderado intenta inscribirse en él, *entonces* el sistema rechaza la operación e informa que no hay cupo.
+- *Dado* una franja con 1 cupo libre, *cuando* el apoderado confirma la inscripción en esa franja, *entonces* el sistema registra la inscripción como pendiente de pago y el cupo disponible pasa a 0.
+- *Dado* una franja con 0 cupos, *cuando* el apoderado intenta inscribirse en ella, *entonces* el sistema rechaza la operación e informa que no hay cupo.
 - *Dado* una inscripción pendiente cuyo plazo de pago venció, *cuando* el proceso de vencimiento se ejecuta, *entonces* la inscripción pasa a *vencida* y el cupo se libera.
 
 **CU-03 / CU-04 Pagar matrícula en línea y confirmar el pago**
@@ -428,14 +436,27 @@ flowchart LR
 |---|---|
 | Actores | Apoderado (principal) y Pasarela Mercado Pago (secundario) |
 | Precondición | Existe una inscripción pendiente de pago con el cupo reservado vigente |
-| Flujo normal | 1. El sistema muestra el resumen (matrícula más el plan). 2. El apoderado paga con tarjeta o Yape en el formulario embebido de la pasarela. 3. La pasarela procesa el pago y notifica al sistema por webhook firmado. 4. El sistema verifica la firma, consulta el estado del pago en la pasarela y, si está aprobado, cambia la inscripción a *matriculado*. 5. El sistema muestra y envía por correo la confirmación con la fecha de inicio y habilita el carnet |
+| Flujo normal | 1. El sistema muestra el resumen (matrícula más el plan). 2. El apoderado paga con Yape (celular y código de aprobación de su app) en el formulario embebido de la pasarela. 3. La pasarela procesa el pago y notifica al sistema por webhook firmado. 4. El sistema verifica la firma, consulta el estado del pago en la pasarela y, si está aprobado, cambia la inscripción a *pendiente de examen*. 5. El sistema muestra y envía por correo la confirmación con la sede, la franja y la fecha de inicio (día del examen) y habilita el carnet |
 | Flujo alternativo A1 | Pago rechazado: la inscripción sigue pendiente y el apoderado puede reintentar dentro del plazo |
 | Flujo alternativo A2 | La pasarela reenvía el mismo evento: el sistema lo ignora sin duplicar la matrícula |
-| Postcondición | Matrícula confirmada, pago registrado y carnet disponible |
+| Postcondición | Matrícula pagada, alumno pendiente de examen y carnet disponible |
 
-- *Dado* una inscripción pendiente, *cuando* la pasarela notifica un pago aprobado con firma válida, *entonces* la inscripción pasa a *matriculado* y se envía la confirmación.
+- *Dado* una inscripción pendiente, *cuando* la pasarela notifica un pago aprobado con firma válida, *entonces* la inscripción pasa a *pendiente de examen* y se envía la confirmación.
 - *Dado* un webhook con firma inválida, *cuando* llega al sistema, *entonces* se rechaza y no cambia ningún estado.
 - *Dado* un evento de pago ya procesado, *cuando* llega de nuevo, *entonces* el sistema responde con éxito sin efectos duplicados.
+
+**CU-11 Registrar examen de rendimiento**
+
+| Elemento | Descripción |
+|---|---|
+| Actor principal | Entrenador |
+| Precondición | El alumno tiene la matrícula pagada (*pendiente de examen*) en una franja del entrenador |
+| Flujo normal | 1. El entrenador abre la lista de alumnos pendientes de examen de su franja. 2. Registra el nivel obtenido (básico, intermedio o avanzado). 3. El sistema busca el horario de esa sede y franja con los días del nivel (avanzado L-M-V; básico e intermedio M-J-S) y verifica el cupo. 4. Asigna el horario y la inscripción pasa a *matriculada*. 5. El carnet se actualiza con el nivel y los días, y se avisa al apoderado |
+| Flujo alternativo A1 | El horario de ese nivel no tiene cupo: la inscripción pasa a *en revisión* y el administrador decide (otra sede, otra franja o esperar cupo) |
+| Postcondición | Alumno matriculado con nivel y horario asignados |
+
+- *Dado* un alumno pendiente de examen y un horario de su nivel con cupo, *cuando* el entrenador registra el nivel, *entonces* el sistema le asigna ese horario y la inscripción pasa a *matriculada*.
+- *Dado* un horario del nivel sin cupo, *cuando* el entrenador registra el nivel, *entonces* la inscripción pasa a *en revisión* y el administrador es notificado.
 
 ---
 
@@ -502,8 +523,8 @@ flowchart LR
 | Tensión identificada | Variable protegida | Variable ajustada | Justificación |
 |---|---|---|---|
 | Alcance vs. tiempo | Tiempo (ciclo académico) | Alcance: se recortan primero los RF *Could*, luego los *Should* | La fecha de entrega no es negociable |
-| Automatización total vs. adopción | Adopción del cliente | Se mantiene el pago presencial registrado por el administrador (RF-11) | No excluir a apoderados sin tarjeta ni Yape |
-| Varias pasarelas vs. simplicidad | Costo y simplicidad | Una sola pasarela (Mercado Pago) | Ya decidida por el equipo; cubre tarjetas y Yape |
+| Automatización total vs. costo de comisión | Adopción y costo del cliente | Se mantiene el registro del Yape directo verificado por el administrador (RF-11) | El Yape vía pasarela cobra comisión y se confirma solo; el Yape directo no cobra comisión pero requiere verificación manual. La academia elige |
+| Varias pasarelas vs. simplicidad | Costo y simplicidad | Una sola pasarela (Mercado Pago) | Ya decidida por el equipo; cubre Yape, el medio que usa la academia |
 | Facilidad de inscripción vs. seguridad | Seguridad de datos de menores | Se exige cuenta (Google o correo), creada dentro del mismo flujo | Datos personales de menores bajo la Ley 29733 |
 
 **Criterio declarado:** ante cualquier nueva tensión, el tiempo es innegociable. Se ajusta el alcance según MoSCoW y, en último caso, el nivel de pulido de la interfaz. Nunca se ajusta la seguridad de los pagos ni de los datos.
@@ -554,7 +575,7 @@ flowchart LR
 
 ## Pendientes para cerrar la Fase 1
 
-1. Confirmar con el propietario los datos de la oferta que faltan (P-05 a P-12). No bloquean: el catálogo es configurable.
-2. Acordar con el equipo los límites del módulo frente a `horarios` y `pagos` (P-13 a P-15).
+1. Confirmar con el propietario los datos que no están en la entrevista (P-05, P-06, P-10, P-20). No bloquean: el catálogo y los precios son configurables.
+2. Acordar con el equipo los límites del módulo frente a `pagos` y `auth` (P-14, P-15).
 3. Revisión entre los integrantes y validación del Perfil con el propietario.
 4. Redactar la introducción definitiva al cierre del proyecto.

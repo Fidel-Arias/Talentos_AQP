@@ -1,32 +1,31 @@
 # Preguntas de validación — Módulo de Inscripción y Matrícula
 
-Las preguntas están pensadas para resolverse en sesiones cortas con el propietario (unos 20 minutos) o por mensaje. Al responder cada una, regístrala como fuente E-02, E-03, etc., y actualiza el Perfil.
+Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de ahí. Cada respuesta nueva se registra como fuente E-02, E-03, etc.
 
-## Línea base (resuelta)
+## Resueltas con la entrevista y las aclaraciones
 
-P-01 a P-04 quedan resueltas con la entrevista E-01: 1 matrícula al año por alumno, unas 360 matrículas al año según la capacidad del turno mañana, y 4 intervenciones manuales del propietario por matrícula. Ver el Perfil, 1.2.
+| ID | Tema | Respuesta |
+|---|---|---|
+| P-01 a P-04 | Línea base | 1 matrícula al año por alumno, ≈ 360 al año (capacidad del turno mañana) y 4 intervenciones del propietario por matrícula (E-01.2 a E-01.20) |
+| P-07 | Canchas por horario | Cada horario usa 4 canchas de 15 cupos: en la mañana 2 por sede, en la tarde 4 en Don Bosco (E-01.7 a E-01.9) |
+| P-08 | Días por nivel | Avanzado L-M-V; básico e intermedio M-J-S (E-01.2) |
+| P-09 | Cómo se define el nivel | Examen de rendimiento después de pagar (E-01.28) |
+| P-13 | Catálogo de horarios | Lo administra el propietario desde el panel admin del módulo (E-01.26) |
+| P-19 | Edad y categoría | La edad define la franja horaria (E-01.4 a E-01.6). Fecha de corte configurable; por defecto, edad al inicio de clases |
 
-## Para el propietario: oferta y reglas del negocio
+## Abiertas: para el propietario
+
+| ID | Pregunta | Por qué importa | Respuesta |
+|---|---|---|---|
+| P-05 | ¿Cuánto cuestan la matrícula anual y los paquetes semestral y anual? | Precios del resumen de pago. Mientras tanto son configurables | |
+| P-06 | En la tarde (Don Bosco, desde 13:30), ¿qué categorías y franjas hay? | La entrevista solo indica la hora de inicio | |
+| P-10 | En la primera matrícula, ¿se paga solo la matrícula o también el primer mes o el paquete? | Define el monto del primer pago | |
+| P-20 | ¿Cuál es el monto máximo de una operación con Yape? | El paquete anual podría superarlo | |
+
+## Abiertas: para el equipo del sistema integral
 
 | ID | Pregunta | Respuesta |
 |---|---|---|
-| P-05 | ¿Cuánto cuesta la matrícula anual? ¿Cuánto cuestan los paquetes semestral y anual? ¿Incluyen la matrícula o tienen descuento? | |
-| P-06 | ¿Qué categorías y franjas horarias hay en el turno tarde de Don Bosco (desde las 13:30)? | |
-| P-07 | En la mañana, ¿cómo se reparten las 4 canchas de un horario entre niveles? ¿Cada cancha es un nivel o un grupo? | |
-| P-08 | Los días por nivel (avanzado L-M-V; básico e intermedio M-J-S), ¿se aplican en ambos turnos y en ambas sedes? | |
-| P-09 | ¿Cómo se decide el nivel de un alumno nuevo? ¿Lo elige el apoderado, lo define una evaluación o el entrenador? | |
-| P-10 | En la primera matrícula, ¿qué se paga: solo la matrícula, o matrícula más el primer mes o el paquete? | |
-| P-11 | ¿Qué significa "carnet y ticket para informe"? ¿Qué datos lleva hoy el carnet de asistencia y pagos? | |
-| P-12 | ¿Quién más podría operar el sistema como administrador (secretaria, entrenador de confianza)? | |
-| P-16 | ¿El carnet digital (en el celular, con código QR) reemplaza al físico o deben convivir? | |
-| P-17 | ¿Cuándo empieza la temporada de matrícula y desde cuándo se puede inscribir? | |
-| P-19 | ¿Con qué edad se ubica a un alumno en su categoría: la que tiene al inicio de clases, o la que cumple en el año? | |
-
-## Para el equipo del sistema integral
-
-| ID | Pregunta | Respuesta |
-|---|---|---|
-| P-13 | ¿Quién es dueño del catálogo de sedes, canchas, categorías y horarios: nuestro módulo o `feature/horarios`? | |
-| P-14 | ¿El módulo `pagos` expone un servicio para crear el cobro y recibir el webhook, o lo implementamos nosotros para la matrícula? | |
-| P-15 | ¿Cuándo estará el contrato de `auth` (usuario actual y roles) para integrarnos? | |
+| P-14 | ¿El módulo `pagos` expone un servicio de cobro, o lo implementamos nosotros para la matrícula? | |
+| P-15 | ¿Cuándo estará el contrato de `auth` (usuario actual y roles)? | |
 | P-18 | ¿La venta de uniformes y equipos es de otro módulo? | |
