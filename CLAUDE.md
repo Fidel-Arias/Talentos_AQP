@@ -20,8 +20,11 @@ Sistema web para una academia de vóley (Arequipa, Perú). Trabajo real para un 
 - Cada endpoint nuevo con tests (pytest). Cada migración con Alembic, nunca editar una migración ya mergeada.
 - En pagos usar siempre credenciales de prueba de Mercado Pago salvo en producción.
 
-## Comandos (se completan al crear el esqueleto)
+## Comandos
 
-- `docker compose up` — levanta api, web y db.
-- Backend: `ruff check .`, `mypy app`, `pytest`.
-- Frontend: `npm run lint`, `npm test`, `npm run dev`.
+- `docker compose up --build` — levanta api (:8000), web (:5173) y db (:5432).
+- Backend (en `backend/`): `ruff check .`, `ruff format .`, `mypy app`, `pytest`, `alembic upgrade head`.
+- Frontend (en `frontend/`): `npm run lint`, `npm run format`, `npm test`, `npm run build`, `npm run dev`.
+- Errores de negocio: lanzar subclases de `app.core.errors.ErrorDominio`; el manejador global responde `{"codigo", "mensaje"}`.
+- Modelos nuevos: registrarlos en `backend/app/db/models.py`.
+- Sesión de BD en los routers: usar siempre `db: DbSession` (`app.db.session`), que confirma la transacción antes de responder.
