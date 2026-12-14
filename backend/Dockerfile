@@ -7,7 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY . .
-RUN pip install --upgrade pip && pip install -e ".[dev]"
+# Versiones fijadas en requirements.lock (ver README, "Dependencias").
+RUN pip install --upgrade pip && pip install -c requirements.lock -e ".[dev]"
 
 RUN useradd --create-home api && chown -R api /app
 USER api

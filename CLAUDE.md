@@ -24,6 +24,7 @@ Sistema web para una academia de vóley (Arequipa, Perú). Trabajo real para un 
 
 - `docker compose up --build` — levanta api (:8000), web (:5173) y db (:5432).
 - Backend (en `backend/`): `ruff check .`, `ruff format .`, `mypy app`, `pytest`, `alembic upgrade head`.
+- Dependencias del backend: versiones fijadas en `backend/requirements.lock`. Al cambiar `pyproject.toml`, regenerarlo con `uv pip compile` (ver README) y commitear ambos.
 - Frontend (en `frontend/`): `npm run lint`, `npm run format`, `npm test`, `npm run build`, `npm run dev`.
 - Errores de negocio: lanzar subclases de `app.core.errors.ErrorDominio`; el manejador global responde `{"codigo", "mensaje"}`.
 - Modelos nuevos: registrarlos en `backend/app/db/models.py`.
