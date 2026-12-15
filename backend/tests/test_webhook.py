@@ -5,7 +5,7 @@ import json
 import logging
 import secrets
 import threading
-from typing import Any
+from typing import Any, cast
 
 import ayudas as h
 import pytest
@@ -19,7 +19,7 @@ from app.core.errors import ErrorPasarela
 from app.db.session import SessionLocal
 from app.main import create_app
 from app.modules.auth.models import Rol
-from app.modules.inscripciones import repository
+from app.modules.inscripciones import pago_service, repository
 from app.modules.inscripciones.models import Pago
 from app.modules.inscripciones.service import hoy_en_lima
 
@@ -722,3 +722,398 @@ def test_el_listado_admin_no_hace_consultas_de_mas(
         _aprobada(creada, pasarela, f"700{i}")
         _notificar(client, f"700{i}")
     assert contar() == pocas
+
+
+# --- Lectura del cuerpo: después de la firma y con tope ------------------------------------
+
+
+@pytest.fixture
+def lecturas(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Cuenta cuántas veces se lee el flujo del cuerpo de una petición."""
+    from starlette.requests import Request
+
+    original = Request.stream
+    contador: list[int] = []
+
+    async def espiar(self: Request) -> Any:
+        contador.append(1)
+        async for trozo in original(self):
+            yield trozo
+
+    monkeypatch.setattr(Request, "stream", espiar)
+    return contador
+
+
+def test_sin_firma_o_con_firma_mala_no_se_lee_el_cuerpo(
+    client: TestClient, pasarela: PasarelaFalsa, lecturas: list[int]
+) -> None:
+    sin_firma = client.post(f"{WEBHOOKS}?data.id=5001&type=payment", json=evento("5001"))
+    assert sin_firma.status_code == 401
+    mala = _notificar(client, "5001", secreto="otro-secreto")
+    assert mala.status_code == 401
+    assert lecturas == []
+    # Con firma buena sí se lee.
+    assert _notificar(client, "5001").status_code == 200
+    assert lecturas != []
+
+
+def test_sin_secreto_configurado_tampoco_se_lee_el_cuerpo(
+    client: TestClient,
+    pasarela: PasarelaFalsa,
+    lecturas: list[int],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "mp_webhook_secret", "")
+    assert _notificar(client, "5001").status_code == 503
+    assert lecturas == []
+
+
+def test_un_cuerpo_de_mas_de_64_kb_se_trata_como_ilegible(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    creada, _ = _inscribir(client)
+    _aprobada(creada, pasarela)
+    grande = json.dumps({**evento("5001", evento_id=777), "relleno": "x" * 70_000}).encode()
+    assert len(grande) > 64 * 1024
+    respuesta = _notificar(client, "5001", bruto=grande, request_id="req-grande")
+    # Los parámetros firmados de la consulta mandan: se concilia igual, sin usar el cuerpo.
+    assert respuesta.status_code == 200
+    assert _estados(creada["id"]) == ["aprobado"]
+    assert [e["evento_id"] for e in _eventos()] == ["req-grande"]
+
+
+def test_un_cuerpo_justo_en_el_tope_se_lee(client: TestClient, pasarela: PasarelaFalsa) -> None:
+    creada, _ = _inscribir(client)
+    _aprobada(creada, pasarela)
+    base = json.dumps({**evento("5001", evento_id=888), "relleno": ""}).encode()
+    cuerpo = json.dumps({**evento("5001", evento_id=888), "relleno": "x" * (65_536 - len(base))})
+    assert len(cuerpo.encode()) == 65_536
+    assert _notificar(client, "5001", bruto=cuerpo.encode()).status_code == 200
+    assert [e["evento_id"] for e in _eventos()] == ["888"]
+
+
+def test_la_lectura_se_detiene_en_el_tope() -> None:
+    import asyncio
+
+    from app.modules.inscripciones.webhook_router import TOPE_CUERPO_BYTES, _cuerpo
+
+    leidos: list[int] = []
+
+    class PeticionFalsa:
+        headers: dict[str, str] = {}
+
+        async def stream(self) -> Any:
+            for i in range(10_000):
+                leidos.append(i)
+                yield b"x" * 1024
+
+    resultado = asyncio.run(_cuerpo(PeticionFalsa(), None))  # type: ignore[arg-type]
+    assert resultado is None
+    assert len(leidos) <= TOPE_CUERPO_BYTES // 1024 + 2
+
+
+def test_un_content_length_enorme_se_trata_como_ilegible_sin_leer() -> None:
+    import asyncio
+
+    from app.modules.inscripciones.webhook_router import _cuerpo
+
+    leidos: list[int] = []
+
+    class PeticionFalsa:
+        headers = {"content-length": "5000000"}
+
+        async def stream(self) -> Any:
+            leidos.append(1)
+            yield b"{}"
+
+    assert asyncio.run(_cuerpo(PeticionFalsa(), None)) is None  # type: ignore[arg-type]
+    assert leidos == []
+
+
+def test_una_firma_con_caracteres_no_ascii_es_401(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    respuesta = client.post(
+        f"{WEBHOOKS}?data.id=5001&type=payment",
+        json=evento("5001"),
+        headers={
+            "x-request-id": "abc",
+            "x-signature": "ts=1765800000,v1=ñandú".encode(),
+        },
+    )
+    assert respuesta.status_code == 401
+    assert respuesta.json()["codigo"] == "FIRMA_INVALIDA"
+
+
+def test_un_json_con_anidamiento_profundo_no_da_500(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    creada, _ = _inscribir(client)
+    _aprobada(creada, pasarela)
+    bruto = b"[" * 30_000 + b"]" * 30_000  # cabe en 64 KB
+    respuesta = _notificar(client, "5001", bruto=bruto)
+    assert respuesta.status_code == 200
+    assert _estados(creada["id"]) == ["aprobado"]
+
+
+# --- Pagos revertidos en Mercado Pago (contracargo, reembolso, disputa) ---------------------
+
+CONTRACARGO = pago_service.MOTIVO_CONTRACARGO
+REEMBOLSO = pago_service.MOTIVO_REEMBOLSADO
+REEMBOLSO_PARCIAL = pago_service.MOTIVO_REEMBOLSO_PARCIAL
+EN_DISPUTA = pago_service.MOTIVO_EN_DISPUTA
+
+# (estado de MP, detalle de MP, motivo esperado)
+REVERSIONES = [
+    ("charged_back", "charged_back", CONTRACARGO),
+    ("refunded", "refunded", REEMBOLSO),
+    ("approved", "partially_refunded", REEMBOLSO_PARCIAL),
+    ("in_mediation", "in_mediation", EN_DISPUTA),
+]
+
+
+def _avisar(
+    client: TestClient,
+    pasarela: PasarelaFalsa,
+    inscripcion_id: int,
+    estado: str,
+    detalle: str | None = None,
+    pago_id: str = "5001",
+) -> None:
+    pasarela.pago(pago_id, inscripcion_id, estado, detalle=detalle or estado)
+    assert _notificar(client, pago_id).status_code == 200
+
+
+def _motivo(inscripcion_id: int) -> str | None:
+    return cast("str | None", _pagos(inscripcion_id)[0]["motivo_devolucion"])
+
+
+def _aprobada_y_notificada(client: TestClient, pasarela: PasarelaFalsa) -> dict[str, Any]:
+    creada, _ = _inscribir(client)
+    _aprobada(creada, pasarela)
+    assert _notificar(client, "5001").status_code == 200
+    return creada
+
+
+@pytest.mark.parametrize(("estado_mp", "detalle", "motivo"), REVERSIONES)
+def test_una_reversion_de_un_pago_aprobado_queda_registrada_sin_tocar_la_inscripcion(
+    client: TestClient, pasarela: PasarelaFalsa, estado_mp: str, detalle: str, motivo: str
+) -> None:
+    creada = _aprobada_y_notificada(client, pasarela)
+    antes_pago = _pagos(creada["id"])[0]
+    antes_inscripcion = _inscripcion(creada["id"])
+
+    _avisar(client, pasarela, creada["id"], estado_mp, detalle)
+
+    (pago,) = _pagos(creada["id"])
+    assert pago["estado"] == "aprobado"
+    assert pago["motivo_devolucion"] == motivo
+    assert pago["mp_status_detail"] == detalle
+    assert pago["aprobado_en"] == antes_pago["aprobado_en"]
+    assert pago["monto_confirmado_centimos"] == antes_pago["monto_confirmado_centimos"]
+    assert _inscripcion(creada["id"]) == antes_inscripcion  # estado, cupo y carnet intactos
+
+
+@pytest.mark.parametrize(("estado_mp", "detalle", "motivo"), REVERSIONES)
+def test_repetir_la_reversion_no_cambia_nada(
+    client: TestClient, pasarela: PasarelaFalsa, estado_mp: str, detalle: str, motivo: str
+) -> None:
+    creada = _aprobada_y_notificada(client, pasarela)
+    _avisar(client, pasarela, creada["id"], estado_mp, detalle)
+    una_vez = _pagos(creada["id"])
+    _avisar(client, pasarela, creada["id"], estado_mp, detalle)
+    assert _pagos(creada["id"]) == una_vez
+
+
+def test_los_motivos_de_reversion_son_claros_y_caben_en_la_columna() -> None:
+    assert CONTRACARGO == (
+        "Contracargo: el titular desconoció el pago y Mercado Pago retiró el dinero."
+    )
+    for motivo in (CONTRACARGO, REEMBOLSO, REEMBOLSO_PARCIAL, EN_DISPUTA):
+        assert 0 < len(motivo) <= 200
+    assert len({CONTRACARGO, REEMBOLSO, REEMBOLSO_PARCIAL, EN_DISPUTA}) == 4
+
+
+@pytest.mark.parametrize(
+    "firme",
+    [
+        ("charged_back", "charged_back", CONTRACARGO),
+        ("refunded", "refunded", REEMBOLSO),
+        ("approved", "partially_refunded", REEMBOLSO_PARCIAL),
+    ],
+)
+def test_una_disputa_tardia_no_reemplaza_un_contracargo_ni_un_reembolso(
+    client: TestClient, pasarela: PasarelaFalsa, firme: tuple[str, str, str]
+) -> None:
+    estado_mp, detalle, motivo = firme
+    creada = _aprobada_y_notificada(client, pasarela)
+    _avisar(client, pasarela, creada["id"], estado_mp, detalle)
+    _avisar(client, pasarela, creada["id"], "in_mediation")
+    assert _motivo(creada["id"]) == motivo
+    assert _pagos(creada["id"])[0]["mp_status_detail"] == detalle
+
+
+def test_un_contracargo_reemplaza_a_la_disputa_y_un_reembolso_total_al_parcial(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    creada = _aprobada_y_notificada(client, pasarela)
+    _avisar(client, pasarela, creada["id"], "in_mediation")
+    assert _motivo(creada["id"]) == EN_DISPUTA
+    _avisar(client, pasarela, creada["id"], "approved", "partially_refunded")
+    assert _motivo(creada["id"]) == REEMBOLSO_PARCIAL
+    _avisar(client, pasarela, creada["id"], "refunded")
+    assert _motivo(creada["id"]) == REEMBOLSO
+    # Un parcial atrasado no rebaja un reembolso total.
+    _avisar(client, pasarela, creada["id"], "approved", "partially_refunded")
+    assert _motivo(creada["id"]) == REEMBOLSO
+    _avisar(client, pasarela, creada["id"], "charged_back")
+    assert _motivo(creada["id"]) == CONTRACARGO
+    _avisar(client, pasarela, creada["id"], "refunded")
+    assert _motivo(creada["id"]) == CONTRACARGO
+
+
+def test_un_aprobado_normal_solo_limpia_la_disputa(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    creada = _aprobada_y_notificada(client, pasarela)
+    _avisar(client, pasarela, creada["id"], "in_mediation")
+    assert _motivo(creada["id"]) == EN_DISPUTA
+    _avisar(client, pasarela, creada["id"], "approved", "accredited")
+    assert _motivo(creada["id"]) is None
+    assert _pagos(creada["id"])[0]["mp_status_detail"] == "accredited"
+    assert _estados(creada["id"]) == ["aprobado"]
+
+
+@pytest.mark.parametrize(("estado_mp", "detalle", "motivo"), REVERSIONES[:3])
+def test_un_aprobado_normal_no_borra_un_contracargo_ni_un_reembolso(
+    client: TestClient, pasarela: PasarelaFalsa, estado_mp: str, detalle: str, motivo: str
+) -> None:
+    creada = _aprobada_y_notificada(client, pasarela)
+    _avisar(client, pasarela, creada["id"], estado_mp, detalle)
+    _avisar(client, pasarela, creada["id"], "approved", "accredited")
+    assert _motivo(creada["id"]) == motivo
+    assert _pagos(creada["id"])[0]["mp_status_detail"] == detalle
+
+
+def test_un_aprobado_normal_repetido_no_deja_motivo(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    creada = _aprobada_y_notificada(client, pasarela)
+    _avisar(client, pasarela, creada["id"], "approved", "accredited")
+    assert _motivo(creada["id"]) is None
+
+
+@pytest.mark.parametrize(
+    ("estado_mp", "detalle", "marca"),
+    [
+        ("refunded", "refunded", "ya devolvió el dinero"),
+        ("charged_back", "charged_back", "ya retiró el dinero"),
+    ],
+)
+def test_un_pago_por_devolver_revertido_avisa_que_el_dinero_ya_volvio(
+    client: TestClient, pasarela: PasarelaFalsa, estado_mp: str, detalle: str, marca: str
+) -> None:
+    creada, _ = _inscribir(client)
+    _aprobada(creada, pasarela, "5001")
+    _aprobada(creada, pasarela, "5002")
+    _notificar(client, "5001")
+    _notificar(client, "5002")  # segundo aprobado: por_devolver
+    original = _pagos(creada["id"])[1]
+    assert original["estado"] == "por_devolver"
+
+    _avisar(client, pasarela, creada["id"], estado_mp, detalle, pago_id="5002")
+    _avisar(client, pasarela, creada["id"], estado_mp, detalle, pago_id="5002")  # repetido
+
+    pago = _pagos(creada["id"])[1]
+    assert pago["estado"] == "por_devolver"
+    assert marca in pago["motivo_devolucion"]
+    assert original["motivo_devolucion"] in pago["motivo_devolucion"]
+    assert len(pago["motivo_devolucion"]) <= 200
+    assert pago["monto_confirmado_centimos"] == original["monto_confirmado_centimos"]
+    assert pago["aprobado_en"] is None
+    assert _pagos(creada["id"])[0]["estado"] == "aprobado"  # el primero, intacto
+
+
+def test_un_por_devolver_con_motivo_largo_no_pasa_de_200_caracteres(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    creada, _ = _inscribir(client)
+    _aprobada(creada, pasarela)
+    _notificar(client, "5001")
+    with SessionLocal() as db:
+        db.execute(
+            text("UPDATE pagos SET estado = 'por_devolver', motivo_devolucion = :m"),
+            {"m": "x" * 200},
+        )
+        db.commit()
+    _avisar(client, pasarela, creada["id"], "refunded")
+    _avisar(client, pasarela, creada["id"], "charged_back")
+    motivo = _motivo(creada["id"])
+    assert motivo is not None and len(motivo) <= 200
+    assert "ya devolvió el dinero" in motivo
+
+
+def test_un_por_devolver_ignora_la_disputa(client: TestClient, pasarela: PasarelaFalsa) -> None:
+    creada, _ = _inscribir(client)
+    _aprobada(creada, pasarela, "5001")
+    _aprobada(creada, pasarela, "5002")
+    _notificar(client, "5001")
+    _notificar(client, "5002")
+    antes = _pagos(creada["id"])
+    _avisar(client, pasarela, creada["id"], "in_mediation", pago_id="5002")
+    assert _pagos(creada["id"]) == antes
+
+
+@pytest.mark.parametrize("estado_mp", ["refunded", "charged_back"])
+def test_una_reversion_sin_pago_guardado_se_ignora(
+    client: TestClient, pasarela: PasarelaFalsa, estado_mp: str
+) -> None:
+    creada, _ = _inscribir(client)
+    _avisar(client, pasarela, creada["id"], estado_mp)
+    assert _pagos(creada["id"]) == []
+
+
+@pytest.mark.parametrize("estado_mp", ["refunded", "charged_back"])
+def test_una_reversion_de_un_pago_rechazado_no_cambia_nada(
+    client: TestClient, pasarela: PasarelaFalsa, estado_mp: str
+) -> None:
+    creada, _ = _inscribir(client)
+    _avisar(client, pasarela, creada["id"], "rejected")
+    antes = _pagos(creada["id"])
+    _avisar(client, pasarela, creada["id"], estado_mp)
+    assert _pagos(creada["id"]) == antes
+
+
+@pytest.mark.parametrize(("estado_mp", "detalle", "motivo"), REVERSIONES)
+def test_el_admin_ve_el_pago_aprobado_revertido(
+    client: TestClient, pasarela: PasarelaFalsa, estado_mp: str, detalle: str, motivo: str
+) -> None:
+    creada = _aprobada_y_notificada(client, pasarela)
+    _, admin = h.usuario(Rol.ADMIN)
+    normal = client.get(f"{URL}/admin/inscripciones/{creada['id']}", headers=admin).json()
+    assert normal["pagos_por_devolver"] == []  # un aprobado normal no se lista
+
+    _avisar(client, pasarela, creada["id"], estado_mp, detalle)
+
+    detalle_admin = client.get(f"{URL}/admin/inscripciones/{creada['id']}", headers=admin).json()
+    (revisar,) = detalle_admin["pagos_por_devolver"]
+    assert revisar["estado"] == "aprobado"
+    assert revisar["motivo_devolucion"] == motivo
+    assert revisar["mp_payment_id"] == "5001"
+    assert detalle_admin["estado"] == "pendiente_examen"
+    listado = client.get(f"{URL}/admin/inscripciones", headers=admin).json()
+    (item,) = listado["items"]
+    assert len(item["pagos_por_devolver"]) == 1
+
+
+def test_el_admin_deja_de_ver_una_disputa_resuelta(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    creada = _aprobada_y_notificada(client, pasarela)
+    _, admin = h.usuario(Rol.ADMIN)
+    _avisar(client, pasarela, creada["id"], "in_mediation")
+    _avisar(client, pasarela, creada["id"], "approved", "accredited")
+    detalle = client.get(f"{URL}/admin/inscripciones/{creada['id']}", headers=admin).json()
+    assert detalle["pagos_por_devolver"] == []

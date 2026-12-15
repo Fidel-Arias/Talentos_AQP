@@ -150,6 +150,7 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | N-3 Despliegue al final | **Mitigado** | Sitio en línea desde la mañana del 15-dic | Pasar VG-9 a producción |
 | **N-5 (nuevo)** Sitio abierto sin forma de pagar | **Abierto, alto** | Producción acepta reservas, pero el pago en línea aún no está activo | No difundir el enlace hasta activar el pago o publicar los datos de Yape y transferencia |
 | **N-6 (nuevo)** Fecha de inicio equivocada | **Abierto, alto** | La web anuncia el 1-mar-2027; el cliente habla de enero (E-02.4) | Confirmar el día (P-25) y corregir el periodo antes de matricular |
+| **N-8 (nuevo)** Contracargos: la familia desconoce el pago y conserva la matrícula | **Mitigado en parte** | Se muestra en el panel como "Pago por revisar" | La academia decide en cada caso; gestión completa en VG-28 |
 | **N-7 (nuevo)** Pérdida de datos | **Mitigado en parte** | Respaldo diario en el propio VPS desde el 15-dic | Copiarlo fuera del servidor, cifrarlo y probar una restauración |
 
 ---

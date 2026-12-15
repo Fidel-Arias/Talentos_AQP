@@ -161,6 +161,13 @@ docker compose -f docker-compose.prod.yml exec api alembic current   # debe deci
 ls -lh backups && crontab -l                                  # respaldo reciente y tarea diaria
 ```
 
+Si cambió `deploy/Caddyfile`, compruébalo y reinicia `web`, porque Caddy no recarga el archivo solo:
+
+```bash
+docker compose -f docker-compose.prod.yml exec web caddy validate --config /etc/caddy/Caddyfile
+docker compose -f docker-compose.prod.yml restart web
+```
+
 Desde fuera: `https://talentosaqp.pe/api/v1/health` responde `{"estado":"ok"}` y la portada muestra los precios vigentes.
 
 **Acceso al servidor:** usa claves SSH personales. Nunca compartas la contraseña de root por chat ni la guardes en el repositorio; si se expone, cámbiala con `passwd`.
