@@ -17,6 +17,7 @@ Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de 
 | P-23 | Categoría de varones de 13 a 17 | No existe: en 13–17 solo hay señoritas (2026-12-14) |
 | P-24 | ¿Cancha o grupo dentro del horario? | Basta con asignar el horario (2026-12-14) |
 | P-14, P-15 | Límites con `pagos` y `auth` | Por ahora este es el único módulo: incluye el cobro y el acceso de usuarios (2026-12-14) |
+| P-10 | Primer pago | Matrícula más la primera mensualidad: S/ 35 + S/ 175 = S/ 210 (E-02.5) |
 | P-18 | Venta de uniformes y equipos | Fuera del MVP |
 | P-19 | Edad y categoría | La edad define la franja horaria (E-01.4 a E-01.6). Fecha de corte configurable; por defecto, edad al inicio de clases |
 
@@ -24,6 +25,8 @@ Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de 
 
 | ID | Pregunta | Por qué importa | Respuesta |
 |---|---|---|---|
-| P-05 | ¿Cuánto cuestan los paquetes semestral y anual? | Precios del resumen de pago. Mientras tanto son configurables | Parcial: matrícula anual S/ 30 (E-01.29); faltan los paquetes |
-| P-06 | En la tarde (Don Bosco, desde 13:30), ¿qué categorías y franjas hay? | La entrevista solo indica la hora de inicio | |
-| P-10 | En la primera matrícula, ¿se paga solo la matrícula o también el primer mes o el paquete? | Define el monto del primer pago | |
+| P-05 | ¿Cuánto cuestan los paquetes semestral y anual? | Precios del resumen de pago. Mientras tanto son configurables | Parcial: matrícula S/ 35 y mensualidad S/ 175 (E-02.5); faltan los paquetes |
+| P-06 | En la tarde (Don Bosco, desde 13:30), ¿qué categorías y franjas hay? | La entrevista solo indica la hora de inicio | Parcial: niños de 6 a 11 años, 13:30–15:00 (E-02.3). Falta saber si hay más franjas en la tarde o la noche |
+| P-25 | ¿Qué día exacto empieza el ciclo? El cliente respondió "Enero, ciclo vacacional" (E-02.4) | El periodo cargado en producción empieza el **1-mar-2027**. Esa fecha se muestra en la web y saldrá en el comprobante | |
+| P-26 | ¿La cuenta de Mercado Pago será de la academia o del propietario? (E-02.1) | Sin ella no se puede cobrar en línea en producción (VG-9) | "Está por verse" |
+| P-27 | Si un pago en línea llega cuando la reserva ya venció y no queda cupo, ¿qué se hace con el dinero? | E-02.6 confirma que no hay matrícula, pero no qué pasa con lo pagado. El sistema lo deja como "Pago por revisar" | |
