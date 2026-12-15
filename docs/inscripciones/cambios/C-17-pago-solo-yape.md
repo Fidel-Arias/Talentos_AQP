@@ -112,7 +112,7 @@ flowchart TD
 
 ### 6.4 Pantallas
 
-**P-06, paso de pago (apoderado, VG-34).** El bloque de Yape queda igual. Solo cambia el final:
+**P-06, paso de pago (apoderado, VG-34).** El bloque de Yape queda igual: desde el PR #48 es la tarjeta con QR, titular, número, monto y código. El tercer paso pasa de "Envía la captura por WhatsApp" a "Sube aquí la captura del pago", con este bloque debajo. Si la academia solo configura transferencia, el mismo bloque aparece en los datos de pago manual:
 
 ```
 │ ...número de Yape, monto y código (igual que hoy)...│
