@@ -1,7 +1,7 @@
 # Fase 2 — Unidad 4. Diseño de Interfaces
 ## Módulo de Inscripción y Matrícula (MVP)
 
-> **Estado:** borrador v0.2 (2026-12-14), listo para revisión del equipo y validación con el propietario. La v0.2 agrega el alcance de la **Entrega 1** (sección 2.1).
+> **Estado:** borrador v0.3 (2026-12-14), listo para revisión del equipo y validación con el propietario. La v0.2 agrega el alcance de la **Entrega 1** (sección 2.1). La v0.3 agrega la auditoría del diseño visual implementado en VG-31 (sección 11).
 > **Base:**
 > - Requerimientos RF-01 a RF-21 y casos de uso CU-01 a CU-11 ([Perfil](01-perfil-proyecto.md)).
 > - API y estados ([Diseño de la solución](02-diseno-solucion.md)).
@@ -9,7 +9,7 @@
 > - Rutas ya creadas en `develop` (esqueleto VG-23 y acceso VG-25).
 > - Alcance de la Entrega 1 acordado por el equipo en Jira (épica VG-4).
 >
-> **Fidelidad:** baja (bocetos en texto), como pide el libro. El estilo visual definitivo (colores, tipografía, logo) se define después de validar la estructura.
+> **Fidelidad:** los bocetos de la sección 4 son de baja fidelidad (en texto), como pide el libro. El estilo visual definitivo (colores, tipografía y escudo del club) se aplicó después, sobre la estructura validada, y se audita en la sección 11.
 
 ---
 
@@ -660,5 +660,89 @@ Los 21 RF tienen al menos una pantalla.
 **Pendientes que no bloquean:**
 - Precios semestral y anual (P-05) y franjas de la tarde (P-01, P-15): ⚠️ P-05 y P-06.
 - Número de Yape y WhatsApp de la academia para P-06 y los mensajes de error.
-- Estilo visual (colores y logo de la academia) para la fase de alta fidelidad.
+- ~~Estilo visual (colores y logo de la academia)~~: resuelto en VG-31 (sección 11).
 - Política de contraseñas del equipo (P-03).
+
+---
+
+## 11. Auditoría del diseño visual implementado (VG-31)
+
+> **Fecha:** 14-dic-2026. **Qué se audita:** el estilo de alta fidelidad aplicado a las pantallas de la Entrega 1 (rama `feature/diseno-frontend`, PR #15). Se usan los criterios de esta unidad del libro: Tabla 43, errores comunes y las 10 heurísticas de Nielsen, más la accesibilidad básica de la sección 1.
+> **Cómo:** se revisaron capturas reales a 360 px y en PC (landing, login, registro, asistente, Mis inscripciones, resultado del pago y panel admin) y se midió el contraste de cada par de colores con la fórmula de WCAG 2.1.
+
+### 11.1 Decisiones de estilo
+
+| Decisión | Por qué |
+|---|---|
+| Colores tomados del escudo del club: azul `#023f78`, amarillo `#ffae14` y celeste `#028fd6` | Identidad entregada por el cliente. Están en un solo archivo (`frontend/src/styles/marca.css`) |
+| Amarillo **solo** para "Matricular" | Un único llamado a la acción, fácil de reconocer en todas las pantallas (heurísticas 4 y 8) |
+| Títulos en Barlow Condensed y en mayúsculas, servida desde el propio sitio | Carácter deportivo sin depender de Google Fonts; un solo peso (22 kB) |
+| Estilo plano: sin sombras ni degradados de color; un solo adorno (la malla de una red de vóley en la portada) | Minimalismo: cada elemento corresponde a un dato o una acción (libro, U4, fundamento) |
+| Escudo vectorizado (`escudo.svg`, 46 kB) y versión WebP para la cabecera (`escudo.webp`, 4 kB) | El logo original era una foto JPG de 960 px con personas de fondo. El vector se ve nítido a cualquier tamaño y no muestra a nadie |
+| Sin fotos de personas | Aparecían menores. Evita pedir una autorización de imagen (Ley 29733) para la Entrega 1 |
+
+### 11.2 Checklist del libro (Tabla 43) aplicada al diseño visual
+
+| Criterio | Cumple | Evidencia |
+|---|---|---|
+| Cada pantalla corresponde a un requerimiento o caso de uso | Sí | VG-31 no agrega pantallas. Lo nuevo (datos destacados de la portada y el pie) repite datos de RF-01 (sedes y precios) y enlaces del mapa de navegación |
+| Hubo wireframes antes del diseño de alta fidelidad | Sí | Sección 4 (bocetos del 14-dic). El estilo se aplicó sobre la estructura ya validada, sin cambiarla |
+| Cada elemento tiene tipo de dato y validación | Sí, sin cambios | VG-31 solo cambia estilos; las validaciones siguen la sección 5 |
+| Existe mapa de navegación | Sí | Sección 3. El pie agrega accesos a Matricular, Mis inscripciones e Ingresar, que ya estaban en el mapa |
+
+**Errores comunes del libro (U4):** no se saltaron los wireframes y no se diseñaron pantallas sin requerimiento.
+
+### 11.3 Heurísticas de Nielsen sobre las pantallas implementadas
+
+| # | Heurística | Resultado |
+|---|---|---|
+| 1 | Visibilidad del estado | Cumple: punto amarillo "Inscripciones 2027 abiertas", sede elegida rellena en azul, barra de pasos en amarillo, opción marcada con borde y fondo |
+| 2 | Coincidencia con el mundo real | Cumple tras corregir H-03: las familias ya no ven "API conectada" |
+| 3 | Control y libertad | Cumple: "Matricular" fijo en la cabecera de todas las pantallas; el pie repite los accesos |
+| 4 | Consistencia | Cumple: un solo color para la acción principal, el resto de botones en azul; secciones numeradas 01, 02 y 03; mismos estados en todas las vistas |
+| 5 | Prevención de errores | Cumple: "Sin cupos" se muestra desactivado y con texto, no solo con color |
+| 6 | Reconocer antes que recordar | Cumple: precios visibles en la portada y en la sección 03 |
+| 7 | Flexibilidad y eficiencia | Sin cambios: filtros y CSV del panel admin |
+| 8 | Estético y minimalista | Cumple: se quitaron sombras, degradados, pastillas y el círculo decorativo de la primera versión |
+| 9 | Reconocer y corregir errores | Sin cambios: alertas con texto, barra roja y fondo claro |
+| 10 | Ayuda y documentación | **Parcial:** falta el WhatsApp de la academia en el pie (H-06) |
+
+### 11.4 Accesibilidad (WCAG 2.1 AA)
+
+| Par de colores | Contraste | Mínimo | Cumple |
+|---|---|---|---|
+| Texto general sobre blanco | 15.6:1 | 4.5:1 | Sí |
+| Texto suave sobre blanco | 5.9:1 | 4.5:1 | Sí |
+| Títulos azules sobre blanco | 10.6:1 | 4.5:1 | Sí |
+| Blanco sobre azul (cabecera y portada) | 10.6:1 | 4.5:1 | Sí |
+| Texto de la portada sobre azul | 8.0:1 | 4.5:1 | Sí |
+| Amarillo sobre azul ("TALENTOS AQP", texto grande) | 5.7:1 | 3:1 | Sí |
+| Azul oscuro sobre amarillo (botón y precios) | 7.8:1 | 4.5:1 | Sí |
+| Números de sección sobre blanco | 5.3:1 | 4.5:1 | Sí (tras H-01) |
+| Texto del pie sobre azul oscuro | 11.0:1 | 4.5:1 | Sí |
+| Títulos amarillos del pie sobre azul oscuro | 7.8:1 | 4.5:1 | Sí |
+| Estados de cupos (libres, pocos, sin cupos) sobre blanco | 6.3 a 6.8:1 | 4.5:1 | Sí |
+| Foco celeste sobre blanco | 3.6:1 | 3:1 | Sí |
+| Foco sobre azul | amarillo: 5.7:1 | 3:1 | Sí (tras H-02) |
+
+Además: botones y opciones de al menos 44 px de alto, foco visible con teclado, escudos con `alt=""` (el nombre del club está como texto), estados con texto además de color y página usable desde 360 px sin desplazamiento lateral.
+
+### 11.5 Hallazgos
+
+| ID | Hallazgo | Severidad | Estado |
+|---|---|---|---|
+| H-01 | Los números de sección en celeste (3.6:1) no llegaban a 4.5:1 | Media | Corregido: celeste oscurecido `#0270b0` (5.3:1) |
+| H-02 | El foco celeste sobre azul quedaba en 3.0:1, al límite | Media | Corregido: sobre azul el foco es amarillo |
+| H-03 | El pie mostraba "API conectada" a las familias (heurística 2) | Baja | Corregido: solo se ve en desarrollo |
+| H-04 | Las tablas anchas del panel admin podían desbordar la página en celular (principio de la sección 1) | Media | Corregido: en pantallas angostas se desplazan de lado. Verificado sin desborde a 360 px en todas las pantallas |
+| H-05 | El escudo era una foto JPG de baja resolución con personas de fondo | Media | Corregido: SVG y WebP |
+| H-06 | Falta el contacto (WhatsApp) de la academia en el pie (heurística 10) | Baja | **Pendiente:** dato del cliente (VG-12) |
+| H-07 | La portada no tiene el filtro "¿Qué horario le toca?" del boceto P-01 (fecha de nacimiento y sexo) | Media | **Pendiente**, fuera de VG-31: la categoría se calcula en el asistente (RF-03). Se propone agregarlo en una historia aparte |
+| H-08 | El título de cada paso del asistente mostraba un marco al recibir el foco por código | Baja | Corregido |
+
+### 11.6 Validación
+
+- **Equipo:** revisión del PR #15.
+- **Propietario:** mostrarle la landing y el asistente en su celular (sección 8). Si cambia los colores o el logo, se edita solo `marca.css` y los archivos del escudo.
+- **Apoderados:** prueba de RNF-06 en la Fase 3.
+

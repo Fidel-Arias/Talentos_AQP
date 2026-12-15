@@ -47,7 +47,7 @@ export default function Layout() {
       <header className="cabecera">
         <Link to="/" className="marca">
           {/* El nombre ya está como texto: el escudo es decorativo (alt vacío). */}
-          <img src="/escudo.png" alt="" width="117" height="168" />
+          <img src="/escudo.webp" alt="" width="34" height="48" />
           Talentos AQP
         </Link>
         <nav aria-label="Principal">
@@ -61,8 +61,42 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="pie">
-        <p>Talentos AQP · Academia de vóley · Arequipa, Perú</p>
-        <EstadoApi />
+        <div className="pie-columnas">
+          <div className="pie-marca">
+            <img src="/escudo.svg" alt="" width="56" height="80" />
+            <p>
+              <strong>C.D. Talentos Arequipa</strong>
+              <br />
+              Academia de vóley para niños y señoritas
+            </p>
+          </div>
+          <div>
+            <h2>Sedes</h2>
+            <ul>
+              <li>Don Bosco</li>
+              <li>Cayma</li>
+            </ul>
+          </div>
+          <nav aria-label="Pie de página">
+            <h2>Accesos</h2>
+            <ul>
+              <li>
+                <Link to="/matricula">Matricular</Link>
+              </li>
+              <li>
+                <Link to="/mis-inscripciones">Mis inscripciones</Link>
+              </li>
+              <li>
+                <Link to="/login">Ingresar</Link>
+              </li>
+            </ul>
+          </nav>
+        </div>
+        <div className="pie-legal">
+          <small>© {new Date().getFullYear()} C.D. Talentos Arequipa · Arequipa, Perú</small>
+          {/* El estado de la API solo sirve al equipo: no se muestra en producción. */}
+          {import.meta.env.DEV && <EstadoApi />}
+        </div>
       </footer>
     </>
   )
