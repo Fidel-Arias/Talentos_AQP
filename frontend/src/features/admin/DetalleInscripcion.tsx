@@ -1,0 +1,251 @@
+import { useState, type FormEvent } from 'react'
+import {
+  formatoFecha,
+  formatoSoles,
+  hoyEnLima,
+  rangoHoras,
+  solesACentimos,
+} from '../../lib/formato'
+import { useOferta } from '../inscripciones/api'
+import { textoEstado } from '../inscripciones/estados'
+import type { EstadoInscripcion } from '../inscripciones/tipos'
+import { TEXTO_MEDIO, useAnular, useAsignarHorario, usePagoManual } from './api'
+import { mensajeError } from './errores'
+import type { FranjaAdmin, InscripcionAdmin, MedioManual } from './tipos'
+
+// P-14: detalle de una inscripción con las acciones de la secretaria.
+
+const PAGABLES: EstadoInscripcion[] = ['pendiente_pago', 'vencida']
+const CON_HORARIO: EstadoInscripcion[] = ['pendiente_examen', 'en_revision', 'matriculada']
+const ANULABLES: EstadoInscripcion[] = [
+  'pendiente_pago',
+  'pendiente_examen',
+  'matriculada',
+  'en_revision',
+]
+
+function Resultado({ exito, error }: { exito: string | null; error: unknown }) {
+  if (error)
+    return (
+      <p role="alert" className="error">
+        {mensajeError(error)}
+      </p>
+    )
+  return exito ? <p role="status">{exito}</p> : null
+}
+
+function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
+  const pagar = usePagoManual()
+  const [medio, setMedio] = useState<MedioManual>('yape_directo')
+  const [numero, setNumero] = useState('')
+  const [fecha, setFecha] = useState(hoyEnLima())
+  const [monto, setMonto] = useState((inscripcion.monto_total_centimos / 100).toFixed(2))
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  function enviar(e: FormEvent) {
+    e.preventDefault()
+    const centimos = solesACentimos(monto)
+    if (!/^\d{6,20}$/.test(numero.trim())) {
+      setAviso('El número de operación debe tener entre 6 y 20 dígitos.')
+      return
+    }
+    if (centimos === null || centimos <= 0) {
+      setAviso('Escribe el monto en soles, por ejemplo 200.00.')
+      return
+    }
+    setAviso(null)
+    pagar.mutate({
+      id: inscripcion.id,
+      datos: {
+        medio,
+        numero_operacion: numero.trim(),
+        fecha_operacion: fecha,
+        monto_centimos: centimos,
+      },
+    })
+  }
+
+  return (
+    <form className="formulario-admin" onSubmit={enviar} aria-label="Registrar pago manual">
+      <h3>Registrar pago manual</h3>
+      <fieldset>
+        <legend>Medio</legend>
+        {(['yape_directo', 'transferencia'] as const).map((valor) => (
+          <label key={valor} className="casilla">
+            <input
+              type="radio"
+              name="medio"
+              checked={medio === valor}
+              onChange={() => setMedio(valor)}
+            />
+            {TEXTO_MEDIO[valor]}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        N.º de operación
+        <input inputMode="numeric" value={numero} onChange={(e) => setNumero(e.target.value)} />
+      </label>
+      <label>
+        Fecha de operación
+        <input
+          type="date"
+          max={hoyEnLima()}
+          value={fecha}
+          onChange={(e) => setFecha(e.target.value)}
+        />
+      </label>
+      <label>
+        Monto recibido (S/)
+        <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
+      </label>
+      <p className="nota">
+        Total de la inscripción: {formatoSoles(inscripcion.monto_total_centimos)}
+      </p>
+      <button type="submit" className="boton" disabled={pagar.isPending}>
+        {pagar.isPending ? 'Registrando…' : 'Confirmar pago'}
+      </button>
+      {aviso && (
+        <p role="alert" className="error">
+          {aviso}
+        </p>
+      )}
+      <Resultado exito={null} error={pagar.error} />
+    </form>
+  )
+}
+
+function AsignarHorarioForm({
+  inscripcion,
+  franja,
+}: {
+  inscripcion: InscripcionAdmin
+  franja: FranjaAdmin | undefined
+}) {
+  const asignar = useAsignarHorario()
+  const { data: oferta } = useOferta()
+  const horarios = franja?.horarios.filter((h) => h.activo) ?? []
+  const [horarioId, setHorarioId] = useState(inscripcion.horario_id ?? horarios[0]?.id ?? 0)
+  const dias = horarios.find((h) => h.id === horarioId)?.dias
+  const niveles = oferta?.niveles.filter((n) => n.dias.codigo === dias?.codigo) ?? []
+  const [nivelId, setNivelId] = useState(0)
+  const nivelElegido = niveles.some((n) => n.id === nivelId) ? nivelId : (niveles[0]?.id ?? 0)
+
+  function enviar(e: FormEvent) {
+    e.preventDefault()
+    asignar.mutate({ id: inscripcion.id, horarioId, nivelId: nivelElegido })
+  }
+
+  return (
+    <form className="formulario-admin" onSubmit={enviar} aria-label="Asignar horario">
+      <h3>Asignar horario</h3>
+      <label>
+        Horario
+        <select value={horarioId} onChange={(e) => setHorarioId(Number(e.target.value))}>
+          {horarios.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.dias.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Nivel
+        <select value={nivelElegido} onChange={(e) => setNivelId(Number(e.target.value))}>
+          {niveles.map((n) => (
+            <option key={n.id} value={n.id}>
+              {n.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="submit"
+        className="boton"
+        disabled={asignar.isPending || !horarioId || !nivelElegido}
+      >
+        Asignar
+      </button>
+      <Resultado exito={asignar.isSuccess ? 'Horario asignado.' : null} error={asignar.error} />
+    </form>
+  )
+}
+
+function AnularForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
+  const anular = useAnular()
+  const [motivo, setMotivo] = useState('')
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (!motivo.trim()) {
+      setAviso('Escribe el motivo de la anulación.')
+      return
+    }
+    setAviso(null)
+    anular.mutate({ id: inscripcion.id, motivo: motivo.trim() })
+  }
+
+  return (
+    <form className="formulario-admin peligro" onSubmit={enviar} aria-label="Anular inscripción">
+      <h3>Anular</h3>
+      <label>
+        Motivo
+        <textarea
+          rows={2}
+          maxLength={300}
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+        />
+      </label>
+      <p className="nota">Libera el cupo. El pago, si lo hubo, no se devuelve desde aquí.</p>
+      <button type="submit" className="boton boton-peligro" disabled={anular.isPending}>
+        Anular inscripción
+      </button>
+      {aviso && (
+        <p role="alert" className="error">
+          {aviso}
+        </p>
+      )}
+      <Resultado exito={null} error={anular.error} />
+    </form>
+  )
+}
+
+export default function DetalleInscripcion({
+  inscripcion: i,
+  franja,
+}: {
+  inscripcion: InscripcionAdmin
+  franja: FranjaAdmin | undefined
+}) {
+  return (
+    <section className="detalle-admin" aria-label={`Detalle de ${i.codigo}`}>
+      <h2>
+        {i.alumno.nombres} {i.alumno.apellidos} · {i.codigo}
+      </h2>
+      <p>
+        DNI {i.alumno.dni_enmascarado} · Apoderado: {i.apoderado.nombres} {i.apoderado.apellidos} ·{' '}
+        {i.apoderado.telefono ?? 'sin teléfono'} · {i.apoderado.correo}
+      </p>
+      <p>
+        <strong>{textoEstado(i)}</strong> · {i.sede} · {rangoHoras(i.hora_inicio, i.hora_fin)} ·{' '}
+        {i.categoria} · Total {formatoSoles(i.monto_total_centimos)} · Inicio{' '}
+        {formatoFecha(i.fecha_inicio)}
+      </p>
+      {i.pago && (
+        <p>
+          Pago: {TEXTO_MEDIO[i.pago.medio]} · {i.pago.estado}
+          {i.pago.numero_operacion && ` · Op. ${i.pago.numero_operacion}`}
+          {i.pago.fecha_operacion && ` del ${formatoFecha(i.pago.fecha_operacion)}`}
+        </p>
+      )}
+      {i.motivo_anulacion && <p>Motivo de anulación: {i.motivo_anulacion}</p>}
+      <div className="acciones-admin">
+        {PAGABLES.includes(i.estado) && <PagoManualForm inscripcion={i} />}
+        {CON_HORARIO.includes(i.estado) && <AsignarHorarioForm inscripcion={i} franja={franja} />}
+        {ANULABLES.includes(i.estado) && <AnularForm inscripcion={i} />}
+      </div>
+    </section>
+  )
+}

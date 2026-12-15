@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errors import registrar_manejadores
 from app.modules.auth.router import router as auth_router
+from app.modules.inscripciones.admin_router import router as inscripciones_admin_router
 from app.modules.inscripciones.router import router as inscripciones_router
 from app.modules.inscripciones.router import router_desarrollo as inscripciones_desarrollo
 
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
         return {"estado": "ok"}
 
     api.include_router(auth_router)
+    api.include_router(inscripciones_admin_router)
     api.include_router(inscripciones_router)
     # Comprobante de ejemplo (VG-10): solo en desarrollo, nunca en producción.
     if settings.entorno == "desarrollo":

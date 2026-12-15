@@ -67,6 +67,38 @@ class ConsentimientoDesactualizado(ErrorDominio):
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class OperacionDuplicada(ErrorDominio):
+    codigo = "OPERACION_DUPLICADA"
+    mensaje = "Ese número de operación ya se registró en otro pago."
+    http_status = status.HTTP_409_CONFLICT
+
+
+class MontoNoCoincide(ErrorDominio):
+    codigo = "MONTO_NO_COINCIDE"
+    mensaje = "El monto recibido no coincide con el total de la inscripción."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+class EstadoNoPermite(ErrorDominio):
+    """La acción no aplica al estado actual de la inscripción."""
+
+    codigo = "ESTADO_NO_PERMITE"
+    mensaje = "La inscripción está en un estado que no permite esta acción."
+    http_status = status.HTTP_409_CONFLICT
+
+
+class HorarioInvalido(ErrorDominio):
+    codigo = "HORARIO_INVALIDO"
+    mensaje = "El horario no corresponde a la franja de la inscripción o a los días del nivel."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+class TarifaInvalida(ErrorDominio):
+    codigo = "TARIFA_INVALIDA"
+    mensaje = "No se puede registrar ese precio."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class ReservaVencida(ErrorDominio):
     codigo = "RESERVA_VENCIDA"
     mensaje = "La reserva de cupo venció. Vuelve a inscribirte."

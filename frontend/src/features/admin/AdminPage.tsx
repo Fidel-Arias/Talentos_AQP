@@ -1,9 +1,42 @@
-// VG-11: panel admin mínimo (inscritos, pago manual, anulaciones).
+import { useState } from 'react'
+import FranjasAdmin from './FranjasAdmin'
+import InscripcionesAdmin from './InscripcionesAdmin'
+import TarifasAdmin from './TarifasAdmin'
+
+// VG-11 · P-13, P-14 y P-15 (parcial): panel mínimo para el propietario y las secretarias.
+// Pensado para PC. La ruta /admin exige el rol admin (RutaProtegida).
+
+const PESTANAS = {
+  inscripciones: 'Inscripciones',
+  precios: 'Precios',
+  franjas: 'Franjas',
+} as const
+type Pestana = keyof typeof PESTANAS
+
 export default function AdminPage() {
+  const [pestana, setPestana] = useState<Pestana>('inscripciones')
+
   return (
-    <section>
+    <section className="admin">
       <h1>Panel administrativo</h1>
-      <p>Lista de inscripciones y registro de pagos manuales (VG-11).</p>
+      <div role="tablist" aria-label="Secciones del panel" className="pestanas">
+        {(Object.keys(PESTANAS) as Pestana[]).map((clave) => (
+          <button
+            key={clave}
+            type="button"
+            role="tab"
+            aria-selected={pestana === clave}
+            onClick={() => setPestana(clave)}
+          >
+            {PESTANAS[clave]}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" aria-label={PESTANAS[pestana]}>
+        {pestana === 'inscripciones' && <InscripcionesAdmin />}
+        {pestana === 'precios' && <TarifasAdmin />}
+        {pestana === 'franjas' && <FranjasAdmin />}
+      </div>
     </section>
   )
 }
