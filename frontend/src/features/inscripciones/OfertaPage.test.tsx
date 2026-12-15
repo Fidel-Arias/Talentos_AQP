@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { inscripcionesApi } from './api'
+import type { Sitio } from './tipos'
 import { ofertaSimulada } from './mocks/oferta'
 import OfertaPage from './OfertaPage'
 
@@ -85,5 +86,56 @@ describe('OfertaPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByText('12 cupos libres')).toBeInTheDocument()
     expect(espia).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('OfertaPage: formas de pago anunciadas', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const sitio = (parcial: Partial<Sitio>) =>
+    vi
+      .spyOn(inscripcionesApi, 'obtenerSitio')
+      .mockResolvedValue({ whatsapp: null, pago_en_linea: false, pago_manual: false, ...parcial })
+
+  it('con pago en línea mantiene "Paga con Yape o tarjeta"', async () => {
+    sitio({ pago_en_linea: true, pago_manual: true })
+    renderizar()
+    expect(await screen.findByText('Paga con Yape o tarjeta')).toBeInTheDocument()
+  })
+
+  it('con pago en línea y sin pago manual también', async () => {
+    sitio({ pago_en_linea: true })
+    renderizar()
+    expect(await screen.findByText('Paga con Yape o tarjeta')).toBeInTheDocument()
+  })
+
+  it('solo con pago manual dice "Paga con Yape o transferencia"', async () => {
+    sitio({ pago_manual: true })
+    renderizar()
+    expect(await screen.findByText('Paga con Yape o transferencia')).toBeInTheDocument()
+    expect(screen.queryByText('Paga con Yape o tarjeta')).toBeNull()
+  })
+
+  it('sin ninguna forma de pago omite el ítem', async () => {
+    const pedir = sitio({})
+    renderizar()
+    await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
+    await screen.findByRole('heading', { name: 'Horarios y cupos' })
+    expect(screen.queryByText(/^Paga con/)).toBeNull()
+    expect(screen.getByText(/^Matrícula S\/ /)).toBeInTheDocument()
+  })
+
+  it('mientras carga omite el ítem, sin afirmar nada', () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockReturnValue(new Promise(() => {}))
+    renderizar()
+    expect(screen.queryByText(/^Paga con/)).toBeNull()
+  })
+
+  it('si falla omite el ítem', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockRejectedValue(new Error('x'))
+    renderizar()
+    await screen.findByRole('heading', { name: 'Horarios y cupos' })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText(/^Paga con/)).toBeNull()
   })
 })
