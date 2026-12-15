@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import { guardarArchivo } from '../../lib/archivos'
 import { formatoSoles, hoyEnLima, rangoHoras } from '../../lib/formato'
 import { textoEstado } from '../inscripciones/estados'
@@ -21,8 +21,14 @@ function Pago({ inscripcion }: { inscripcion: InscripcionAdmin }) {
   )
 }
 
-export default function InscripcionesAdmin() {
-  const [filtros, setFiltros] = useState<FiltrosInscripciones>({ pagina: 1 })
+/** Los filtros los guarda el panel: el aviso de capturas de la cabecera también los cambia. */
+export default function InscripcionesAdmin({
+  filtros,
+  setFiltros,
+}: {
+  filtros: FiltrosInscripciones
+  setFiltros: Dispatch<SetStateAction<FiltrosInscripciones>>
+}) {
   const [seleccionada, setSeleccionada] = useState<number | null>(null)
   const [incluirDni, setIncluirDni] = useState(false)
   const [exportando, setExportando] = useState(false)
