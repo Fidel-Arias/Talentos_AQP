@@ -15,6 +15,8 @@ dependencies = [
     "argon2-cffi>=23.1",
     "pyjwt>=2.9",
     "reportlab>=4.2",
+    # Valida y limpia (sin EXIF) las capturas del pago que sube el apoderado (cambio C-17).
+    "pillow>=11",
     # SDK oficial de Mercado Pago: Checkout Pro, consulta de pagos y firma del webhook (VG-9).
     "mercadopago>=3.7",
     # Zonas horarias para zoneinfo en Windows y en imágenes sin tzdata del sistema.

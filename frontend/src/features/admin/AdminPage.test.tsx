@@ -37,6 +37,7 @@ function inscripcion(cambios: Partial<InscripcionAdmin> = {}): InscripcionAdmin 
     fecha_inicio: '2027-03-01',
     reserva_expira_en: new Date(Date.now() + 20 * 60_000).toISOString(),
     motivo_anulacion: null,
+    capturas: [],
     franja_id: 1,
     horario_id: null,
     apoderado: { nombres: 'Rosa', apellidos: 'Quispe', correo: 'rosa@x.pe', telefono: '987654321' },
@@ -140,6 +141,7 @@ beforeEach(() => {
       pagina([inscripcion(), inscripcion({ id: 8, codigo: 'INS-0008', estado: 'anulada' })]),
     )
   vi.spyOn(adminApi, 'listarFranjas').mockResolvedValue(franjas)
+  vi.spyOn(adminApi, 'capturasPendientes').mockResolvedValue({ total: 0 })
   vi.spyOn(adminApi, 'listarTarifas').mockResolvedValue(tarifas)
   vi.spyOn(adminApi, 'listarCanchas').mockResolvedValue(canchas)
   vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue(ofertaSimulada())
@@ -212,6 +214,154 @@ describe('Pagos por devolver (VG-9)', () => {
   })
 })
 
+describe('Captura del pago (cambio C-17)', () => {
+  const captura = { id: 3, subida_en: '2026-12-15T23:40:00Z', repetida: false }
+
+  it('muestra la captura en el detalle, pedida con la sesión, junto al registro del pago', async () => {
+    listar.mockResolvedValue(pagina([inscripcion({ capturas: [captura] })]))
+    const pedir = vi
+      .spyOn(adminApi, 'obtenerCaptura')
+      .mockResolvedValue(new Blob(['x'], { type: 'image/webp' }))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:captura')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    renderizar()
+    await abrir()
+
+    const imagen = await screen.findByRole('img', { name: /Captura del pago subida el/ })
+    expect(imagen).toHaveAttribute('src', 'blob:captura')
+    expect(pedir).toHaveBeenCalledWith(7, 3)
+    expect(
+      screen.getByText(
+        'Coteja el movimiento en la app de Yape de la academia antes de registrar el pago.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Registrar pago manual' })).toBeInTheDocument()
+    expect(screen.queryByText(/ya se subió en otra inscripción/)).toBeNull()
+  })
+
+  it('abre la captura en un visor dentro del panel, que se cierra con Esc (VG-35)', async () => {
+    listar.mockResolvedValue(pagina([inscripcion({ capturas: [captura] })]))
+    vi.spyOn(adminApi, 'obtenerCaptura').mockResolvedValue(new Blob(['x']))
+    const crear = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:captura')
+    const liberar = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const abrirPestana = vi.spyOn(window, 'open')
+    renderizar()
+    await abrir()
+
+    const miniatura = await screen.findByRole('button', { name: /Ver en grande/ })
+    miniatura.focus()
+    fireEvent.click(miniatura)
+
+    const visor = screen.getByRole('dialog', { name: 'Captura del pago' })
+    expect(visor).toHaveAttribute('aria-modal', 'true')
+    expect(within(visor).getByRole('img', { name: /Captura del pago subida el/ })).toBeVisible()
+    expect(within(visor).getByRole('button', { name: 'Cerrar' })).toHaveFocus()
+    expect(screen.queryByRole('link', { name: /Captura/ })).toBeNull() // sin pestaña nueva
+    expect(abrirPestana).not.toHaveBeenCalled()
+    const urlsCreadas = crear.mock.calls.length
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(miniatura).toHaveFocus()
+    // La URL del visor se libera al cerrar.
+    expect(liberar.mock.calls.length).toBeGreaterThanOrEqual(1)
+    expect(urlsCreadas).toBeGreaterThanOrEqual(2) // miniatura y visor
+  })
+
+  it('el visor también se cierra con el botón Cerrar y devuelve el foco', async () => {
+    listar.mockResolvedValue(pagina([inscripcion({ capturas: [captura] })]))
+    vi.spyOn(adminApi, 'obtenerCaptura').mockResolvedValue(new Blob(['x']))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:captura')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    renderizar()
+    await abrir()
+
+    const miniatura = await screen.findByRole('button', { name: /Ver en grande/ })
+    fireEvent.click(miniatura)
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(miniatura).toHaveFocus()
+  })
+
+  it('avisa si la misma imagen está en otra inscripción', async () => {
+    listar.mockResolvedValue(pagina([inscripcion({ capturas: [{ ...captura, repetida: true }] })]))
+    vi.spyOn(adminApi, 'obtenerCaptura').mockResolvedValue(new Blob(['x']))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:captura')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    renderizar()
+    await abrir()
+
+    expect(
+      await screen.findByText(/Esta captura ya se subió en otra inscripción/),
+    ).toBeInTheDocument()
+  })
+
+  it('marca en la lista las que tienen captura y filtra las que falta registrar', async () => {
+    listar.mockResolvedValue(
+      pagina([inscripcion({ capturas: [captura] }), inscripcion({ id: 8, codigo: 'INS-0008' })]),
+    )
+    renderizar()
+    const fila = (await screen.findByText('INS-0007')).closest('tr')!
+    expect(within(fila).getByText('📎 Captura')).toBeInTheDocument()
+    expect(screen.getAllByText('📎 Captura')).toHaveLength(1)
+
+    fireEvent.click(screen.getByLabelText('Con captura sin registrar'))
+
+    await vi.waitFor(() =>
+      expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ con_captura: true })),
+    )
+  })
+})
+
+describe('Capturas por revisar (VG-35)', () => {
+  it('la cabecera muestra cuántas hay y al hacer clic aplica el filtro', async () => {
+    vi.spyOn(adminApi, 'capturasPendientes').mockResolvedValue({ total: 3 })
+    renderizar()
+    // Desde otra pestaña también lleva a las inscripciones filtradas.
+    fireEvent.click(screen.getByRole('tab', { name: 'Precios' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: /3 capturas por revisar/ }))
+
+    expect(screen.getByRole('tab', { name: 'Inscripciones' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByLabelText('Con captura sin registrar')).toBeChecked()
+    await vi.waitFor(() =>
+      expect(listar).toHaveBeenLastCalledWith({ pagina: 1, con_captura: true }),
+    )
+  })
+
+  it('sin capturas pendientes no muestra el aviso', async () => {
+    renderizar()
+    await screen.findByText('INS-0007')
+    expect(screen.queryByRole('button', { name: /por revisar/ })).toBeNull()
+  })
+
+  it('se vuelve a pedir al registrar un pago', async () => {
+    const contar = vi
+      .spyOn(adminApi, 'capturasPendientes')
+      .mockResolvedValueOnce({ total: 1 })
+      .mockResolvedValue({ total: 0 })
+    vi.spyOn(adminApi, 'registrarPagoManual').mockResolvedValue(
+      inscripcion({ estado: 'pendiente_examen' }),
+    )
+    renderizar()
+    expect(await screen.findByRole('button', { name: /1 captura por revisar/ })).toBeVisible()
+    await abrir()
+    const form = screen.getByRole('form', { name: 'Registrar pago manual' })
+    fireEvent.change(within(form).getByLabelText('N.º de operación'), {
+      target: { value: '12345678' },
+    })
+    fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
+
+    await vi.waitFor(() => expect(contar).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: /por revisar/ })).toBeNull())
+  })
+})
+
 describe('Inscripciones', () => {
   it('lista y filtra por sede, franja y estado', async () => {
     renderizar()
@@ -258,7 +408,10 @@ describe('Inscripciones', () => {
     await abrir()
 
     const form = screen.getByRole('form', { name: 'Registrar pago manual' })
-    fireEvent.click(within(form).getByLabelText('Transferencia'))
+    // Solo Yape (cambio C-17, D-4): sin selector de medio ni transferencia.
+    expect(within(form).queryByText('Transferencia')).toBeNull()
+    expect(within(form).queryByRole('radio')).toBeNull()
+    expect(within(form).getByText('Medio: Yape directo')).toBeInTheDocument()
     fireEvent.change(within(form).getByLabelText('N.º de operación'), {
       target: { value: '00123456' },
     })
@@ -269,7 +422,7 @@ describe('Inscripciones', () => {
     expect(pagar.mock.calls[0]).toEqual([
       7,
       expect.objectContaining({
-        medio: 'transferencia',
+        medio: 'yape_directo',
         numero_operacion: '00123456',
         monto_centimos: 20000,
       }),
@@ -417,11 +570,16 @@ describe('Precios y franjas', () => {
 describe('Edades', () => {
   it('cambia las edades de una categoría', async () => {
     vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([
-      { id: 2, nombre: 'Niños 6–9', edad_min: 6, edad_max: 9, sexo: null },
+      { id: 2, nombre: 'Niños 6–9', edad_min: 6, edad_max: 9, sexo: null, edad_min_femenino: null },
     ])
-    const cambiar = vi
-      .spyOn(adminApi, 'cambiarCategoria')
-      .mockResolvedValue({ id: 2, nombre: 'Niños 5–9', edad_min: 5, edad_max: 9, sexo: null })
+    const cambiar = vi.spyOn(adminApi, 'cambiarCategoria').mockResolvedValue({
+      id: 2,
+      nombre: 'Niños 5–9',
+      edad_min: 5,
+      edad_max: 9,
+      sexo: null,
+      edad_min_femenino: null,
+    })
     renderizar()
     fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
     const form = await screen.findByRole('form', { name: 'Categoría Niños 6–9' })
@@ -434,8 +592,68 @@ describe('Edades', () => {
         edad_min: 5,
         edad_max: 9,
         sexo: null,
+        edad_min_femenino: null,
       }),
     )
+  })
+
+  it('guarda la edad mínima para mujeres de una categoría mixta (VG-38)', async () => {
+    const noche = {
+      id: 5,
+      nombre: 'Varones y damas mayores',
+      edad_min: 6,
+      edad_max: 99,
+      sexo: null,
+      edad_min_femenino: 18,
+    }
+    vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([noche])
+    const cambiar = vi
+      .spyOn(adminApi, 'cambiarCategoria')
+      .mockResolvedValue({ ...noche, edad_min_femenino: 21 })
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    const form = await screen.findByRole('form', { name: 'Categoría Varones y damas mayores' })
+    const campo = within(form).getByLabelText('Edad mínima para mujeres (si es mixta)')
+    expect(campo).toHaveValue(18)
+    fireEvent.change(campo, { target: { value: '21' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar' }))
+    await vi.waitFor(() =>
+      expect(cambiar).toHaveBeenCalledWith(5, {
+        nombre: 'Varones y damas mayores',
+        edad_min: 6,
+        edad_max: 99,
+        sexo: null,
+        edad_min_femenino: 21,
+      }),
+    )
+  })
+
+  it('no guarda una edad mínima para mujeres menor que la mínima', async () => {
+    vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([])
+    const crear = vi.spyOn(adminApi, 'crearCategoria')
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    const form = await screen.findByRole('form', { name: 'Nueva categoría' })
+    fireEvent.change(within(form).getByLabelText('Nombre'), { target: { value: 'Mixta' } })
+    fireEvent.change(within(form).getByLabelText('Edad mínima'), { target: { value: '10' } })
+    fireEvent.change(within(form).getByLabelText('Edad máxima'), { target: { value: '20' } })
+    fireEvent.change(within(form).getByLabelText('Edad mínima para mujeres (si es mixta)'), {
+      target: { value: '9' },
+    })
+    fireEvent.click(within(form).getByRole('button', { name: 'Crear categoría' }))
+    expect(within(form).getByRole('alert')).toHaveTextContent('mujeres no puede ser menor')
+    expect(crear).not.toHaveBeenCalled()
+  })
+
+  it('el campo de mujeres solo aplica a categorías mixtas', async () => {
+    vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([])
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    const form = await screen.findByRole('form', { name: 'Nueva categoría' })
+    const campo = within(form).getByLabelText('Edad mínima para mujeres (si es mixta)')
+    expect(campo).toBeEnabled()
+    fireEvent.change(within(form).getByLabelText('Quiénes'), { target: { value: 'F' } })
+    expect(campo).toBeDisabled()
   })
 
   it('no guarda una edad máxima menor que la mínima', async () => {

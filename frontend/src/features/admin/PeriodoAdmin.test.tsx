@@ -67,7 +67,7 @@ describe('PeriodoAdmin', () => {
     expect(cambiar).not.toHaveBeenCalled()
   })
 
-  it('cambia los minutos de reserva y explica cuándo conviene 24 horas', async () => {
+  it('cambia los minutos de reserva y explica cuándo conviene 48 horas', async () => {
     vi.spyOn(adminApi, 'obtenerPeriodo').mockResolvedValue(PERIODO)
     const cambiar = vi
       .spyOn(adminApi, 'cambiarPeriodo')
@@ -77,19 +77,19 @@ describe('PeriodoAdmin', () => {
     const campo = await screen.findByLabelText('Duración de la reserva (minutos)')
     expect(campo).toHaveValue(30)
     expect(campo).toHaveAttribute('min', '10')
-    expect(campo).toHaveAttribute('max', '1440')
-    expect(screen.getByText(/1440 \(24 horas\)/)).toHaveTextContent(/pagos manuales/)
-    expect(screen.getByText(/1440 \(24 horas\)/)).toHaveTextContent(
+    expect(campo).toHaveAttribute('max', '2880')
+    expect(screen.getByText(/2880 \(48 horas\)/)).toHaveTextContent(/pagos manuales/)
+    expect(screen.getByText(/2880 \(48 horas\)/)).toHaveTextContent(
       /solo afecta a las reservas nuevas/,
     )
-    fireEvent.change(campo, { target: { value: '1440' } })
+    fireEvent.change(campo, { target: { value: '2880' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(await screen.findByText('Periodo guardado.')).toBeInTheDocument()
-    expect(cambiar).toHaveBeenCalledWith(expect.objectContaining({ minutos_reserva: 1440 }))
+    expect(cambiar).toHaveBeenCalledWith(expect.objectContaining({ minutos_reserva: 2880 }))
   })
 
-  it.each(['9', '1441', '', '30.5'])('no envía %j minutos de reserva', async (valor) => {
+  it.each(['9', '2881', '', '30.5'])('no envía %j minutos de reserva', async (valor) => {
     vi.spyOn(adminApi, 'obtenerPeriodo').mockResolvedValue(PERIODO)
     const cambiar = vi.spyOn(adminApi, 'cambiarPeriodo')
     renderizar()
@@ -99,7 +99,7 @@ describe('PeriodoAdmin', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('entre 10 y 1440 minutos')
+    expect(screen.getByRole('alert')).toHaveTextContent('entre 10 y 2880 minutos')
     expect(cambiar).not.toHaveBeenCalled()
   })
 })

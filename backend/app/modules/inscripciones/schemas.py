@@ -6,10 +6,17 @@ céntimos, horas "HH:MM" y fechas ISO. Si algo cambia aquí, se cambia también 
 """
 
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.modules.inscripciones.models.enums import (
     Concepto,
@@ -57,6 +64,7 @@ class CategoriaOferta(BaseModel):
     edad_min: int
     edad_max: int
     sexo: Sexo | None  # None = mixta
+    edad_min_femenino: int | None = None  # mixta con otra edad mínima para mujeres
 
 
 class DiasNivel(BaseModel):
@@ -148,6 +156,15 @@ class AlumnoInscripcion(BaseModel):
     dni_enmascarado: str  # "7•••••12": el DNI completo no sale en los listados
 
 
+class CapturaResumen(BaseModel):
+    """Captura del pago subida por el apoderado (cambio C-17), sin la imagen."""
+
+    id: int
+    subida_en: datetime
+    # Solo para el admin: la misma imagen está en otra inscripción.
+    repetida: bool = False
+
+
 class InscripcionRespuesta(BaseModel):
     id: int
     codigo: str  # "INS-0123", para el mensaje del Yape directo
@@ -167,6 +184,7 @@ class InscripcionRespuesta(BaseModel):
     fecha_inicio: date  # primer día; para alumnos nuevos, el del examen
     reserva_expira_en: datetime
     motivo_anulacion: str | None
+    capturas: list[CapturaResumen] = []
 
 
 # --- Panel admin (VG-11) ----------------------------------------------------------------
@@ -210,6 +228,12 @@ class PaginaInscripciones(BaseModel):
     total: int
     pagina: int
     por_pagina: int
+
+
+class CapturasPendientes(BaseModel):
+    """Inscripciones con captura del pago y sin pago registrado (aviso del panel, VG-35)."""
+
+    total: int
 
 
 class PagoManualEntrada(BaseModel):
@@ -323,6 +347,14 @@ class CategoriaEntrada(BaseModel):
     edad_min: Annotated[int, Field(ge=3, le=99)]
     edad_max: Annotated[int, Field(ge=3, le=99)]
     sexo: Sexo | None = None  # None = mixta
+    # Mixta con otra edad mínima para mujeres (noche: damas desde 18).
+    edad_min_femenino: Annotated[int, Field(ge=3, le=99)] | None = None
+
+    @model_validator(mode="after")
+    def _edad_min_femenino(self) -> Self:
+        if self.edad_min_femenino is not None and self.edad_min_femenino < self.edad_min:
+            raise ValueError("La edad mínima para mujeres no puede ser menor que la mínima.")
+        return self
 
 
 class CanchaAdmin(BaseModel):
@@ -372,8 +404,8 @@ class PeriodoEntrada(BaseModel):
     fecha_inicio_clases: date
     fecha_corte_edad: date
     fecha_fin: date
-    # Solo vale para las reservas nuevas (el CHECK de la tabla: de 10 minutos a 24 horas).
-    minutos_reserva: Annotated[int, Field(ge=10, le=1440)]
+    # Solo vale para las reservas nuevas (el CHECK de la tabla: de 10 minutos a 48 horas).
+    minutos_reserva: Annotated[int, Field(ge=10, le=2880)]
     inscripciones_abiertas: bool
 
 

@@ -49,6 +49,7 @@ function inscripcion(id: number, estado: EstadoInscripcion): Inscripcion {
     fecha_inicio: '2027-03-01',
     reserva_expira_en: new Date(Date.now() + 30 * 60_000).toISOString(),
     motivo_anulacion: null,
+    capturas: [],
   }
 }
 

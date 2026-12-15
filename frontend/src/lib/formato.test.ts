@@ -51,6 +51,7 @@ describe('formatoDuracion', () => {
     [120, '2 horas'],
     [150, '2 horas y 30 minutos'],
     [1440, '24 horas'],
+    [2880, '48 horas'],
   ])('%i minutos → %s', (minutos, texto) => {
     expect(formatoDuracion(minutos)).toBe(texto)
   })

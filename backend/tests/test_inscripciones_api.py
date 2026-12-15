@@ -48,12 +48,16 @@ def test_oferta(client: TestClient) -> None:
     assert [s["nombre"] for s in oferta["sedes"]] == ["Don Bosco", "Cayma"]
     senoritas = next(c for c in oferta["categorias"] if c["nombre"] == "Señoritas 13–17")
     assert (senoritas["edad_min"], senoritas["edad_max"], senoritas["sexo"]) == (13, 17, "F")
+    assert senoritas["edad_min_femenino"] is None
+    noche = next(c for c in oferta["categorias"] if c["nombre"] == "Varones y damas mayores")
+    assert (noche["edad_min"], noche["edad_max"], noche["sexo"]) == (6, 99, None)
+    assert noche["edad_min_femenino"] == 18
     assert [(n["nombre"], n["dias"]["codigo"]) for n in oferta["niveles"]] == [
         ("Básico", "MJS"),
         ("Intermedio", "MJS"),
         ("Avanzado", "LMV"),
     ]
-    # 6 de mañana + 3 de tarde + 1 de noche (Varones 18+, se inscriben como titulares).
+    # 6 de mañana + 3 de tarde + 1 de noche (varones de toda edad y damas desde 18).
     assert len(oferta["franjas"]) == 10
     franja = next(f for f in oferta["franjas"] if f["id"] == h.franja_id())
     assert franja == {
@@ -104,16 +108,21 @@ def test_oferta_sin_periodo(client: TestClient) -> None:
         # Mañana: una franja por sede (2). Tarde: solo Don Bosco (1).
         # Señoritas: mañana en las dos sedes y tarde en Don Bosco.
         ("2014-01-10", "F", 13, ["Señoritas 13–17", "Señoritas 12–14"], 3),
-        ("2014-01-10", "M", 13, [], 0),  # de 13 a 17 solo hay señoritas
+        ("2014-01-10", "M", 13, ["Varones y damas mayores"], 1),  # varón: solo la noche
         ("2010-03-01", "F", 17, ["Señoritas 13–17", "Señoritas 15–17"], 3),  # cumple 17 al corte
         ("2010-03-02", "F", 16, ["Señoritas 13–17", "Señoritas 15–17"], 3),
-        ("2000-01-01", "M", 27, ["Varones 18+"], 1),  # adultos: noche, solo Don Bosco
-        ("2000-01-01", "F", 27, [], 0),
-        ("2021-01-01", "M", 6, ["Niños 6–9", "Niños 6–11"], 3),  # 6 años: mañana o tarde
+        ("2000-01-01", "M", 27, ["Varones y damas mayores"], 1),  # noche, solo Don Bosco
+        ("2000-01-01", "F", 27, ["Varones y damas mayores"], 1),  # damas desde 18 (VG-38)
+        ("2009-03-01", "F", 18, ["Varones y damas mayores"], 1),  # cumple 18 al corte
+        ("2009-03-02", "F", 17, ["Señoritas 13–17", "Señoritas 15–17"], 3),  # 17: no noche
+        # 6 años: mañana, tarde o noche (la noche admite varones de toda edad).
+        ("2021-01-01", "M", 6, ["Niños 6–9", "Niños 6–11", "Varones y damas mayores"], 4),
         ("2022-01-01", "M", 5, [], 0),  # 5 años: aún no tiene categoría (afiche: 06-09)
-        ("2019-06-01", "M", 7, ["Niños 6–9", "Niños 6–11"], 3),  # mañana o tarde
+        ("2019-06-01", "M", 7, ["Niños 6–9", "Niños 6–11", "Varones y damas mayores"], 4),
+        ("2019-06-01", "F", 7, ["Niños 6–9", "Niños 6–11"], 3),  # niña: no la noche
         ("2016-02-28", "F", 11, ["Niños 10–12", "Niños 6–11"], 3),
-        ("2014-06-01", "M", 12, ["Niños 10–12"], 2),  # 12 años: ya no entra a la tarde
+        # 12 años: ya no entra a la tarde; como varón, sí a la noche.
+        ("2014-06-01", "M", 12, ["Niños 10–12", "Varones y damas mayores"], 3),
         ("2023-01-01", "F", 4, [], 0),
     ],
 )
@@ -149,7 +158,7 @@ def test_franja_de_la_tarde_solo_en_don_bosco(client: TestClient) -> None:
     ]
     # Don Bosco usa sus 4 canchas en la tarde: 60 cupos por grupo de días (4 x 15).
     assert all(f["cupos_libres"] == 120 for f in tarde)
-    # La noche: Varones 18+, solo en Don Bosco.
+    # La noche (varones y damas mayores), solo en Don Bosco.
     noche = [f for f in oferta["franjas"] if f["turno"] == "noche"]
     assert [(sedes[f["sede_id"]], f["hora_inicio"][:5]) for f in noche] == [("Don Bosco", "18:00")]
 
@@ -198,6 +207,7 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
         "monto_total_centimos": 21000,
         "fecha_inicio": "2027-03-01",
         "motivo_anulacion": None,
+        "capturas": [],
     }
 
     # El cupo queda reservado y el consentimiento guarda la huella del texto aceptado.
@@ -407,19 +417,19 @@ def _como_titular(cuerpo: dict[str, Any]) -> dict[str, Any]:
 def test_un_adulto_se_inscribe_como_titular_en_la_noche(
     client: TestClient, apoderado: tuple[int, dict[str, str]]
 ) -> None:
-    franja = h.franja_id(categoria="Varones 18+")
+    franja = h.franja_id(categoria="Varones y damas mayores")
     assert franja in [f["id"] for f in client.get(f"{URL}/oferta").json()["franjas"]]
     adulto = {"fecha_nacimiento": "1995-05-10", "sexo": "M", "nombres": "José"}
     sugerencias = client.get(
         f"{URL}/oferta/sugerencias", params={"fecha_nacimiento": "1995-05-10", "sexo": "M"}
     ).json()
-    assert [c["nombre"] for c in sugerencias["categorias"]] == ["Varones 18+"]
+    assert [c["nombre"] for c in sugerencias["categorias"]] == ["Varones y damas mayores"]
 
     respuesta = client.post(
         URL, json=_como_titular(h.cuerpo(franja_id=franja, alumno=adulto)), headers=apoderado[1]
     )
     assert respuesta.status_code == 201, respuesta.json()
-    assert respuesta.json()["categoria"] == "Varones 18+"
+    assert respuesta.json()["categoria"] == "Varones y damas mayores"
     with SessionLocal() as db:
         parentesco = db.scalar(text("SELECT parentesco FROM consentimientos"))
     assert parentesco == "titular"
@@ -429,7 +439,7 @@ def test_un_adulto_se_inscribe_como_titular_en_la_noche(
 def test_un_adulto_no_puede_tener_representante(
     client: TestClient, apoderado: tuple[int, dict[str, str]]
 ) -> None:
-    franja = h.franja_id(categoria="Varones 18+")
+    franja = h.franja_id(categoria="Varones y damas mayores")
     cuerpo = h.cuerpo(franja_id=franja, alumno={"fecha_nacimiento": "2000-01-01", "sexo": "M"})
     respuesta = client.post(URL, json=cuerpo, headers=apoderado[1])  # parentesco "madre"
     assert respuesta.status_code == 422

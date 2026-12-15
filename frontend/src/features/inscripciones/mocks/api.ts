@@ -7,6 +7,8 @@
 // - "Pagar" (POST /inscripciones/{id}/pagos) vuelve a /pago/exito?external_reference=<id> como
 //   si Checkout Pro hubiera aprobado el pago. Pagar dos veces → ESTADO_NO_PERMITE.
 // - "Descargar comprobante" pide al backend el PDF de ejemplo (solo existe en desarrollo).
+// - Por defecto se paga solo con Yape (pago_en_linea: false), como el servidor sin Mercado Pago.
+//   Para probar el botón "Pagar" en desarrollo: VITE_MOCK_PAGO_EN_LINEA=true (los tests lo activan).
 // El estado se guarda en sessionStorage para sobrevivir a la redirección del pago.
 import { apiArchivo, ErrorApi } from '../../../api/client'
 import { categoriasPara, edadAFecha } from '../categoria'
@@ -22,6 +24,7 @@ interface Estado {
   inscripciones: Interna[]
 }
 
+const PAGO_EN_LINEA = import.meta.env.VITE_MOCK_PAGO_EN_LINEA === 'true'
 const MAYORIA_DE_EDAD = 18
 const CLAVE = 'talentos:simulacion-inscripciones'
 const ACTIVAS = new Set(['pendiente_pago', 'pendiente_examen', 'matriculada', 'en_revision'])
@@ -191,6 +194,7 @@ export const apiSimulada: InscripcionesApi = {
         Date.now() + oferta.periodo.minutos_reserva * 60_000,
       ).toISOString(),
       motivo_anulacion: null,
+      capturas: [],
     }
     e.inscripciones.push(inscripcion)
     guardar()
@@ -233,6 +237,28 @@ export const apiSimulada: InscripcionesApi = {
     return structuredClone(publica(inscripcion))
   },
 
+  async subirCaptura(id) {
+    await esperar()
+    const e = leer()
+    vencerReservas(e)
+    const inscripcion = e.inscripciones.find((i) => i.id === id)
+    if (!inscripcion) throw error(404, 'NO_ENCONTRADO', 'La inscripción no existe.')
+    if (inscripcion.estado !== 'pendiente_pago' && inscripcion.estado !== 'vencida') {
+      throw error(409, 'ESTADO_NO_PERMITE', 'La inscripción ya tiene su pago registrado.')
+    }
+    inscripcion.capturas ??= []
+    if (inscripcion.capturas.length >= 3) {
+      throw error(409, 'LIMITE_CAPTURAS', 'Ya subiste 3 capturas para esta inscripción.')
+    }
+    inscripcion.capturas.push({
+      id: inscripcion.capturas.length + 1,
+      subida_en: new Date().toISOString(),
+      repetida: false,
+    })
+    guardar()
+    return structuredClone(publica(inscripcion))
+  },
+
   descargarComprobante() {
     // Con datos de ejemplo: el backend real arma el PDF desde la inscripción.
     return apiArchivo('/inscripciones/comprobante/ejemplo')
@@ -243,16 +269,16 @@ export const apiSimulada: InscripcionesApi = {
     // Datos ficticios: los reales solo viven en el .env de producción.
     return {
       titular: 'Academia de ejemplo',
-      yape: '900000000',
-      banco: 'BCP',
-      cuenta: '000-00000000-0-00',
-      cci: '00000000000000000000',
-      pago_en_linea: true,
+      yape: '999888777',
+      banco: null,
+      cuenta: null,
+      cci: null,
+      pago_en_linea: PAGO_EN_LINEA,
     }
   },
   async obtenerSitio() {
     await esperar()
     // Número ficticio: el real solo vive en el .env de producción.
-    return { whatsapp: '51900000000', pago_en_linea: true, pago_manual: true }
+    return { whatsapp: '51999888777', pago_en_linea: PAGO_EN_LINEA, pago_manual: true }
   },
 }

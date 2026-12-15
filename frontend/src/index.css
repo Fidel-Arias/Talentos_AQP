@@ -990,6 +990,16 @@ small.error {
   text-transform: uppercase;
 }
 
+.info .publico {
+  display: block;
+}
+
+.tarjeta-franja .publico {
+  flex-basis: 100%;
+  font-size: 0.95rem;
+  color: var(--texto-suave);
+}
+
 .tarjeta-franja .cupos-dias {
   display: flex;
   flex-direction: column;
@@ -1443,6 +1453,54 @@ small.error {
   overflow-wrap: anywhere;
 }
 
+/* Captura del pago subida a la plataforma (cambio C-17) */
+.subir-captura {
+  display: grid;
+  gap: var(--e-2);
+  margin: var(--e-3) 0;
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--linea);
+}
+
+.subir-captura h4 {
+  margin: 0;
+  color: var(--azul);
+}
+
+.subir-captura form {
+  display: grid;
+  gap: var(--e-2);
+  justify-items: start;
+}
+
+/* El input de archivo queda oculto pero accesible: lo abre su etiqueta con forma de botón. */
+.entrada-archivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.boton-archivo:focus-within {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.captura-vista {
+  max-width: min(100%, 16rem);
+  max-height: 20rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  object-fit: contain;
+  background: #fff;
+}
+
+.nota.exito {
+  font-weight: 600;
+}
+
 @media (max-width: 400px) {
   /* El CCI (20 dígitos) no cabe al lado de su etiqueta: dato debajo, en una sola línea. */
   .pago-manual dl {
@@ -1842,4 +1900,339 @@ details[open] > :not(summary) {
 .fila-categoria [role='alert'],
 .fila-categoria [role='status'] {
   flex-basis: 100%;
+}
+
+/* Panel: captura del pago subida por el apoderado (cambio C-17) */
+.capturas-admin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: flex-start;
+  margin: var(--e-3) 0;
+}
+
+.capturas-admin h3,
+.capturas-admin .nota {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.captura-admin {
+  margin: 0;
+}
+
+.cabecera-admin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+}
+
+.aviso-capturas {
+  padding: var(--e-2) var(--e-4);
+  border: 1px solid var(--azul);
+  border-radius: var(--radio);
+  background: #fff;
+  color: var(--azul);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aviso-capturas:hover,
+.aviso-capturas:focus-visible {
+  background: var(--azul);
+  color: #fff;
+}
+
+.captura-miniatura {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.visor-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--e-4);
+  background: rgb(0 0 0 / 0.75);
+}
+
+.visor-captura {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.visor-captura img {
+  max-width: min(90vw, 60rem);
+  max-height: 80vh;
+  object-fit: contain;
+  background: #fff;
+  border-radius: var(--radio);
+}
+
+.captura-admin img {
+  display: block;
+  max-width: 18rem;
+  max-height: 28rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  object-fit: contain;
+  background: #fff;
+}
+
+/* ── WhatsApp flotante ─────────────────────────────────────────────────
+ * Fijo abajo a la derecha, por debajo de la cabecera (z-index 20). El verde es algo más
+ * oscuro que el de WhatsApp para que el ícono blanco se distinga (3:1 o más). */
+.whatsapp-flotante {
+  position: fixed;
+  right: max(var(--e-4), env(safe-area-inset-right));
+  bottom: max(var(--e-4), env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #1a9c4c;
+  color: #fff;
+}
+
+.whatsapp-flotante:hover {
+  background: #14803d;
+}
+
+/* Espacio para que el botón no tape el final del pie */
+body:has(.whatsapp-flotante) .pie {
+  padding-bottom: 5.5rem;
+}
+
+@media print {
+  .whatsapp-flotante {
+    display: none;
+  }
+}
+
+/* ── Pago con Yape ─────────────────────────────────────────────────────
+ * Bloque morado (el color de Yape) con el QR y el número, y al lado el monto y los pasos.
+ * Plano, como el resto del sitio. Dos columnas desde 560 px de ancho disponible (consulta
+ * al contenedor, no a la pantalla: la tarjeta también vive en columnas angostas).
+ * Los h2/h3 globales van en mayúsculas: aquí se anulan. */
+.tarjeta-yape {
+  /* El mismo morado del fondo de assets/yape/logo.png: así no se nota su borde */
+  --yape: #742384;
+  --yape-turquesa: #10cbb5;
+  container-type: inline-size;
+  margin-top: var(--e-4);
+}
+
+.ty-cuerpo {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio);
+  background: #fff;
+}
+
+.ty-yape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-5) var(--e-4);
+  background: var(--yape);
+  color: #fff;
+  text-align: center;
+}
+
+.ty-logo {
+  display: block;
+  width: auto;
+  height: 44px;
+}
+
+/* El logo original (144 px) trae margen propio: se compensa para no separar de más */
+img.ty-logo {
+  height: 96px;
+  margin: calc(-1 * var(--e-3)) 0 calc(-1 * var(--e-2));
+}
+
+.ty-qr {
+  display: grid;
+  place-items: center;
+  width: min(240px, 100%);
+  aspect-ratio: 1;
+  padding: var(--e-3);
+  border-radius: var(--radio);
+  background: #fff;
+  color: var(--texto);
+}
+
+.ty-qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ty-qr-vacio {
+  display: grid;
+  place-content: center;
+  gap: var(--e-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--e-3);
+  border: 2px dashed var(--linea-fuerte);
+  border-radius: var(--radio);
+  color: var(--texto-suave);
+}
+
+.ty-qr-vacio p {
+  margin: 0;
+}
+
+.ty-qr-vacio strong {
+  color: var(--texto);
+}
+
+.tarjeta-yape .ty-yape p {
+  margin: 0;
+}
+
+.ty-ayuda {
+  display: grid;
+  gap: var(--e-1);
+  max-width: 28ch;
+}
+
+.tarjeta-yape .ty-yape .ty-guardar {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  padding: 0 var(--e-4);
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ty-titular {
+  font-size: 1.1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ty-numero {
+  justify-content: center;
+}
+
+.ty-numero > span:first-child {
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+/* Botón de copiar legible sobre el morado: blanco con letra morada */
+.tarjeta-yape .ty-yape .boton-copiar {
+  min-height: var(--alto-tactil);
+  padding: 0 var(--e-4);
+  border-color: #fff;
+  background: #fff;
+  color: var(--yape);
+  font-size: 0.95rem;
+}
+
+.tarjeta-yape .ty-yape .boton-copiar:hover {
+  background: #f3e8f6;
+}
+
+.tarjeta-yape .ty-yape .boton-copiar[data-copiado='true'] {
+  border-color: #fff;
+  background: var(--ok-fondo);
+  color: var(--ok);
+}
+
+.tarjeta-yape .ty-yape :focus-visible {
+  outline-color: var(--yape-turquesa);
+}
+
+.ty-pago {
+  display: grid;
+  align-content: start;
+  gap: var(--e-2);
+  padding: var(--e-5) var(--e-4);
+}
+
+.tarjeta-yape .ty-pago p {
+  margin: 0;
+}
+
+.tarjeta-yape .ty-pago .ty-aviso {
+  margin-top: var(--e-4);
+}
+
+.ty-etiqueta {
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.ty-monto {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+
+.ty-codigo {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.tarjeta-yape h3.ty-titulo {
+  margin: var(--e-4) 0 0;
+  font-family: inherit;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--texto);
+}
+
+.ty-pasos {
+  margin: 0;
+  padding-left: var(--e-5);
+}
+
+.ty-pasos li {
+  padding-left: var(--e-1);
+}
+
+.ty-pasos li + li {
+  margin-top: var(--e-1);
+}
+
+@container (min-width: 560px) {
+  .ty-cuerpo {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .ty-yape,
+  .ty-pago {
+    padding: var(--e-5);
+  }
 }
