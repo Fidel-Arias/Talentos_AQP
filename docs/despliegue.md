@@ -8,7 +8,7 @@ Todo corre con Docker Compose en un solo VPS (2 núcleos / 4 GB alcanza):
 | `api` | `backend/Dockerfile.prod` (FastAPI + uvicorn) | Aplica migraciones al arrancar y atiende la API | ninguno |
 | `db` | `postgres:16-alpine` | Base de datos (volumen `db_data`) | ninguno |
 
-Archivos: `docker-compose.prod.yml`, `deploy/Caddyfile`, `.env.prod.example`, `deploy/backup.sh`.
+Archivos: `docker-compose.prod.yml`, `deploy/Caddyfile`, `docker.env.example`, `deploy/backup.sh`.
 
 ## 1. DNS (en el panel donde compraste el dominio)
 
@@ -43,7 +43,7 @@ O sube el zip y descomprímelo en `/opt/talentos`.
 
 ```bash
 cd /opt/talentos
-cp .env.prod.example .env
+cp docker.env.example .env
 nano .env
 ```
 
