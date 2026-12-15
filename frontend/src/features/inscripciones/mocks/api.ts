@@ -1,4 +1,4 @@
-// API de inscripciones simulada (VITE_USAR_MOCKS=true), mientras no exista VG-8.
+// API de inscripciones simulada (VITE_USAR_MOCKS=true), para trabajar sin el backend.
 // Aplica las mismas reglas y errores que el contrato para poder probar el asistente:
 // - DNI 00000000 → ALUMNO_YA_REGISTRADO.
 // - Un DNI con inscripción activa → MATRICULA_DUPLICADA.
@@ -128,7 +128,7 @@ export const apiSimulada: InscripcionesApi = {
     }
     const montoPlan = oferta.tarifas[datos.plan as Plan]
     if (montoPlan === null) {
-      throw error(422, 'DATOS_INVALIDOS', 'El plan elegido aún no tiene precio.')
+      throw error(422, 'PLAN_SIN_PRECIO', 'El plan elegido aún no tiene precio.')
     }
 
     franja.cupos_libres -= 1

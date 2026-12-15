@@ -1,8 +1,8 @@
 // Acceso a /api/v1/inscripciones (contrato: docs/inscripciones/02-diseno-solucion.md §5).
 //
-// Mientras el backend (VG-8) no exista, VITE_USAR_MOCKS=true usa una API simulada en el
-// navegador con el mismo contrato (mocks/). Solo funciona en desarrollo: el build de
-// producción siempre llama al backend real y no incluye los mocks.
+// Por defecto llama al backend (VG-8). Con VITE_USAR_MOCKS=true usa una API simulada en
+// el navegador con el mismo contrato (mocks/), para trabajar sin backend. Solo funciona en
+// desarrollo: el build de producción siempre llama al backend real y no incluye los mocks.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiPost } from '../../api/client'
 import { apiSimulada } from './mocks/api'
@@ -24,7 +24,8 @@ export interface InscripcionesApi {
   iniciarPago(id: number): Promise<PreferenciaPago>
 }
 
-const real: InscripcionesApi = {
+/** Implementación que llama al backend. Exportada para los tests. */
+export const apiReal: InscripcionesApi = {
   obtenerOferta: () => apiGet<Oferta>('/inscripciones/oferta'),
   obtenerSugerencias: (fechaNacimiento, sexo) =>
     apiGet<Sugerencias>(
@@ -38,7 +39,7 @@ const real: InscripcionesApi = {
 export const usaMocks = import.meta.env.DEV && import.meta.env.VITE_USAR_MOCKS === 'true'
 
 /** Implementación activa. Los tests pueden espiar sus métodos con vi.spyOn. */
-export const inscripcionesApi: InscripcionesApi = usaMocks ? apiSimulada : real
+export const inscripcionesApi: InscripcionesApi = usaMocks ? apiSimulada : apiReal
 
 // --- Hooks de TanStack Query --------------------------------------------------------
 
