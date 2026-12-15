@@ -20,6 +20,7 @@ from app.modules.inscripciones.schemas import (
     Oferta,
     PagoManualDatos,
     PreferenciaPago,
+    Sitio,
     Sugerencias,
 )
 
@@ -57,6 +58,13 @@ def crear(datos: NuevaInscripcion, apoderado: ApoderadoDep, db: DbSession) -> In
 def listar(apoderado: ApoderadoDep, db: DbSession) -> list[InscripcionRespuesta]:
     """Mis inscripciones, de la más nueva a la más vieja."""
     return service.listar_inscripciones(db, apoderado.usuario_id)
+
+
+@router.get("/sitio")
+def sitio() -> Sitio:
+    """Público: WhatsApp de la academia y si hay pago en línea o manual. Va antes de
+    ``/{inscripcion_id}``."""
+    return periodo_service.datos_del_sitio()
 
 
 @router.get("/pago-manual")

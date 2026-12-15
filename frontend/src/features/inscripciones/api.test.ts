@@ -55,6 +55,13 @@ describe('API real de inscripciones', () => {
     expect(JSON.parse(cuerpo as string)).toEqual(datos)
   })
 
+  it('pide el contacto y las formas de pago del sitio', async () => {
+    const sitio = { whatsapp: '51900000000', pago_en_linea: false, pago_manual: true }
+    const fetch = responder(sitio)
+    expect(await apiReal.obtenerSitio()).toEqual(sitio)
+    expect(llamada(fetch)).toMatchObject({ url: '/api/v1/inscripciones/sitio', metodo: 'GET' })
+  })
+
   it('lista mis inscripciones', async () => {
     const fetch = responder([])
     expect(await apiReal.listarInscripciones()).toEqual([])

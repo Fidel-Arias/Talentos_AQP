@@ -1,9 +1,13 @@
 """Configuración de la aplicación leída desde variables de entorno (.env)."""
 
+import logging
+import re
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 # Valor solo para desarrollo y tests. En producción JWT_SECRET es obligatorio.
 _JWT_SECRET_DESARROLLO = "solo-desarrollo-no-usar-en-produccion-0123456789"
@@ -38,6 +42,25 @@ class Settings(BaseSettings):
     pago_banco: str = ""
     pago_cuenta: str = ""
     pago_cci: str = ""
+
+    # WhatsApp de la academia, con código de país y solo dígitos (51900000000). Vacío o
+    # inválido = el sitio no muestra contacto.
+    contacto_whatsapp: str | None = None
+
+    @field_validator("contacto_whatsapp", mode="before")
+    @classmethod
+    def _normalizar_whatsapp(cls, valor: object) -> str | None:
+        """Quita espacios, "+", "-" y paréntesis. Si no quedan de 10 a 15 dígitos devuelve
+        None y avisa sin imprimir el valor: un dato mal escrito no debe impedir arrancar."""
+        if valor is None:
+            return None
+        numero = re.sub(r"[\s+\-()]", "", str(valor))
+        if not numero:
+            return None
+        if not re.fullmatch(r"\d{10,15}", numero):
+            logger.warning("CONTACTO_WHATSAPP no es válido (10 a 15 dígitos con código de país).")
+            return None
+        return numero
 
     @model_validator(mode="after")
     def _validar_secretos(self) -> "Settings":
