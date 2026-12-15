@@ -4,6 +4,8 @@
 > **Estado:** borrador v0.3 (2026-12-14). La v0.2 incorporó E-01.26 a E-01.28: el propietario administra el catálogo, el cobro es con Yape y el nivel se define por examen después de pagar. La v0.3 aplica la auditoría del modelo de datos ([03-diseno-datos.md](03-diseno-datos.md), sección 13) y las decisiones del equipo: este es **el único módulo por ahora** e incluye el acceso de usuarios; la renovación conserva el nivel; un pago por inscripción; en 13–17 solo señoritas; basta con asignar el horario.
 > **Parte de:** la alternativa seleccionada en la Fase 1 (sistema web a medida) y de la arquitectura del sistema integral ([`docs/sistema/`](../sistema/evaluacion-alternativas-y-tecnologia.md)): monolito modular, capas con adaptadores para servicios externos, FastAPI, React, PostgreSQL, Mercado Pago y VPS con Docker Compose.
 > El modelo de datos detallado corresponde a la Unidad 3. Aquí solo se nombran las entidades.
+>
+> **Entrega 1 (Jira VG-4, entrega el 15-dic-2026):** este diseño describe el MVP completo. En la Entrega 1 el pago es con **Checkout Pro** (redirección a Mercado Pago) en lugar del formulario embebido; el pago manual acepta también **transferencia**; el carnet QR se reemplaza por un **comprobante PDF**, y no hay vista del entrenador (el admin asigna el horario). Detalle en la [Unidad 4](04-diseno-interfaces.md), sección 2.1, y en la [Unidad 7](07-seguimiento-control.md), cambios C-01 a C-04.
 
 ---
 

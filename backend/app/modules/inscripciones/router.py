@@ -4,13 +4,14 @@ están en service.py."""
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.db.session import DbSession
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
 from app.modules.inscripciones import service
+from app.modules.inscripciones.comprobante import datos_de_ejemplo, generar_comprobante_pdf
 from app.modules.inscripciones.models.enums import Sexo
 from app.modules.inscripciones.schemas import (
     InscripcionRespuesta,
@@ -20,6 +21,8 @@ from app.modules.inscripciones.schemas import (
 )
 
 router = APIRouter(prefix="/inscripciones", tags=["inscripciones"])
+# Solo se monta con ENTORNO=desarrollo (app.main).
+router_desarrollo = APIRouter(prefix="/inscripciones", tags=["inscripciones (desarrollo)"])
 
 ApoderadoDep = Annotated[ClaimsAcceso, Depends(require_role(Rol.APODERADO))]
 
@@ -57,3 +60,25 @@ def listar(apoderado: ApoderadoDep, db: DbSession) -> list[InscripcionRespuesta]
 def detalle(inscripcion_id: int, apoderado: ApoderadoDep, db: DbSession) -> InscripcionRespuesta:
     """Una inscripción del apoderado. Si es de otro, 404."""
     return service.obtener_inscripcion(db, apoderado.usuario_id, inscripcion_id)
+
+
+# --- Comprobante en PDF (VG-10) -----------------------------------------------------------
+
+
+def respuesta_pdf(contenido: bytes, nombre_archivo: str) -> Response:
+    return Response(
+        content=contenido,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{nombre_archivo}"',
+            # Tiene datos personales: que no quede en cachés intermedias.
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router_desarrollo.get("/comprobante/ejemplo", response_class=Response)
+def comprobante_de_ejemplo() -> Response:
+    """PDF con datos ficticios para revisar el diseño del comprobante."""
+    datos = datos_de_ejemplo()
+    return respuesta_pdf(generar_comprobante_pdf(datos), f"comprobante-{datos.codigo}.pdf")

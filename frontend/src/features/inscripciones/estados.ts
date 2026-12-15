@@ -24,3 +24,8 @@ export function textoEstado(i: Inscripcion): string {
       return i.motivo_anulacion ? `Anulada: ${i.motivo_anulacion}` : 'Anulada'
   }
 }
+
+/** Comprobante en PDF (VG-10): las reservas vencidas y las anuladas no lo tienen. */
+export function tieneComprobante(inscripcion: Inscripcion): boolean {
+  return inscripcion.estado !== 'vencida' && inscripcion.estado !== 'anulada'
+}

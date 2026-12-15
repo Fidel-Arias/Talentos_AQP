@@ -87,7 +87,8 @@ export function renovarSesion(): Promise<RespuestaToken | null> {
 
 // --- Peticiones -----------------------------------------------------------------
 
-async function peticion<T>(ruta: string, opciones: RequestInit, reintentar: boolean): Promise<T> {
+/** Envía la petición con el token, renueva tras un 401 y lanza ErrorApi si falla. */
+async function enviar(ruta: string, opciones: RequestInit, reintentar: boolean): Promise<Response> {
   const headers = new Headers(opciones.headers)
   if (opciones.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -105,7 +106,7 @@ async function peticion<T>(ruta: string, opciones: RequestInit, reintentar: bool
   // 401 con un token enviado: probablemente venció. Se renueva y se reintenta una vez.
   if (respuesta.status === 401 && reintentar && tokenAcceso && !ruta.startsWith('/auth/')) {
     const sesion = await renovarSesion()
-    if (sesion) return peticion<T>(ruta, opciones, false)
+    if (sesion) return enviar(ruta, opciones, false)
   }
 
   if (!respuesta.ok) {
@@ -120,7 +121,11 @@ async function peticion<T>(ruta: string, opciones: RequestInit, reintentar: bool
     }
     throw new ErrorApi(respuesta.status, cuerpo)
   }
+  return respuesta
+}
 
+async function peticion<T>(ruta: string, opciones: RequestInit, reintentar: boolean): Promise<T> {
+  const respuesta = await enviar(ruta, opciones, reintentar)
   if (respuesta.status === 204) return undefined as T
   return (await respuesta.json()) as T
 }
@@ -135,3 +140,9 @@ export const apiPost = <T>(ruta: string, cuerpo?: unknown) =>
     method: 'POST',
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   })
+
+/** GET de un archivo (por ejemplo, un PDF) con la sesión del usuario. */
+export async function apiArchivo(ruta: string): Promise<Blob> {
+  const respuesta = await enviar(ruta, {}, true)
+  return respuesta.blob()
+}
