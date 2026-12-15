@@ -7,7 +7,6 @@
  * Contraste (WCAG AA ≥ 4.5:1 en texto normal):
  *   azul sobre blanco 10.6:1 · azul sobre amarillo 5.7:1 · celeste solo en adornos y foco (3.6:1)
  */
-@import '@fontsource/barlow-condensed/600.css';
 @import '@fontsource/barlow-condensed/700.css';
 
 :root {
@@ -16,6 +15,8 @@
   --amarillo: #ffae14;
   --celeste: #028fd6;
   --celeste-suave: #eaf4fb;
+  /* Celeste oscurecido para texto pequeño sobre blanco (5.3:1) */
+  --celeste-texto: #0270b0;
 
   --fuente: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --fuente-titulos: 'Barlow Condensed', var(--fuente);

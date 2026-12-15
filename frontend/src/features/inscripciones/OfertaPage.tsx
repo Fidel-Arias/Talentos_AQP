@@ -161,7 +161,9 @@ export default function OfertaPage() {
     <div className="oferta">
       <section className="portada">
         <div>
-          <h1>Academia de vóley Talentos AQP</h1>
+          <h1>
+            Academia de vóley <span>Talentos AQP</span>
+          </h1>
           {oferta && (
             <p className="estado-inscripciones">
               {oferta.periodo.inscripciones_abiertas
@@ -196,7 +198,7 @@ export default function OfertaPage() {
           )}
         </div>
         {/* Decorativo: el nombre del club ya está en el título. */}
-        <img className="escudo-portada" src="/escudo-grande.png" alt="" width="389" height="557" />
+        <img className="escudo-portada" src="/escudo.svg" alt="" width="314" height="450" />
       </section>
 
       {isPending && <p role="status">Cargando horarios…</p>}
