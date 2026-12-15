@@ -14,7 +14,6 @@
   --linea: #e3e7ec;
   --linea-fuerte: #b8c0ca;
   --gris-fondo: #f6f7f9;
-  --sobre-azul: #cfe3f5;
 
   --ok: #1b6e2f;
   --ok-fondo: #e6f4ea;
@@ -101,11 +100,11 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--celeste);
+  outline: 3px solid var(--azul);
   outline-offset: 2px;
 }
 
-/* Sobre fondos azules el celeste no llega a 3:1: el foco pasa a amarillo */
+/* Sobre fondos azules el foco pasa a amarillo */
 .cabecera :focus-visible,
 .portada :focus-visible,
 .pie :focus-visible {
@@ -123,13 +122,19 @@ img {
 }
 
 /* ── 3. Cabecera, contenido y pie ─────────────────────────────────────── */
+
+/* Cabecera fija: escudo y nombre, menú y "Matricular" siempre a mano */
 .cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--e-2) var(--e-4);
+  gap: var(--e-2) var(--e-3);
+  min-height: 64px;
   padding: var(--e-2) var(--borde-pagina);
+  border-bottom: 4px solid var(--amarillo);
   background: var(--azul);
 }
 
@@ -143,37 +148,18 @@ img {
   display: inline-flex;
   align-items: center;
   gap: var(--e-2);
+  margin-right: auto;
   font-family: var(--fuente-titulos);
   font-size: 1.6rem;
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .marca img {
   width: auto;
-  height: 48px;
-}
-
-.cabecera nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-1) var(--e-4);
-}
-
-.cabecera nav a:not(.boton):hover {
-  text-decoration: underline;
-  text-decoration-color: var(--amarillo);
-  text-decoration-thickness: 2px;
-}
-
-.usuario {
-  color: var(--sobre-azul);
-}
-
-.cabecera .enlace {
-  color: #fff;
+  height: 44px;
 }
 
 .cabecera .boton {
@@ -181,17 +167,160 @@ img {
   padding: var(--e-1) var(--e-4);
 }
 
-@media (max-width: 480px) {
-  .usuario {
+/* Botón de menú (solo celular): tres rayas que pasan a una X */
+.boton-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alto-tactil);
+  height: var(--alto-tactil);
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: var(--radio);
+  background: none;
+  cursor: pointer;
+}
+
+.icono-menu,
+.icono-menu::before,
+.icono-menu::after {
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.icono-menu {
+  position: relative;
+}
+
+.icono-menu::before,
+.icono-menu::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+
+.icono-menu::before {
+  top: -6px;
+}
+
+.icono-menu::after {
+  top: 6px;
+}
+
+.cabecera[data-abierto='true'] .icono-menu {
+  background: transparent;
+}
+
+.cabecera[data-abierto='true'] .icono-menu::before {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.cabecera[data-abierto='true'] .icono-menu::after {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Menú: en celular, panel desplegable a lo ancho */
+.cabecera nav {
+  display: none;
+  flex-basis: 100%;
+  flex-direction: column;
+  padding: var(--e-2) 0 var(--e-3);
+  border-top: 1px solid rgb(255 255 255 / 20%);
+}
+
+.cabecera[data-abierto='true'] nav {
+  display: flex;
+}
+
+.cabecera nav a,
+.cabecera nav .enlace,
+.cabecera nav .usuario {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+}
+
+.cabecera nav a {
+  border-bottom: 3px solid transparent;
+}
+
+.cabecera nav a[aria-current='page'] {
+  border-bottom-color: var(--amarillo);
+}
+
+.cabecera nav a:hover {
+  color: var(--amarillo);
+}
+
+.usuario {
+  gap: var(--e-2);
+  color: var(--sobre-azul);
+}
+
+.inicial {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--amarillo);
+  color: var(--azul-oscuro);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.cabecera .enlace {
+  color: #fff;
+  text-decoration: none;
+}
+
+.cabecera .enlace:hover {
+  color: var(--amarillo);
+}
+
+/* En PC el menú va en línea, entre el nombre y "Matricular" */
+@media (min-width: 768px) {
+  .boton-menu {
     display: none;
   }
 
+  .cabecera nav,
+  .cabecera[data-abierto='true'] nav {
+    display: flex;
+    flex-basis: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--e-5);
+    order: 1;
+    padding: 0;
+    border: 0;
+  }
+
+  .cabecera .boton-matricular {
+    order: 2;
+    margin-left: var(--e-3);
+  }
+
+  .cabecera nav a {
+    min-height: 40px;
+  }
+
+  .cabecera nav .usuario {
+    padding-left: var(--e-5);
+    border-left: 1px solid rgb(255 255 255 / 25%);
+  }
+}
+
+@media (max-width: 400px) {
   .marca {
-    font-size: 1.35rem;
+    font-size: 1.3rem;
   }
 
   .marca img {
-    height: 40px;
+    height: 38px;
   }
 }
 
@@ -282,8 +411,7 @@ img {
   border-top: 1px solid rgb(255 255 255 / 15%);
 }
 
-.pie small,
-.estado-api {
+.pie small {
   color: var(--sobre-azul);
 }
 
@@ -698,8 +826,9 @@ small.error {
 }
 
 @media (min-width: 768px) {
+  /* Columna fija para el botón: las filas sin cupos quedan alineadas con las demás */
   .tarjeta-franja {
-    grid-template-columns: 1fr 12rem auto;
+    grid-template-columns: 1fr 12rem 8rem;
   }
 
   .tarjeta-franja .cupos,
@@ -756,7 +885,7 @@ small.error {
 
 .tabla-precios th,
 .tabla-precios td {
-  border-bottom-color: rgb(1 42 82 / 25%);
+  border-bottom-color: rgb(35 33 94 / 25%);
   color: var(--azul-oscuro);
 }
 
@@ -1132,4 +1261,25 @@ label.casilla {
 .formulario-admin.peligro {
   padding-left: var(--e-4);
   border-left: 4px solid var(--peligro);
+}
+
+/* ── 9. Página no encontrada ──────────────────────────────────────────── */
+.no-encontrado {
+  max-width: 34rem;
+  margin: var(--e-6) auto;
+  text-align: center;
+}
+
+.codigo-error {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: clamp(5rem, 25vw, 9rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--azul);
+  text-shadow: 6px 6px 0 var(--amarillo);
+}
+
+.no-encontrado p {
+  color: var(--texto-suave);
 }
