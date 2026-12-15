@@ -12,10 +12,15 @@ from app.modules.inscripciones import admin_service, periodo_service
 from app.modules.inscripciones.models.enums import EstadoInscripcion
 from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
+    CanchaAdmin,
+    CategoriaEntrada,
+    CategoriaOferta,
     FranjaAdminRespuesta,
     FranjaEntrada,
+    HorarioCanchasEntrada,
     HorarioEntrada,
     InscripcionAdmin,
+    NuevaFranja,
     PaginaInscripciones,
     PagoManualEntrada,
     PeriodoAdmin,
@@ -117,8 +122,44 @@ def franjas(db: DbSession) -> list[FranjaAdminRespuesta]:
 
 @router.patch("/franjas/{franja_id}")
 def cambiar_franja(franja_id: int, datos: FranjaEntrada, db: DbSession) -> FranjaAdminRespuesta:
-    """Activa o desactiva una franja en la oferta."""
-    return admin_service.cambiar_franja(db, franja_id, datos.activa)
+    """Activa o desactiva una franja en la oferta, o cambia sus horas."""
+    return admin_service.cambiar_franja(db, franja_id, datos)
+
+
+@router.post("/franjas", status_code=201)
+def crear_franja(datos: NuevaFranja, db: DbSession) -> FranjaAdminRespuesta:
+    """Franja nueva con un horario por grupo de días en las canchas elegidas."""
+    return admin_service.crear_franja(db, datos)
+
+
+@router.patch("/horarios/{horario_id}")
+def cambiar_horario(
+    horario_id: int, datos: HorarioCanchasEntrada, db: DbSession
+) -> FranjaAdminRespuesta:
+    """Canchas de un horario (definen su cupo: 15 por cancha) o si está activo."""
+    return admin_service.cambiar_horario(db, horario_id, datos)
+
+
+@router.get("/categorias")
+def categorias(db: DbSession) -> list[CategoriaOferta]:
+    return admin_service.listar_categorias(db)
+
+
+@router.patch("/categorias/{categoria_id}")
+def cambiar_categoria(categoria_id: int, datos: CategoriaEntrada, db: DbSession) -> CategoriaOferta:
+    """Nombre, edades y sexo de una categoría (solo afecta a las inscripciones nuevas)."""
+    return admin_service.cambiar_categoria(db, categoria_id, datos)
+
+
+@router.post("/categorias", status_code=201)
+def crear_categoria(datos: CategoriaEntrada, db: DbSession) -> CategoriaOferta:
+    return admin_service.crear_categoria(db, datos)
+
+
+@router.get("/canchas")
+def canchas(db: DbSession) -> list[CanchaAdmin]:
+    """Canchas de cada sede, para elegir las de un horario."""
+    return admin_service.listar_canchas(db)
 
 
 @router.get("/periodo")

@@ -177,7 +177,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │ │ Avanzado: L-M-V               ││
 │ │ [ Inscribir ]                 ││
 │ └───────────────────────────────┘│
-│ ┌ Niños 5–9 · 09:30–11:00 ──────┐│
+│ ┌ Niños 6–9 · 09:30–11:00 ──────┐│
 │ │ ○ Sin cupos                   ││
 │ └───────────────────────────────┘│
 │ ...                              │
@@ -225,11 +225,12 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │ Franja (Señoritas 13–17)         │
 │ ( ) 08:00–09:30 · 12 cupos       │
 │                                  │
-│ ⓘ Los días (L-M-V o M-J-S) se    │
-│   definen con el examen de       │
-│   rendimiento del primer día.    │
-│   [Renovación: M-J-S, ya tiene   │
-│    nivel Intermedio]             │
+│ Nivel (va antes de la sede)      │
+│ ( ) Básico      · M-J-S          │
+│ ( ) Intermedio  · M-J-S          │
+│ ( ) Avanzado    · L-M-V          │
+│ ⓘ El examen del primer día puede │
+│   corregirlo.                    │
 │                                  │
 │ Plan                             │
 │ ( ) Mensual    S/ 175.00         │

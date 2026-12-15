@@ -133,7 +133,7 @@ flowchart TB
 | Turno | Mañana o tarde. En la tarde solo opera Don Bosco |
 | Nivel | Grado de rendimiento del alumno: básico, intermedio o avanzado. Lo define el examen de rendimiento y determina los días de entrenamiento (avanzado L-M-V; básico e intermedio M-J-S) |
 | Examen de rendimiento | Evaluación que el alumno rinde en su primera clase, después de pagar. El entrenador registra el resultado (nivel) |
-| Categoría | Grupo por edad (y sexo cuando aplica): señoritas de 13–17, niños de 5–9, de 10–12 años. Define la franja horaria |
+| Categoría | Grupo por edad (y sexo cuando aplica): niños de 6–9, 10–12 y 6–11 años; señoritas de 13–17, 12–14 y 15–17; varones de 18 a más (aún sin inscripción por la web, P-29). Define la franja horaria (E-03) |
 | Franja horaria | Bloque de hora de una categoría en una sede (p. ej. 8:00–9:30 señoritas). Es lo que el apoderado elige al inscribirse |
 | Horario | Franja + días según el nivel, con su cupo máximo. Se asigna después del examen |
 | Cupo | Plaza disponible para un alumno. Se reserva en la franja al inscribirse y se asigna a un horario tras el examen |
@@ -328,7 +328,7 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | **Inscripción** | | |
 | RF-04 | El sistema debe permitir que el apoderado inscriba a uno o más alumnos registrando nombres completos, DNI, fecha de nacimiento y sexo de cada uno (cada alumno con su propia inscripción y su propio pago), y renovar a un alumno ya registrado conservando su nivel | Must |
 | RF-05 | El sistema debe validar el formato del DNI (8 dígitos) y rechazar la inscripción si el alumno ya tiene una matrícula vigente en el periodo | Must |
-| RF-06 | El sistema debe permitir que el apoderado elija sede y franja horaria, mostrando solo las compatibles con la categoría del alumno y con cupo disponible. El nivel no se elige: lo define el examen | Must |
+| RF-06 | El sistema debe permitir que el apoderado elija sede y franja horaria, mostrando solo las compatibles con la categoría del alumno y con cupo disponible. El apoderado elige el nivel, que fija los días; el examen del primer día puede corregirlo (cambio C-15) | Must |
 | RF-07 | El sistema debe reservar el cupo mientras el pago está pendiente y liberarlo automáticamente si no se paga dentro del plazo configurado | Must |
 | RF-08 | El sistema debe exigir que el apoderado acepte el consentimiento de tratamiento de datos personales antes de enviar la inscripción | Must |
 | **Matrícula y pago** | | |

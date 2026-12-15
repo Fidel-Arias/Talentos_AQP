@@ -18,6 +18,8 @@ from app.core.errors import (
     CupoAgotado,
     InscripcionesCerradas,
     MatriculaDuplicada,
+    MayorDeEdad,
+    NivelSinHorario,
     NoEncontrado,
     PlanSinPrecio,
 )
@@ -28,6 +30,7 @@ from app.modules.inscripciones.models import (
     Consentimiento,
     Franja,
     Inscripcion,
+    Nivel,
     Periodo,
 )
 from app.modules.inscripciones.models.enums import Concepto, EstadoInscripcion, Sexo
@@ -36,6 +39,7 @@ from app.modules.inscripciones.schemas import (
     CategoriaOferta,
     DiasNivel,
     FranjaOferta,
+    HorarioOferta,
     InscripcionRespuesta,
     NivelOferta,
     NuevaInscripcion,
@@ -44,10 +48,16 @@ from app.modules.inscripciones.schemas import (
     SedeOferta,
     Sugerencias,
     TarifasOferta,
+    Turno,
 )
 
 ZONA_LIMA = ZoneInfo("America/Lima")
 MEDIODIA = time(12, 0)
+# Desde esta hora la franja es del turno noche (Don Bosco).
+INICIO_NOCHE = time(18, 0)
+# Los adultos no se inscriben por la web: el consentimiento exige a un padre, madre o tutor
+# que declare representar a un menor. Pendiente con el cliente.
+MAYORIA_DE_EDAD = 18
 DOMINGO = 7  # isoweekday: las clases son de lunes a sábado (LMV y MJS)
 
 
@@ -111,24 +121,54 @@ def _categoria(categoria: Categoria) -> CategoriaOferta:
     )
 
 
+def turno_de(hora_inicio: time) -> Turno:
+    if hora_inicio < MEDIODIA:
+        return "manana"
+    return "tarde" if hora_inicio < INICIO_NOCHE else "noche"
+
+
 def _franjas_con_cupos(
     db: Session, periodo: Periodo, franjas: Sequence[Franja]
 ) -> list[FranjaOferta]:
+    """Cupos por franja y por grupo de días (horario).
+
+    El cupo de un horario no pasa del de su franja: las inscripciones hechas antes de elegir
+    nivel ocupan la franja sin horario (§4.5).
+    """
     ids = [f.id for f in franjas]
     capacidad = repository.capacidad_por_franja(db, ids)
     ocupacion = repository.ocupacion_por_franja(db, periodo.id, ids)
-    return [
-        FranjaOferta(
-            id=f.id,
-            sede_id=f.sede_id,
-            categoria_id=f.categoria_id,
-            hora_inicio=hhmm(f.hora_inicio),
-            hora_fin=hhmm(f.hora_fin),
-            turno="manana" if f.hora_inicio < MEDIODIA else "tarde",
-            cupos_libres=max(capacidad.get(f.id, 0) - ocupacion.get(f.id, 0), 0),
+    horarios = repository.horarios_activos(db, ids)
+    horario_ids = [h.id for h, _ in horarios]
+    cap_horario = repository.capacidad_por_horario(db, horario_ids)
+    ocu_horario = repository.ocupacion_por_horario(db, periodo.id, horario_ids)
+
+    resultado = []
+    for f in franjas:
+        libres = max(capacidad.get(f.id, 0) - ocupacion.get(f.id, 0), 0)
+        resultado.append(
+            FranjaOferta(
+                id=f.id,
+                sede_id=f.sede_id,
+                categoria_id=f.categoria_id,
+                hora_inicio=hhmm(f.hora_inicio),
+                hora_fin=hhmm(f.hora_fin),
+                turno=turno_de(f.hora_inicio),
+                cupos_libres=libres,
+                horarios=[
+                    HorarioOferta(
+                        id=h.id,
+                        dias=DiasNivel(codigo=g.codigo, nombre=g.nombre),
+                        cupos_libres=min(
+                            max(cap_horario.get(h.id, 0) - ocu_horario.get(h.id, 0), 0), libres
+                        ),
+                    )
+                    for h, g in horarios
+                    if h.franja_id == f.id
+                ],
+            )
         )
-        for f in franjas
-    ]
+    return resultado
 
 
 # --- Oferta (público) ---------------------------------------------------------------------
@@ -160,6 +200,9 @@ def obtener_oferta(db: Session) -> Oferta:
 def obtener_sugerencias(db: Session, fecha_nacimiento: date, sexo: Sexo) -> Sugerencias:
     periodo = _periodo(db)
     edad = edad_a_fecha(fecha_nacimiento, periodo.fecha_corte_edad)
+    if edad >= MAYORIA_DE_EDAD:
+        # Coherente con crear_inscripcion, que lo rechaza: no se sugiere lo que no se reserva.
+        return Sugerencias(edad=edad, categorias=[], franjas=[])
     # Las categorías pueden superponerse en edad (mañana y tarde): se ofrecen todas.
     categorias = [c for c in repository.categorias(db) if admite(c, edad, sexo)]
     if not categorias:
@@ -216,6 +259,11 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     if datos.consentimiento.version != consentimiento.VERSION_VIGENTE or huella is None:
         raise ConsentimientoDesactualizado()
 
+    # Antes de crear nada: un adulto no se inscribe aunque alguien active su franja en el panel.
+    edad = edad_a_fecha(datos.alumno.fecha_nacimiento, periodo.fecha_corte_edad)
+    if edad >= MAYORIA_DE_EDAD:
+        raise MayorDeEdad()
+
     # Precio calculado por el servidor y guardado como foto (no cambia si cambia la tarifa).
     tarifas = repository.tarifas_vigentes(db, hoy_en_lima())
     monto_matricula = tarifas.get(Concepto.MATRICULA)
@@ -226,8 +274,21 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     franja = repository.franja_ofertada(db, datos.franja_id)
     if franja is None:
         raise NoEncontrado("La franja no existe.")
+    nivel = db.get(Nivel, datos.nivel_id)
+    if nivel is None:
+        raise NoEncontrado("El nivel no existe.")
+    # El nivel fija los días (E-01.2): el horario es el de la franja con esos días.
+    horario = next(
+        (
+            h
+            for h, _ in repository.horarios_activos(db, [franja.id])
+            if h.grupo_dias_id == nivel.grupo_dias_id
+        ),
+        None,
+    )
+    if horario is None:
+        raise NivelSinHorario()
     categoria = db.get_one(Categoria, franja.categoria_id)
-    edad = edad_a_fecha(datos.alumno.fecha_nacimiento, periodo.fecha_corte_edad)
     if not admite(categoria, edad, datos.alumno.sexo):
         raise CategoriaIncompatible()
 
@@ -237,11 +298,16 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     repository.vencer_reservas_del_alumno(db, alumno.id, periodo.id)
     if repository.tiene_inscripcion_activa(db, alumno.id, periodo.id):
         raise MatriculaDuplicada()
+    # Orden franja → horario (§4.4). Se cuida el cupo del horario (sus días) y el de la
+    # franja (incluye inscripciones anteriores sin horario).
     repository.bloquear_franja(db, franja.id)
+    repository.bloquear_horario(db, horario.id)
     capacidad = repository.capacidad_por_franja(db, [franja.id]).get(franja.id, 0)
     ocupacion = repository.ocupacion_por_franja(db, periodo.id, [franja.id]).get(franja.id, 0)
-    if ocupacion >= capacidad:
-        raise CupoAgotado()
+    cap_horario = repository.capacidad_por_horario(db, [horario.id]).get(horario.id, 0)
+    ocu_horario = repository.ocupacion_por_horario(db, periodo.id, [horario.id]).get(horario.id, 0)
+    if ocupacion >= capacidad or ocu_horario >= cap_horario:
+        raise CupoAgotado("Ya no hay cupos para ese nivel en la franja elegida.")
 
     registro = Consentimiento(
         apoderado_id=apoderado_id,
@@ -257,6 +323,8 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
         alumno_id=alumno.id,
         periodo_id=periodo.id,
         franja_id=franja.id,
+        horario_id=horario.id,
+        nivel_id=nivel.id,
         consentimiento_id=registro.id,
         plan=datos.plan,
         monto_matricula_centimos=monto_matricula,
@@ -303,11 +371,18 @@ def tiene_otra_inscripcion_activa(db: Session, inscripcion: Inscripcion) -> bool
 
 
 def franja_tiene_cupo(db: Session, inscripcion: Inscripcion) -> bool:
-    """Hay cupo libre en la franja de la inscripción (pago tardío, §4.3)."""
+    """Hay cupo libre en la franja y, si ya tiene, en el horario (pago tardío, §4.3)."""
     franja = inscripcion.franja_id
     capacidad = repository.capacidad_por_franja(db, [franja]).get(franja, 0)
     ocupacion = repository.ocupacion_por_franja(db, inscripcion.periodo_id, [franja])
-    return ocupacion.get(franja, 0) < capacidad
+    if ocupacion.get(franja, 0) >= capacidad:
+        return False
+    horario = inscripcion.horario_id
+    if horario is None:
+        return True
+    cap_horario = repository.capacidad_por_horario(db, [horario]).get(horario, 0)
+    ocu_horario = repository.ocupacion_por_horario(db, inscripcion.periodo_id, [horario])
+    return ocu_horario.get(horario, 0) < cap_horario
 
 
 # --- Mis inscripciones --------------------------------------------------------------------
