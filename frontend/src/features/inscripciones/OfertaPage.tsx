@@ -40,11 +40,8 @@ function TarjetaFranja({ franja, categoria, abiertas }: PropsTarjeta) {
         <span className="horas">{rangoHoras(franja.hora_inicio, franja.hora_fin)}</span>
       </div>
       <TextoCupos cupos={franja.cupos_libres} />
-      {!abiertas ? null : sinCupos ? (
-        <span className="boton boton-secundario" aria-disabled="true">
-          Sin cupos
-        </span>
-      ) : (
+      {/* Sin cupos ya se dice en el texto de arriba: no se repite con un botón apagado */}
+      {!abiertas || sinCupos ? null : (
         <Link
           to={`/matricula?franja=${franja.id}`}
           className="boton boton-secundario"
@@ -112,7 +109,7 @@ function Niveles({ oferta }: { oferta: Oferta }) {
           .sort((a, b) => a.orden - b.orden)
           .map((nivel) => (
             <li key={nivel.id}>
-              <strong>{nivel.nombre}:</strong> {nivel.dias.nombre}
+              <strong>{nivel.nombre}</strong> {nivel.dias.nombre}
             </li>
           ))}
       </ul>
@@ -127,12 +124,15 @@ function Niveles({ oferta }: { oferta: Oferta }) {
 
 function Precios({ oferta }: { oferta: Oferta }) {
   const { tarifas } = oferta
-  const filas: [string, number | null][] = [
-    ['Matrícula (anual)', tarifas.matricula],
-    ['Mensualidad', tarifas.mensual],
-    ['Plan semestral', tarifas.semestral],
-    ['Plan anual', tarifas.anual],
-  ]
+  // Solo se publican los planes con precio: un "por confirmar" no va en el sitio final.
+  const filas = (
+    [
+      ['Matrícula (anual)', tarifas.matricula],
+      ['Mensualidad', tarifas.mensual],
+      ['Plan semestral', tarifas.semestral],
+      ['Plan anual', tarifas.anual],
+    ] as [string, number | null][]
+  ).filter((fila): fila is [string, number] => fila[1] !== null)
   return (
     <section aria-labelledby="titulo-precios">
       <h2 id="titulo-precios">Precios {oferta.periodo.nombre}</h2>
@@ -141,7 +141,7 @@ function Precios({ oferta }: { oferta: Oferta }) {
           {filas.map(([concepto, monto]) => (
             <tr key={concepto}>
               <th scope="row">{concepto}</th>
-              <td>{monto === null ? 'Por confirmar' : formatoSoles(monto)}</td>
+              <td>{formatoSoles(monto)}</td>
             </tr>
           ))}
         </tbody>
@@ -161,7 +161,9 @@ export default function OfertaPage() {
     <div className="oferta">
       <section className="portada">
         <div>
-          <h1>Academia de vóley Talentos AQP</h1>
+          <h1>
+            Academia de vóley <span>Talentos AQP</span>
+          </h1>
           {oferta && (
             <p className="estado-inscripciones">
               {oferta.periodo.inscripciones_abiertas
@@ -196,7 +198,9 @@ export default function OfertaPage() {
           )}
         </div>
         {/* Decorativo: el nombre del club ya está en el título. */}
-        <img className="escudo-portada" src="/escudo-grande.png" alt="" width="389" height="557" />
+        <div className="contenedor-escudo">
+          <img className="escudo-portada" src="/escudo.png" alt="" width="400" height="400" />
+        </div>
       </section>
 
       {isPending && <p role="status">Cargando horarios…</p>}
