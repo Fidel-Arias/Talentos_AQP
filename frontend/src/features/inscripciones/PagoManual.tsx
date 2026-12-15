@@ -1,18 +1,28 @@
-import { formatoSoles } from '../../lib/formato'
+import { formatoFechaHora, formatoSoles } from '../../lib/formato'
 import { useDatosPagoManual } from './api'
 import type { Inscripcion } from './tipos'
 
 // RF-11 · P-06 "Yapear directo o transferir": alternativa a Mercado Pago. La academia
 // revisa el voucher y registra el pago en el panel; entonces la inscripción pasa a pagada.
+// El pago cuenta cuando la academia lo registra, no cuando la familia paga.
 // Los datos salen de la configuración del servidor: si no hay ninguno, no se muestra nada.
 
-export default function PagoManual({ inscripcion }: { inscripcion: Inscripcion }) {
+export default function PagoManual({
+  inscripcion,
+  abierto = false,
+}: {
+  inscripcion: Inscripcion
+  /** Sin pago en línea es la única opción: se muestra abierto y sin "prefieres". */
+  abierto?: boolean
+}) {
   const { data } = useDatosPagoManual()
   if (!data || !(data.yape || data.cuenta || data.cci)) return null
 
   return (
-    <details className="pago-manual">
-      <summary>¿Prefieres yapear o transferir directo?</summary>
+    <details className="pago-manual" open={abierto || undefined}>
+      <summary>
+        {abierto ? 'Cómo pagar: Yape o transferencia' : '¿Prefieres yapear o transferir directo?'}
+      </summary>
       <dl>
         {data.yape && (
           <>
@@ -45,9 +55,10 @@ export default function PagoManual({ inscripcion }: { inscripcion: Inscripcion }
       </dl>
       <p className="nota">
         Escribe el código {inscripcion.codigo} en el mensaje del Yape o en el concepto de la
-        transferencia y guarda la captura. La academia confirma tu pago y verás la inscripción como
-        pagada. Paga antes de que venza la reserva: si vence y el cupo se ocupa, no se podrá
-        matricular.
+        transferencia, guarda la captura y envía el voucher a la academia. Tu pago cuenta cuando la
+        academia lo registra, no cuando tú pagas: paga lo antes posible. La reserva termina el{' '}
+        {formatoFechaHora(inscripcion.reserva_expira_en)}; si el pago no se registra antes, podrías
+        perder el cupo.
       </p>
     </details>
   )

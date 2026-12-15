@@ -1,11 +1,10 @@
 import { Link } from 'react-router'
 import { formatoSoles, rangoHoras } from '../../lib/formato'
-import { useMisInscripciones } from './api'
+import { useDatosPagoManual, useMisInscripciones } from './api'
 import BotonComprobante from './BotonComprobante'
-import PagoManual from './PagoManual'
 import ContadorReserva from './ContadorReserva'
 import { tieneComprobante, textoEstado } from './estados'
-import { BotonPagar } from './InscripcionPage'
+import OpcionesDePago from './OpcionesDePago'
 import type { EstadoInscripcion, Inscripcion } from './tipos'
 
 // VG-7 · P-04 (parte): mis inscripciones y su estado (RF-12).
@@ -18,6 +17,18 @@ const TONO: Record<EstadoInscripcion, string> = {
   en_revision: 'pendiente',
   vencida: 'apagado',
   anulada: 'apagado',
+}
+
+/** Con pago manual, una reserva vencida puede ser de una familia que ya pagó y espera el registro. */
+function AvisoYaPague({ codigo }: { codigo: string }) {
+  const { data } = useDatosPagoManual()
+  if (!data || !(data.yape || data.cuenta || data.cci)) return null
+  return (
+    <p className="nota">
+      Si ya pagaste, no te inscribas ni pagues otra vez: comunícate con la academia con tu código{' '}
+      {codigo}.
+    </p>
+  )
 }
 
 function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
@@ -38,14 +49,16 @@ function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
       {pendiente && (
         <>
           <ContadorReserva expiraEn={inscripcion.reserva_expira_en} />
-          <BotonPagar inscripcion={inscripcion} />
-          <PagoManual inscripcion={inscripcion} />
+          <OpcionesDePago inscripcion={inscripcion} />
         </>
       )}
       {inscripcion.estado === 'vencida' && (
-        <Link to="/matricula" className="boton boton-secundario">
-          Volver a inscribir
-        </Link>
+        <>
+          <AvisoYaPague codigo={inscripcion.codigo} />
+          <Link to="/matricula" className="boton boton-secundario">
+            Volver a inscribir
+          </Link>
+        </>
       )}
       {tieneComprobante(inscripcion) && <BotonComprobante inscripcion={inscripcion} />}
     </li>
