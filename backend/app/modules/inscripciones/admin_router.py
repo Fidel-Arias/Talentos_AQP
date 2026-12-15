@@ -14,6 +14,7 @@ from app.modules.inscripciones.router import respuesta_imagen
 from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     CanchaAdmin,
+    CapturasPendientes,
     CategoriaEntrada,
     CategoriaOferta,
     FranjaAdminRespuesta,
@@ -80,6 +81,12 @@ def exportar(
             "Cache-Control": "no-store",  # datos personales
         },
     )
+
+
+@router.get("/inscripciones/capturas-pendientes")
+def capturas_pendientes(db: DbSession) -> CapturasPendientes:
+    """Inscripciones con captura del pago y sin pago registrado: el aviso del panel (VG-35)."""
+    return admin_service.capturas_pendientes(db)
 
 
 @router.get("/inscripciones/{inscripcion_id}")

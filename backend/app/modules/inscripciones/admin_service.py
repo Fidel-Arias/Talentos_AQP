@@ -43,6 +43,7 @@ from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     ApoderadoAdmin,
     CanchaAdmin,
+    CapturasPendientes,
     CategoriaEntrada,
     CategoriaOferta,
     DiasNivel,
@@ -165,6 +166,13 @@ def listar(
         pagina=pagina,
         por_pagina=por_pagina,
     )
+
+
+def capturas_pendientes(db: Session) -> CapturasPendientes:
+    """Cuántas inscripciones del periodo tienen captura y aún no tienen pago (VG-35)."""
+    filtro = _filtro(db, None, None, None, con_captura=True)
+    total = 0 if filtro is None else repository.contar_inscripciones(db, filtro)
+    return CapturasPendientes(total=total)
 
 
 def obtener(db: Session, inscripcion_id: int) -> InscripcionAdmin:

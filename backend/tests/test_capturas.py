@@ -8,7 +8,9 @@ import pytest
 from ayudas import URL
 from fastapi.testclient import TestClient
 from PIL import Image
+from sqlalchemy import text
 
+from app.db.session import SessionLocal
 from app.modules.auth.models import Rol
 from app.modules.inscripciones.service import hoy_en_lima
 
@@ -202,3 +204,77 @@ def test_el_panel_filtra_y_marca_capturas_repetidas(client: TestClient) -> None:
     # El apoderado nunca ve la marca de repetida.
     propia = client.get(f"{URL}/{primera['id']}", headers=cabecera1).json()
     assert propia["capturas"][0]["repetida"] is False
+
+
+# --- VG-35: orden de revisión y contador del panel ------------------------------------------
+
+
+def _fijar_subida(inscripcion_id: int, hace_minutos: int) -> None:
+    """Fecha de subida explícita: el orden no depende de la velocidad de la prueba."""
+    with SessionLocal() as db:
+        db.execute(
+            text(
+                "UPDATE capturas_pago SET subida_en = now() - make_interval(mins => :m)"
+                " WHERE inscripcion_id = :id"
+            ),
+            {"m": hace_minutos, "id": inscripcion_id},
+        )
+        db.commit()
+
+
+@pytest.mark.usefixtures("periodo")
+def test_con_captura_ordena_por_la_primera_captura_mas_antigua(client: TestClient) -> None:
+    a, cabecera_a = _inscribir(client, "71234521")
+    b, cabecera_b = _inscribir(client, "71234522")
+    c, cabecera_c = _inscribir(client, "71234523")
+    for inscripcion, cabecera, color in ((a, cabecera_a, "red"), (b, cabecera_b, "blue")):
+        _subir(client, inscripcion["id"], cabecera, _imagen(color=color))
+    _subir(client, c["id"], cabecera_c, _imagen(color="green"))
+    # B subió primero (hace 30 min), luego A (20) y al final C (10).
+    _fijar_subida(b["id"], 30)
+    _fijar_subida(a["id"], 20)
+    _fijar_subida(c["id"], 10)
+    # Una segunda captura de B, más nueva, no cambia su lugar: cuenta la primera.
+    _subir(client, b["id"], cabecera_b, _imagen(color="yellow"))
+    _, admin = h.usuario(Rol.ADMIN)
+
+    con_captura = client.get(f"{ADMIN}/inscripciones?con_captura=true", headers=admin).json()
+    assert [i["id"] for i in con_captura["items"]] == [b["id"], a["id"], c["id"]]
+    # Sin el filtro, el orden de siempre: de la inscripción más nueva a la más vieja.
+    todas = client.get(f"{ADMIN}/inscripciones", headers=admin).json()
+    assert [i["id"] for i in todas["items"]] == [c["id"], b["id"], a["id"]]
+
+
+@pytest.mark.usefixtures("periodo")
+def test_contador_de_capturas_por_revisar(client: TestClient) -> None:
+    _, admin = h.usuario(Rol.ADMIN)
+    url = f"{ADMIN}/inscripciones/capturas-pendientes"
+    assert client.get(url, headers=admin).json() == {"total": 0}
+
+    con_captura, cabecera = _inscribir(client, "71234531")
+    _subir(client, con_captura["id"], cabecera)
+    _inscribir(client, "71234532")  # sin captura: no cuenta
+    assert client.get(url, headers=admin).json() == {"total": 1}
+
+    # Al registrar el pago deja de estar por revisar.
+    pago = {
+        "medio": "yape_directo",
+        "numero_operacion": "87654321",
+        "fecha_operacion": hoy_en_lima().isoformat(),
+        "monto_centimos": 21000,
+    }
+    url_pago = f"{ADMIN}/inscripciones/{con_captura['id']}/pago-manual"
+    assert client.post(url_pago, json=pago, headers=admin).status_code == 200
+    assert client.get(url, headers=admin).json() == {"total": 0}
+
+
+def test_contador_sin_periodo(client: TestClient) -> None:
+    _, admin = h.usuario(Rol.ADMIN)
+    url = f"{ADMIN}/inscripciones/capturas-pendientes"
+    assert client.get(url, headers=admin).json() == {"total": 0}
+
+
+def test_contador_solo_para_admin(client: TestClient) -> None:
+    url = f"{ADMIN}/inscripciones/capturas-pendientes"
+    assert client.get(url, headers=h.usuario()[1]).status_code == 403  # apoderado
+    assert client.get(url).status_code == 401
