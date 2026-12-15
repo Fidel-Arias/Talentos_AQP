@@ -147,11 +147,11 @@ describe('TarjetaYape', () => {
     expect(screen.queryByText(/111-222|Banco de ejemplo|CCI/)).toBeNull()
   })
 
-  it('avisa que el cupo depende de pagar en el plazo de 24 a 48 horas', async () => {
+  it('avisa que el cupo depende de pagar en el plazo de 48 horas', async () => {
     renderizar()
     expect(
       await screen.findByText(
-        'La separación de cupos está sujeta a modificaciones si el pago no ha sido realizado satisfactoriamente en el plazo de 24 a 48 horas.',
+        'La separación de cupos está sujeta a modificaciones si el pago no ha sido realizado satisfactoriamente en el plazo de 48 horas.',
       ),
     ).toBeInTheDocument()
   })
