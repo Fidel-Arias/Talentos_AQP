@@ -41,6 +41,32 @@ class MatriculaDuplicada(ErrorDominio):
     http_status = status.HTTP_409_CONFLICT
 
 
+class AlumnoYaRegistrado(ErrorDominio):
+    """El DNI es de un alumno de otro apoderado. El mensaje no lo revela (privacidad)."""
+
+    codigo = "ALUMNO_YA_REGISTRADO"
+    mensaje = "No pudimos registrar este DNI. Comunícate con la academia."
+    http_status = status.HTTP_409_CONFLICT
+
+
+class InscripcionesCerradas(ErrorDominio):
+    codigo = "INSCRIPCIONES_CERRADAS"
+    mensaje = "Las inscripciones aún no están abiertas."
+    http_status = status.HTTP_409_CONFLICT
+
+
+class PlanSinPrecio(ErrorDominio):
+    codigo = "PLAN_SIN_PRECIO"
+    mensaje = "El plan elegido aún no tiene precio."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+class ConsentimientoDesactualizado(ErrorDominio):
+    codigo = "CONSENTIMIENTO_DESACTUALIZADO"
+    mensaje = "El texto del consentimiento cambió. Recarga la página y vuelve a aceptarlo."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class ReservaVencida(ErrorDominio):
     codigo = "RESERVA_VENCIDA"
     mensaje = "La reserva de cupo venció. Vuelve a inscribirte."
