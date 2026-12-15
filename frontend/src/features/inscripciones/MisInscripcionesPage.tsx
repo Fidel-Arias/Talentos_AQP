@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { formatoSoles, rangoHoras } from '../../lib/formato'
 import { useMisInscripciones } from './api'
 import BotonComprobante from './BotonComprobante'
+import PagoManual from './PagoManual'
 import ContadorReserva from './ContadorReserva'
 import { tieneComprobante, textoEstado } from './estados'
 import { BotonPagar } from './InscripcionPage'
@@ -38,6 +39,7 @@ function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
         <>
           <ContadorReserva expiraEn={inscripcion.reserva_expira_en} />
           <BotonPagar inscripcion={inscripcion} />
+          <PagoManual inscripcion={inscripcion} />
         </>
       )}
       {inscripcion.estado === 'vencida' && (
