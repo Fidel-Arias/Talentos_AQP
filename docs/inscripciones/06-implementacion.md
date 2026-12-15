@@ -1,7 +1,7 @@
 # Fase 2 — Unidad 6. Implementación del Proyecto
 ## Módulo de Inscripción y Matrícula (MVP)
 
-> **Estado:** v0.1 (2026-12-14). Es un documento **vivo**: la bitácora (sección 6) y la ficha de calidad (sección 5) se completan al cierre de cada sprint.
+> **Estado:** v0.1 (2026-12-14). Es un documento **vivo**: la bitácora (sección 6) y la ficha de calidad (sección 5) se completan al cierre de cada día. Plazo: 14 y 15 de diciembre de 2026.
 > **Unidad 5 (Diseño para IA):** no aplica, porque el módulo no usa modelos de IA. El chatbot (VG-21) está fuera del alcance.
 
 ---
@@ -105,19 +105,20 @@ Talentos_AQP/
 | Elemento | Descripción |
 |---|---|
 | Análisis estático | **Ruff**: estilo, errores comunes, imports, modernización y simplificación. **mypy** en modo estricto. **oxlint** en el frontend. Se propone agregar a Ruff las reglas `C90` (complejidad ciclomática) y `S` (seguridad, equivalentes a Bandit), y ejecutar una vez **SonarQube** (local con Docker o SonarQube Cloud, según el plan disponible para repositorios privados) para documentar hallazgos |
-| Hallazgos principales | *(Se completa al ejecutar el análisis en el Sprint 2)* |
+| Hallazgos principales | *(Se completa al ejecutar el análisis antes de la entrega del 15-dic)* |
 | Integración continua | **GitHub Actions** en cada PR y push a `develop` y `main`. Backend: ruff, formato, mypy, `alembic upgrade head` contra PostgreSQL 16 y pytest. Frontend: lint, tests y build. Corridas en verde para los PR #2 a #5 |
 | Despliegue | Contenedores Docker con Docker Compose. El despliegue al VPS de InterServer (Nueva Jersey) es la historia VG-24. Un entorno de **staging** en el mismo VPS queda como mejora si el tiempo lo permite |
 
 ---
 
-## 6. Bitácora de avance por sprint (Tabla 46)
+## 6. Bitácora de avance por día (Tabla 46)
 
-Sprints de 2 semanas. Se completa al cierre de cada sprint.
+El proyecto dura dos días; la bitácora se completa al cierre de cada uno.
 
-| Sprint | Historias | Completado | Pendiente / desviación |
+| Día | Historias | Completado | Pendiente / desviación |
 |---|---|---|---|
-| Sprint 1 (desde el 14-dic-2026) | VG-23 esqueleto, VG-25 acceso, VG-5 modelo, VG-6 landing, VG-7 asistente | VG-23, VG-25, VG-6 y VG-7 mergeadas el 14-dic; VG-5 en revisión (PR #5) | **Cambio de alcance:** el equipo y el cliente acordaron la Entrega 1 (Checkout Pro en vez de Bricks, comprobante PDF en vez de carnet QR, sin vista del entrenador). Los diseños 02 a 04 se mantienen completos y la Unidad 4 marca qué entra (sección 2.1). VG-8 pasó de Daniel a André |
+| Día 1 (14-dic-2026) | VG-23 esqueleto, VG-25 acceso, VG-5 modelo, VG-6 landing, VG-7 asistente | Las 5 mergeadas en `develop` (PR #2 a #5); documentación de las Fases 1 y 2 (PR #6, #8); LF y dependencias (PR #7). 21 de 50 puntos (42 %) | −8 pp frente al plan. **Cambio de alcance:** Entrega 1 (Checkout Pro, comprobante PDF, sin vista del entrenador). VG-8 pasó de Daniel a André. Ver [Unidad 7](07-seguimiento-control.md) |
+| Día 2 (15-dic-2026) | VG-8, VG-10, VG-11 (André), VG-9, VG-24 (Fidel) | | |
 
 ---
 
@@ -139,5 +140,5 @@ Se agregan a medida que se implementan. Solo los que ilustran una decisión de d
 | Existe evidencia de control de versiones con historial de commits significativos | Sí (sección 4) |
 | Se ejecutó al menos una herramienta de análisis estático, con hallazgos documentados y atendidos | Parcial: Ruff, mypy y oxlint corren en cada PR; falta documentar los hallazgos (sección 5) |
 | Existe un pipeline de CI que ejecuta las pruebas automáticamente y, en lo posible, un despliegue automatizado | CI: sí. Despliegue automatizado: pendiente (VG-24) |
-| Existe una bitácora de avance por sprint con desviaciones registradas | Sí, en curso (sección 6) |
+| Existe una bitácora de avance por día con desviaciones registradas | Sí, en curso (sección 6) |
 | Los fragmentos de código incluidos están comentados y justificados | Pendiente (sección 7) |
