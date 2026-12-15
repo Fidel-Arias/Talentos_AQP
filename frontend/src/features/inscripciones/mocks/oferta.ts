@@ -12,7 +12,7 @@ export function ofertaSimulada(): Oferta {
       minutos_reserva: 30,
       inscripciones_abiertas: true,
     },
-    tarifas: { matricula: 3000, mensual: 17000, semestral: null, anual: null },
+    tarifas: { matricula: 3500, mensual: 17500, semestral: null, anual: null },
     sedes: [
       { id: 1, nombre: 'Don Bosco', direccion: null },
       { id: 2, nombre: 'Cayma', direccion: null },
