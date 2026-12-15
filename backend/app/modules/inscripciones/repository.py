@@ -366,9 +366,22 @@ def buscar_inscripciones(
 ) -> list[DetalleInscripcion]:
     """Inscripciones con sus datos para mostrar, de la más nueva a la más vieja.
 
+    Con ``con_captura``, por la fecha de su primera captura, de la más antigua a la más nueva
+    (la que más espera se revisa primero, VG-35).
+
     La usan el apoderado (filtro por dueño, diseño de datos §13) y el panel admin.
     """
     grupo = aliased(GrupoDias)
+    primera_captura = (
+        select(func.min(CapturaPago.subida_en))
+        .where(CapturaPago.inscripcion_id == Inscripcion.id)
+        .scalar_subquery()
+    )
+    orden = (
+        (primera_captura.asc(), Inscripcion.id.asc())
+        if filtro.con_captura
+        else (Inscripcion.id.desc(),)
+    )
     consulta = (
         select(
             Inscripcion,
@@ -391,7 +404,7 @@ def buscar_inscripciones(
         .outerjoin(Nivel, Nivel.id == Inscripcion.nivel_id)
         .outerjoin(Horario, Horario.id == Inscripcion.horario_id)
         .outerjoin(grupo, grupo.id == Horario.grupo_dias_id)
-        .order_by(Inscripcion.id.desc())
+        .order_by(*orden)
         .offset(desplazamiento)
         .limit(limite)
     )
