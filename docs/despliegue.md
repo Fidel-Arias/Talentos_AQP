@@ -141,12 +141,28 @@ Programa uno diario con `crontab -e`:
 0 3 * * * cd /opt/talentos && sh deploy/backup.sh >> /var/log/talentos-backup.log 2>&1
 ```
 
-Copia los respaldos fuera del VPS con regularidad. Para restaurar uno:
+Antes de programarlo, protege la carpeta, porque los respaldos contienen datos personales de menores: `install -d -m 700 backups`.
+
+El script no cifra los respaldos ni borra los antiguos. Copia los respaldos fuera del VPS con regularidad. Para restaurar uno:
 
 ```bash
 gunzip -c backups/ARCHIVO.sql.gz | docker compose -f docker-compose.prod.yml exec -T db \
   sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
+
+## Verificar un despliegue
+
+```bash
+cd /opt/talentos
+git log --oneline -1                                          # debe ser el último commit de main
+docker compose -f docker-compose.prod.yml ps                  # api y db "healthy"
+docker compose -f docker-compose.prod.yml exec api alembic current   # debe decir (head)
+ls -lh backups && crontab -l                                  # respaldo reciente y tarea diaria
+```
+
+Desde fuera: `https://talentosaqp.pe/api/v1/health` responde `{"estado":"ok"}` y la portada muestra los precios vigentes.
+
+**Acceso al servidor:** usa claves SSH personales. Nunca compartas la contraseña de root por chat ni la guardes en el repositorio; si se expone, cámbiala con `passwd`.
 
 ## Notas
 

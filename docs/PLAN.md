@@ -78,6 +78,8 @@ Docs: https://www.mercadopago.com/developers/en/docs/checkout-bricks/payment-bri
 
 ## 5. Modelo de datos preliminar
 
+> **Módulos reales:** en la Entrega 1, alumnos, horarios, inscripciones y pagos viven juntos en `modules/inscripciones/`, no en los módulos separados de la sección 2.
+>
 > **Modelo vigente:** [`docs/inscripciones/03-diseno-datos.md`](inscripciones/03-diseno-datos.md) (v0.2), implementado en VG-5. La tabla de abajo es el esbozo inicial.
 
 | Tabla | Campos clave |
@@ -102,6 +104,8 @@ Docs: https://www.mercadopago.com/developers/en/docs/checkout-bricks/payment-bri
 - Commits con Conventional Commits (`feat:`, `fix:`, `docs:`...).
 
 ## 7. Plan por fases
+
+> El avance real por historia está en la [Unidad 7](inscripciones/07-seguimiento-control.md). Al 15-dic están hechas la base, el acceso con correo, la oferta y la inscripción; el pago está en `develop`. El login con Google pasó a VG-29.
 
 1. **Base (avance 14-dic):** este documento + esqueleto del repo (`backend/`, `frontend/`, `docker-compose.yml`, `.env.example`, CI). Rama `develop` creada.
 2. **Autenticación:** registro/login con correo, login con Google, refresh con sesiones en BD, roles, pantallas de login/registro.

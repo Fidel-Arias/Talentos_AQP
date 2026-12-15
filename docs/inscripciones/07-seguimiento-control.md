@@ -1,7 +1,7 @@
 # Fase 2 — Unidad 7. Seguimiento y Control del Proyecto
 ## Módulo de Inscripción y Matrícula (MVP)
 
-> **Estado:** v0.1. **Corte 1: cierre del día 1 (14-dic-2026).**
+> **Estado:** v0.2. **Corte 1:** cierre del día 1 (14-dic-2026). **Corte 2 parcial:** mañana del día 2 (15-dic-2026).
 > **Plazo real:** la Entrega 1 se entrega el **15-dic-2026**. El trabajo empezó el 14-dic, así que el proyecto dura **dos días**.
 > **Línea base:** el alcance de la Entrega 1 en Jira (épica VG-4, 10 historias de desarrollo) y su orden de trabajo. El cronograma de 16 semanas del Perfil (Tabla 30) **no aplica** (cambio C-08).
 
@@ -43,6 +43,7 @@
 | Corte | Planificado | Real | Desviación | Acción correctiva |
 |---|---|---|---|---|
 | 1 — cierre del día 1 (14-dic) | 25 pts (50 %) | 21 pts (**42 %**) | **−4 pts (−8 pp)** | Ver sección 5: redistribuir las historias de André y fijar la ruta crítica del día 2 |
+| 2 parcial — mañana del día 2 (15-dic) | — | 34 pts (**68 %**) completos; 16 pts avanzados sin cerrar | — | Ver el detalle del corte 2 |
 | 2 — entrega (15-dic) | 50 pts (100 %) | | | |
 
 **Detalle del corte 1**
@@ -74,6 +75,21 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 - Fase 2: Unidades 1 a 4 y 6 redactadas, 5 no aplica y 7 es este documento.
 - Fase 3: pendiente.
 
+**Detalle del corte 2 parcial (15-dic, mañana)**
+
+Jira suma 37 puntos finalizados (74 %) porque incluye VG-10. Aquí se cuentan 34 (68 %): el comprobante todavía no se puede descargar.
+
+| Historia | Responsable | Puntos | Estado real | Qué falta |
+|---|---|---|---|---|
+| VG-23, VG-25, VG-5, VG-6, VG-7 | André y Daniel | 21 | ✅ Completas | — |
+| VG-8 API de inscripción | André | 8 | ✅ Completa (PR #12) | Llevar la prueba de concurrencia de 20 a 100 (RNF-02) |
+| VG-11 Panel admin | André | 5 | ✅ Completa (PR #13) | — |
+| VG-9 Pago con Checkout Pro | Fidel | 8 | 🟡 Código en `develop` (PR #25), 250 pruebas al mezclarlo | Probar con credenciales de prueba, pasar a `main` y activar en producción |
+| VG-10 Comprobante PDF | André | 3 | 🟡 Generador listo (PR #11); en Jira figura finalizada | `GET /inscripciones/{id}/comprobante`: hoy el botón de descarga da error |
+| VG-24 Despliegue | Fidel | 5 | 🟡 Sitio en línea con HTTPS, API y base sin exponer, respaldo diario | Registrar el webhook (depende de VG-9) |
+
+Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-13 en curso.
+
 ---
 
 ## 3. Registro de cambios
@@ -83,7 +99,7 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 | ID | Fecha | Tipo | Cambio | Justificación | Impacto | Registro |
 |---|---|---|---|---|---|---|
 | C-01 | 14-dic | Alcance | El MVP se divide en entregas. La **Entrega 1** incluye cuenta con correo, oferta, inscripción con reserva de cupo, Checkout Pro, pago manual, comprobante PDF y panel admin mínimo. Quedan fuera Google, Bricks, examen y vista del entrenador, correos, devoluciones y auditoría, cambio de nivel y carnet QR | Acuerdo con el cliente por S/ 1,700 y el plazo de dos días | Se postergan RF-18, RF-19 y RF-21 y la versión QR de RF-13. Los diseños 02 a 04 se conservan completos | Jira VG-4 y VG-14; Unidad 4 §2.1 |
-| C-02 | 14-dic | Alcance | Pago con **Checkout Pro** (redirección) en lugar del formulario embebido (Bricks) | Menos trabajo y menos riesgo | La pantalla de pago se simplifica. Bricks pasa a VG-15. `PLAN.md` y `CLAUDE.md` siguen diciendo Bricks ⚠️ | Jira VG-9 y VG-15 |
+| C-02 | 14-dic | Alcance | Pago con **Checkout Pro** (redirección) en lugar del formulario embebido (Bricks) | Menos trabajo y menos riesgo | La pantalla de pago se simplifica. Bricks pasa a VG-15. `PLAN.md` y `CLAUDE.md` ya lo reflejan | Jira VG-9 y VG-15 |
 | C-03 | 14-dic | Alcance | Nuevo medio de pago manual: **transferencia** | Pedido del cliente | `pagos.medio` acepta `transferencia`; el número de operación es único por medio | Jira VG-5, PR #5 |
 | C-04 | 14-dic | Alcance | **Comprobante PDF** en lugar del carnet digital con QR | Pedido del cliente | RF-13 se cumple en su versión PDF (VG-10); el QR pasa a VG-19 | Jira VG-10 y VG-19 |
 | C-05 | 14-dic | Gestión | VG-8 pasa de Daniel a André | Redistribución del equipo | André concentra 7 de las 10 historias de desarrollo (riesgo N-2) | Jira VG-8 |
@@ -91,6 +107,10 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 | C-07 | 14-dic | Costo | VPS InterServer de 3 *slices* en Nueva Jersey, desde la cuenta de un integrante: unos US$ 9 al mes, S/ 405 al año | Matriz de decisión con el costo como criterio principal | Caja: 405 + 60 (dominio) + 140 (reserva) = **S/ 605 ≤ S/ 700** | `docs/sistema/` §3.5.1 |
 | C-08 | 14-dic | **Tiempo** | El proyecto se entrega el **15-dic**: dos días en lugar de las 16 semanas de la Tabla 30 del Perfil | Plazo real del curso y del cliente | Seguimiento por día y no por semana. Solo se construye la Entrega 1. El Perfil se corrigió: cronograma de dos días (Tabla 30) y evaluación económica con la inversión real del proyecto (S/ 1,700: VAN ≈ S/ 2,575, TIR ≈ 19.4 % mensual) | Perfil §1.12 y §1.14 |
 | C-09 | 14-dic | Alcance | Se agrega **VG-31: diseño visual del frontend** (identidad de la academia), asignada a Daniel | El sitio es lo que ven las familias; Daniel quedó libre al cerrar VG-5 | Solo toca `frontend/`, sin cambios en la API. Logo y colores provisionales hasta que el cliente los entregue (VG-12). Debe figurar en el documento de alcance (VG-13) | Jira VG-31 |
+| C-10 | 15-dic | Alcance | Tarifas nuevas: matrícula **S/ 35** y mensualidad **S/ 175** | Confirmadas por el cliente (E-02.5) | Primer pago de S/ 210. Las inscripciones anteriores conservan su precio | PR #21 |
+| C-11 | 15-dic | Alcance | Franja de la tarde: niños de 6 a 11 años, 13:30–15:00 en Don Bosco | Respuesta del cliente (E-02.3) | 120 cupos más (480 en total). Un niño de esa edad puede elegir mañana o tarde | PR #24, VG-12 |
+| C-12 | 15-dic | Alcance | El pago en línea excluye el **efectivo** en agentes y cajeros | Puede tardar más que los 30 minutos de la reserva | La familia paga con Yape o tarjeta | PR #25, VG-9 |
+| C-13 | 15-dic | Costo ⚠️ | El VPS en uso muestra 1 CPU y unos 4 GB, no los 3 vCPU y 6 GB de C-07 | Sin explicación todavía | Alcanza para la carga actual. Verificar el plan contratado y su costo | VG-24 |
 
 ---
 
@@ -118,6 +138,20 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 | N-3 | VG-24 (despliegue) queda para el final y depende del dominio, el VPS y las variables de producción | Alta | Alto | Empezar el despliegue en paralelo desde temprano, con lo que ya hay en `develop` |
 | N-4 | El VPS está a nombre de un integrante | Media | Medio | Gestor de contraseñas; transferir la cuenta a la academia al entregar |
 
+**Tabla 7-4b. Cambios en los riesgos al corte 2 parcial**
+
+| Riesgo | Estado | Evidencia | Acción |
+|---|---|---|---|
+| La cuenta de Mercado Pago no llega a tiempo | **Abierto, crítico** | El cliente respondió "Está por verse" (E-02.1) | Entregar VG-9 probada con credenciales de prueba; la activación está en la [guía de despliegue](../despliegue.md), paso 8 |
+| El propietario no tiene tiempo para validar | **Mitigado en parte** | Respondió los datos pendientes (E-02) | Cerrar P-25, P-26 y P-27 |
+| Sobrecupo por inscripciones simultáneas | **Mitigado** | Prueba de 20 inscripciones por el último cupo, con una sola aceptada | Subirla a 100 |
+| N-1 Pago que llega sin cupo | **Mitigado en el sistema** | No matricula ni ocupa cupo: queda como "Pago por revisar" en el panel | Definir con el cliente qué se hace con el dinero (P-27) |
+| N-2 Cuello de botella de André | **Cerrado en lo crítico** | VG-8 y VG-11 terminadas el 14-dic | Queda el endpoint de VG-10 |
+| N-3 Despliegue al final | **Mitigado** | Sitio en línea desde la mañana del 15-dic | Pasar VG-9 a producción |
+| **N-5 (nuevo)** Sitio abierto sin forma de pagar | **Abierto, alto** | Producción acepta reservas, pero el pago en línea aún no está activo | No difundir el enlace hasta activar el pago o publicar los datos de Yape y transferencia |
+| **N-6 (nuevo)** Fecha de inicio equivocada | **Abierto, alto** | La web anuncia el 1-mar-2027; el cliente habla de enero (E-02.4) | Confirmar el día (P-25) y corregir el periodo antes de matricular |
+| **N-7 (nuevo)** Pérdida de datos | **Mitigado en parte** | Respaldo diario en el propio VPS desde el 15-dic | Copiarlo fuera del servidor, cifrarlo y probar una restauración |
+
 ---
 
 ## 5. Acciones correctivas para el día 2
@@ -140,6 +174,14 @@ La desviación es de **−8 pp** y queda un solo día. Acciones:
 | 2 | VG-11 Panel admin y pago manual | André | VG-8 |
 | 3 | Integración en `develop`, despliegue final y prueba de punta a punta | Equipo | Todo lo anterior |
 
+**Lo que falta para la entrega, en orden (corte 2 parcial)**
+
+1. VG-10: endpoint del comprobante.
+2. VG-9: prueba de punta a punta con credenciales de prueba.
+3. Confirmar la fecha de inicio (P-25) y corregir el periodo.
+4. Pase de `develop` a `main` y actualización del VPS.
+5. VG-24: registrar el webhook y cargar las credenciales de la academia, cuando existan.
+
 ---
 
 ## 6. Checklist de autoevaluación (Tabla 50)
@@ -147,6 +189,6 @@ La desviación es de **−8 pp** y queda un solo día. Acciones:
 | Criterio | Cumple |
 |---|---|
 | Existe un mecanismo de seguimiento con frecuencia definida y aplicada de forma consistente | Sí (sección 1): un corte al cierre de cada día |
-| El avance real se compara cuantitativamente contra el avance planificado | Sí (Tabla 7-1): 42 % real frente a 50 % planificado |
-| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-08) |
+| El avance real se compara cuantitativamente contra el avance planificado | Sí (Tabla 7-1): 42 % real frente a 50 % planificado en el corte 1; 68 % en el corte 2 parcial |
+| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-13) |
 | Ante desviaciones significativas, se documentan acciones correctivas concretas | Sí (sección 5 y Tabla 7-5) |
