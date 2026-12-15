@@ -178,7 +178,7 @@ function Precios({ oferta }: { oferta: Oferta }) {
  * carga, si falla o si no hay ninguna forma de pago, no se afirma nada. */
 function textoDePago(sitio: Sitio | undefined): string | null {
   if (sitio?.pago_en_linea) return 'Paga con Yape o tarjeta'
-  if (sitio?.pago_manual) return 'Paga con Yape o transferencia'
+  if (sitio?.pago_manual) return 'Paga con Yape'
   return null
 }
 

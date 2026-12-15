@@ -1,6 +1,6 @@
 # Talentos AQP
 
-Sistema web para la academia de vóley Talentos AQP: registro e inicio de sesión (Google y correo), horarios e inscripciones, y pagos con Mercado Pago.
+Sistema web para la academia de vóley Talentos AQP: registro e inicio de sesión (Google y correo), horarios e inscripciones, y pagos con Yape (código QR).
 
 - Plan y arquitectura: [docs/PLAN.md](docs/PLAN.md)
 - Guía para Claude Code: [CLAUDE.md](CLAUDE.md)
