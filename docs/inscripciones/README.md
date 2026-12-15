@@ -36,7 +36,7 @@ Las decisiones de arquitectura, tecnología y presupuesto del sistema integral e
 | 9. Estándares y herramientas | Borrador |
 | 10. Requerimientos y casos de uso | Borrador |
 | 11. Alternativas | Listo (matrices en `docs/sistema/`) |
-| 12. Evaluación económica | Listo: inversión S/ 1,760, VAN ≈ S/ 2,515, TIR ≈ 18.5 % mensual, recuperación ≈ 4.7 meses |
+| 12. Evaluación económica | Listo: inversión S/ 1,700, VAN ≈ S/ 2,575, TIR ≈ 19.4 % mensual, recuperación ≈ 4.5 meses |
 | 13. Trade-offs | Borrador |
 | 14. Gestión del proyecto | Borrador |
 

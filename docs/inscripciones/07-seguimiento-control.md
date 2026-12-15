@@ -89,7 +89,7 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 | C-05 | 14-dic | Gestión | VG-8 pasa de Daniel a André | Redistribución del equipo | André concentra 7 de las 10 historias de desarrollo (riesgo N-2) | Jira VG-8 |
 | C-06 | 14-dic | Gestión | El backlog se lleva en **Jira** en lugar de GitHub Projects | Herramienta del equipo | Ninguno en alcance | Unidad 6 §1 |
 | C-07 | 14-dic | Costo | VPS InterServer de 3 *slices* en Nueva Jersey, desde la cuenta de un integrante: unos US$ 9 al mes, S/ 405 al año | Matriz de decisión con el costo como criterio principal | Caja: 405 + 60 (dominio) + 140 (reserva) = **S/ 605 ≤ S/ 700** | `docs/sistema/` §3.5.1 |
-| C-08 | 14-dic | **Tiempo** | El proyecto se entrega el **15-dic**: dos días en lugar de las 16 semanas de la Tabla 30 del Perfil | Plazo real del curso y del cliente | Seguimiento por día y no por semana. Solo se construye la Entrega 1. El Perfil se corrigió: cronograma de dos días (Tabla 30) y evaluación económica con el precio real (inversión S/ 1,760, VAN ≈ S/ 2,515, TIR ≈ 18.5 % mensual) | Perfil §1.12 y §1.14 |
+| C-08 | 14-dic | **Tiempo** | El proyecto se entrega el **15-dic**: dos días en lugar de las 16 semanas de la Tabla 30 del Perfil | Plazo real del curso y del cliente | Seguimiento por día y no por semana. Solo se construye la Entrega 1. El Perfil se corrigió: cronograma de dos días (Tabla 30) y evaluación económica con la inversión real del proyecto (S/ 1,700: VAN ≈ S/ 2,575, TIR ≈ 19.4 % mensual) | Perfil §1.12 y §1.14 |
 
 ---
 

@@ -497,7 +497,7 @@ flowchart LR
 | Matrículas por año | 360 (línea base, 1.2) |
 | Tiempo por intervención manual del propietario | 10 min |
 | Valor de la hora del propietario | S/ 20 |
-| Inversión en desarrollo | Precio de la Entrega 1 acordado con la academia: **S/ 1,700** (Jira VG-13). Construida en 2 días por el equipo de 4 |
+| Inversión total del proyecto | **S/ 1,700**, monto acordado con la academia para todo el proyecto (Jira VG-13). Construido en 2 días por el equipo de 4 |
 | Tasa de descuento referencial | 10 % anual (≈ 0.80 % mensual) |
 | Horizonte | 12 meses |
 
@@ -506,12 +506,12 @@ flowchart LR
 | Criterio | Tipo | Resultado |
 |---|---|---|
 | Competencias del equipo, licencias, infraestructura | Técnico | Viable. Stack de código abierto que el equipo domina |
-| Inversión inicial: precio de la Entrega 1 (S/ 1,700) + dominio (S/ 60) | Económico | **S/ 1,760** |
+| Inversión inicial: total del proyecto | Económico | **S/ 1,700** |
 | Costo operativo mensual (VPS) | Económico | ≈ S/ 25 al mes. Las comisiones de Mercado Pago las asume la academia en cada cobro |
 | Beneficio anual: 360 × 4 intervenciones × 10 min = 240 h × S/ 20 | Económico | **S/ 4,800 al año** (S/ 400 al mes) |
-| VAN a 12 meses (flujo neto de S/ 375 al mes) | Financiero | **≈ S/ 2,515 (positivo)** |
-| TIR | Financiero | **≈ 18.5 % mensual**, por encima de la tasa de descuento |
-| Periodo de recuperación | Financiero | **≈ 4.7 meses** |
+| VAN a 12 meses (flujo neto de S/ 375 al mes) | Financiero | **≈ S/ 2,575 (positivo)** |
+| TIR | Financiero | **≈ 19.4 % mensual**, por encima de la tasa de descuento |
+| Periodo de recuperación | Financiero | **≈ 4.5 meses** |
 
 **Conclusión:** el módulo es técnica, económica y financieramente viable bajo los supuestos declarados. El gasto de caja cabe en el presupuesto de S/ 700 del sistema integral.
 
@@ -554,7 +554,7 @@ flowchart LR
 | 3.2 Despliegue final | 15-dic, tarde | 3.1 | Fidel |
 | 3.3–3.4 Manuales, informe y entrega | 15-dic, cierre | 3.2 | Equipo |
 
-**Costos:** desarrollo de la Entrega 1 S/ 1,700 (precio acordado); dominio S/ 60; VPS ≈ S/ 25 al mes (compartido con el sistema integral); licencias S/ 0; comisiones de la pasarela variables, a cargo de la academia. Detalle en 1.12.
+**Costos:** inversión total del proyecto S/ 1,700 (monto acordado); VPS ≈ S/ 25 al mes (compartido con el sistema integral); licencias S/ 0; comisiones de la pasarela variables, a cargo de la academia. Detalle en 1.12.
 
 **Tabla 31. Matriz de riesgos inicial**
 
