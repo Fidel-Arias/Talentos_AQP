@@ -7,10 +7,19 @@ céntimos, horas "HH:MM" y fechas ISO. Si algo cambia aquí, se cambia también 
 
 from datetime import date, datetime
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.modules.inscripciones.models.enums import EstadoInscripcion, Parentesco, Plan, Sexo
+from app.modules.inscripciones.models.enums import (
+    Concepto,
+    EstadoInscripcion,
+    EstadoPago,
+    MedioPago,
+    Parentesco,
+    Plan,
+    Sexo,
+)
 
 Hora = Annotated[str, StringConstraints(pattern=r"^\d{2}:\d{2}$")]  # "08:00", hora de Lima
 Turno = Literal["manana", "tarde"]
@@ -143,3 +152,113 @@ class InscripcionRespuesta(BaseModel):
     fecha_inicio: date  # primer día; para alumnos nuevos, el del examen
     reserva_expira_en: datetime
     motivo_anulacion: str | None
+
+
+# --- Panel admin (VG-11) ----------------------------------------------------------------
+
+MedioManual = Literal[MedioPago.YAPE_DIRECTO, MedioPago.TRANSFERENCIA]  # MEDIOS_MANUALES
+
+
+class ApoderadoAdmin(BaseModel):
+    nombres: str
+    apellidos: str
+    correo: str
+    telefono: str | None
+
+
+class PagoAdmin(BaseModel):
+    medio: MedioPago
+    estado: EstadoPago
+    monto_confirmado_centimos: int | None
+    numero_operacion: str | None
+    fecha_operacion: date | None
+    aprobado_en: datetime | None
+
+
+class InscripcionAdmin(InscripcionRespuesta):
+    """Lo que ve el apoderado, más lo que necesita la secretaria."""
+
+    franja_id: int
+    horario_id: int | None
+    apoderado: ApoderadoAdmin
+    pago: PagoAdmin | None
+
+
+class PaginaInscripciones(BaseModel):
+    items: list[InscripcionAdmin]
+    total: int
+    pagina: int
+    por_pagina: int
+
+
+class PagoManualEntrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    medio: MedioManual
+    numero_operacion: Annotated[str, StringConstraints(pattern=r"^[0-9]{6,20}$")]
+    fecha_operacion: date
+    monto_centimos: Annotated[int, Field(gt=0)]
+
+    @field_validator("fecha_operacion")
+    @classmethod
+    def _no_futura(cls, valor: date) -> date:
+        if valor > datetime.now(ZoneInfo("America/Lima")).date():
+            raise ValueError("La fecha de operación no puede ser futura.")
+        return valor
+
+
+class AnulacionEntrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    motivo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
+class HorarioEntrada(BaseModel):
+    """El horario es de la misma franja; el nivel se pide porque ``matriculada`` lo exige
+    (ck_inscripciones_matriculada) y sus días deben ser los del horario."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    horario_id: int
+    nivel_id: int
+
+
+class TarifaAdmin(BaseModel):
+    id: int
+    concepto: Concepto
+    monto_centimos: int
+    vigente_desde: date
+    vigente_hasta: date | None
+
+
+class TarifaEntrada(BaseModel):
+    """Nuevo precio de un concepto desde una fecha; el anterior se cierra el día previo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    concepto: Concepto
+    monto_centimos: Annotated[int, Field(gt=0)]
+    vigente_desde: date
+
+
+class HorarioAdmin(BaseModel):
+    id: int
+    dias: DiasNivel
+    activo: bool
+
+
+class FranjaAdminRespuesta(BaseModel):
+    id: int
+    sede_id: int
+    sede: str
+    categoria: str
+    hora_inicio: Hora
+    hora_fin: Hora
+    activa: bool
+    horarios: list[HorarioAdmin]
+
+
+class FranjaEntrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    activa: bool

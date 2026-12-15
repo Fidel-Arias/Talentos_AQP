@@ -51,11 +51,11 @@ MEDIODIA = time(12, 0)
 DOMINGO = 7  # isoweekday: las clases son de lunes a sábado (LMV y MJS)
 
 
-def _hoy() -> date:
+def hoy_en_lima() -> date:
     return datetime.now(ZONA_LIMA).date()
 
 
-def _hhmm(valor: time) -> str:
+def hhmm(valor: time) -> str:
     return valor.strftime("%H:%M")
 
 
@@ -90,7 +90,7 @@ def _periodo(db: Session) -> Periodo:
 
 
 def _tarifas(db: Session) -> TarifasOferta:
-    vigentes = repository.tarifas_vigentes(db, _hoy())
+    vigentes = repository.tarifas_vigentes(db, hoy_en_lima())
     if Concepto.MATRICULA not in vigentes or Concepto.MENSUAL not in vigentes:
         raise NoEncontrado("La academia aún no publicó sus precios.")
     return TarifasOferta(
@@ -122,8 +122,8 @@ def _franjas_con_cupos(
             id=f.id,
             sede_id=f.sede_id,
             categoria_id=f.categoria_id,
-            hora_inicio=_hhmm(f.hora_inicio),
-            hora_fin=_hhmm(f.hora_fin),
+            hora_inicio=hhmm(f.hora_inicio),
+            hora_fin=hhmm(f.hora_fin),
             turno="manana" if f.hora_inicio < MEDIODIA else "tarde",
             cupos_libres=max(capacidad.get(f.id, 0) - ocupacion.get(f.id, 0), 0),
         )
@@ -215,7 +215,7 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
         raise ConsentimientoDesactualizado()
 
     # Precio calculado por el servidor y guardado como foto (no cambia si cambia la tarifa).
-    tarifas = repository.tarifas_vigentes(db, _hoy())
+    tarifas = repository.tarifas_vigentes(db, hoy_en_lima())
     monto_matricula = tarifas.get(Concepto.MATRICULA)
     monto_plan = tarifas.get(datos.plan)
     if monto_matricula is None or monto_plan is None:
@@ -279,7 +279,7 @@ def _enmascarar(dni: str | None) -> str:
     return f"{dni[0]}•••••{dni[-2:]}" if dni else ""
 
 
-def _respuesta(detalle: repository.DetalleInscripcion, ahora: datetime) -> InscripcionRespuesta:
+def respuesta_de(detalle: repository.DetalleInscripcion, ahora: datetime) -> InscripcionRespuesta:
     i = detalle.inscripcion
     estado = EstadoInscripcion(i.estado)
     # Una reserva vencida que la limpieza aún no marcó ya no ocupa cupo: se muestra vencida.
@@ -296,8 +296,8 @@ def _respuesta(detalle: repository.DetalleInscripcion, ahora: datetime) -> Inscr
         ),
         sede=detalle.sede,
         categoria=detalle.categoria,
-        hora_inicio=_hhmm(detalle.hora_inicio),
-        hora_fin=_hhmm(detalle.hora_fin),
+        hora_inicio=hhmm(detalle.hora_inicio),
+        hora_fin=hhmm(detalle.hora_fin),
         plan=i.plan,
         estado=estado,
         nivel=detalle.nivel,
@@ -313,14 +313,18 @@ def _respuesta(detalle: repository.DetalleInscripcion, ahora: datetime) -> Inscr
 
 def listar_inscripciones(db: Session, apoderado_id: int) -> list[InscripcionRespuesta]:
     ahora = repository.ahora(db)
-    return [_respuesta(d, ahora) for d in repository.detalle_de_inscripciones(db, apoderado_id)]
+    filtro = repository.FiltroInscripciones(apoderado_id=apoderado_id)
+    return [respuesta_de(d, ahora) for d in repository.buscar_inscripciones(db, filtro)]
 
 
 def obtener_inscripcion(
     db: Session, apoderado_id: int, inscripcion_id: int
 ) -> InscripcionRespuesta:
     """Una inscripción ajena responde igual que una inexistente (404): no se revela que existe."""
-    detalle = repository.detalle_de_inscripciones(db, apoderado_id, inscripcion_id)
+    filtro = repository.FiltroInscripciones(
+        apoderado_id=apoderado_id, inscripcion_id=inscripcion_id
+    )
+    detalle = repository.buscar_inscripciones(db, filtro)
     if not detalle:
         raise NoEncontrado("La inscripción no existe.")
-    return _respuesta(detalle[0], repository.ahora(db))
+    return respuesta_de(detalle[0], repository.ahora(db))

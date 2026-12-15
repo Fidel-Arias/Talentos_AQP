@@ -1,0 +1,70 @@
+// Contrato de /api/v1/inscripciones/admin (VG-11). Sale de backend/app/modules/inscripciones/
+// schemas.py (sección "Panel admin"). Montos en céntimos y horas "HH:MM" de Lima.
+import type { EstadoInscripcion, Inscripcion } from '../inscripciones/tipos'
+
+export type MedioManual = 'yape_directo' | 'transferencia'
+export type MedioPago = MedioManual | 'yape_pasarela' | 'tarjeta_pasarela'
+export type EstadoPago = 'pendiente' | 'aprobado' | 'rechazado' | 'por_devolver' | 'devuelto'
+export type Concepto = 'matricula' | 'mensual' | 'semestral' | 'anual'
+
+export interface PagoAdmin {
+  medio: MedioPago
+  estado: EstadoPago
+  monto_confirmado_centimos: number | null
+  numero_operacion: string | null
+  fecha_operacion: string | null
+  aprobado_en: string | null
+}
+
+export interface InscripcionAdmin extends Inscripcion {
+  franja_id: number
+  horario_id: number | null
+  apoderado: { nombres: string; apellidos: string; correo: string; telefono: string | null }
+  pago: PagoAdmin | null
+}
+
+export interface PaginaInscripciones {
+  items: InscripcionAdmin[]
+  total: number
+  pagina: number
+  por_pagina: number
+}
+
+export interface FiltrosInscripciones {
+  sede_id?: number
+  franja_id?: number
+  estado?: EstadoInscripcion
+  pagina?: number
+}
+
+export interface PagoManual {
+  medio: MedioManual
+  numero_operacion: string
+  fecha_operacion: string // ISO date
+  monto_centimos: number
+}
+
+export interface Tarifa {
+  id: number
+  concepto: Concepto
+  monto_centimos: number
+  vigente_desde: string
+  vigente_hasta: string | null
+}
+
+export interface NuevaTarifa {
+  concepto: Concepto
+  monto_centimos: number
+  vigente_desde: string
+}
+
+export interface FranjaAdmin {
+  id: number
+  sede_id: number
+  sede: string
+  categoria: string
+  hora_inicio: string
+  hora_fin: string
+  activa: boolean
+  horarios: { id: number; dias: { codigo: string; nombre: string }; activo: boolean }[]
+}
