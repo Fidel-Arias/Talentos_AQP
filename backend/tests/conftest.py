@@ -7,6 +7,7 @@ se migra con Alembic al iniciar la sesión de pytest.
 
 import os
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
@@ -23,12 +24,14 @@ os.environ["DATABASE_URL"] = _url.render_as_string(hide_password=False)
 
 import pytest  # noqa: E402
 from alembic.config import Config  # noqa: E402
+from ayudas import usuario  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from alembic import command  # noqa: E402
-from app.db.session import engine  # noqa: E402
+from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.modules.auth.limitador import limitador_login  # noqa: E402
+from app.modules.inscripciones.models import Periodo  # noqa: E402
 
 _BACKEND = Path(__file__).resolve().parent.parent
 
@@ -90,3 +93,27 @@ def db() -> Iterator[Session]:
 def client() -> TestClient:
     # https: la cookie del refresh es Secure y el cliente no la reenvía por http.
     return TestClient(create_app(), base_url="https://testserver")
+
+
+# --- Inscripciones (VG-8 y VG-11) ---------------------------------------------------------
+
+
+@pytest.fixture
+def periodo() -> int:
+    with SessionLocal() as db:
+        nuevo = Periodo(
+            nombre="2027",
+            fecha_inicio_clases=date(2027, 3, 1),
+            fecha_fin=date(2027, 12, 20),
+            fecha_corte_edad=date(2027, 3, 1),
+            minutos_reserva=30,
+            inscripciones_abiertas=True,
+        )
+        db.add(nuevo)
+        db.commit()
+        return nuevo.id
+
+
+@pytest.fixture
+def apoderado() -> tuple[int, dict[str, str]]:
+    return usuario()

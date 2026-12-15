@@ -56,3 +56,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# tests/ayudas.py: ayudas compartidas entre archivos de tests y el conftest.
+pythonpath = ["tests"]
