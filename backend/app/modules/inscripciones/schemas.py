@@ -101,7 +101,7 @@ class Oferta(BaseModel):
 class Sugerencias(BaseModel):
     edad: int  # a la fecha de corte del periodo
     # Todas las que admiten esa edad y sexo (vacía = no hay categoría). Pueden ser varias:
-    # p. ej., a los 7 años, "Niños 5–9" en la mañana y "Niños 6–11" en la tarde.
+    # p. ej., a los 7 años, "Niños 6–9" en la mañana y "Niños 6–11" en la tarde.
     categorias: list[CategoriaOferta]
     franjas: list[FranjaOferta]  # compatibles y con cupo
 

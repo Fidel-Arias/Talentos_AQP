@@ -84,7 +84,7 @@ const VENCIDA: Inscripcion = {
   periodo: '2027',
   alumno: { nombres: 'Luis', apellidos: 'Pérez', dni_enmascarado: '7•••••99' },
   sede: 'Don Bosco',
-  categoria: 'Niños 5–9',
+  categoria: 'Niños 6–9',
   hora_inicio: '08:00',
   hora_fin: '09:30',
   plan: 'mensual',

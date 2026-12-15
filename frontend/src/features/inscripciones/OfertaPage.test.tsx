@@ -55,7 +55,7 @@ describe('OfertaPage', () => {
     renderizar()
     const inscribir = await screen.findByRole('link', { name: /Inscribir en Señoritas 13–17/ })
     expect(inscribir).toHaveAttribute('href', '/matricula?franja=1')
-    expect(screen.queryByRole('link', { name: /Inscribir en Niños 5–9/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Inscribir en Niños 6–9/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Matricular' })).toHaveAttribute('href', '/matricula')
   })
 
