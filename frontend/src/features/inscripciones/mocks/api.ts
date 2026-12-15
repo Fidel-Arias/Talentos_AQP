@@ -3,7 +3,8 @@
 // - DNI 00000000 → ALUMNO_YA_REGISTRADO.
 // - Un DNI con inscripción activa → MATRICULA_DUPLICADA.
 // - Franja sin cupos → CUPO_AGOTADO. Franja de otra categoría → CATEGORIA_INCOMPATIBLE.
-// - "Pagar" vuelve a /pago/exito como si Checkout Pro hubiera aprobado el pago.
+// - "Pagar" (POST /inscripciones/{id}/pagos) vuelve a /pago/exito?external_reference=<id> como
+//   si Checkout Pro hubiera aprobado el pago. Pagar dos veces → ESTADO_NO_PERMITE.
 // - "Descargar comprobante" pide al backend el PDF de ejemplo (solo existe en desarrollo).
 // El estado se guarda en sessionStorage para sobrevivir a la redirección del pago.
 import { apiArchivo, ErrorApi } from '../../../api/client'
@@ -183,7 +184,11 @@ export const apiSimulada: InscripcionesApi = {
     if (inscripcion.estado === 'vencida') {
       throw error(410, 'RESERVA_VENCIDA', 'La reserva de cupo venció. Vuelve a inscribirte.')
     }
-    // Simula que Mercado Pago aprobó el pago y notificó por webhook.
+    if (inscripcion.estado !== 'pendiente_pago') {
+      throw error(409, 'ESTADO_NO_PERMITE', 'La inscripción ya no admite un pago.')
+    }
+    // Simula que Mercado Pago aprobó el pago y que el webhook ya llegó (en el backend real la
+    // confirmación puede tardar unos segundos tras volver a /pago/exito).
     inscripcion.estado = 'pendiente_examen'
     guardar()
     return { init_point: `/pago/exito?external_reference=${id}` }

@@ -8,7 +8,7 @@
 > - En 13–17 años **solo hay categoría de señoritas**.
 > - Al alumno se le asigna **un horario**, sin cancha ni grupo dentro de él.
 >
-> **Implementación (VG-5, PR #5, 14-dic):** en la Entrega 1 se crearon todas las tablas salvo `examenes_rendimiento`, `cambios_sugeridos`, `notificaciones` y `auditoria`. Ajustes: `pagos.medio` acepta `transferencia`, el voucher es único por medio (`ux_pagos_operacion`) y se quitó `ux_pagos_pendiente` (con Checkout Pro el pago se registra al llegar el webhook).
+> **Implementación (VG-5, PR #5, 14-dic):** en la Entrega 1 se crearon todas las tablas salvo `examenes_rendimiento`, `cambios_sugeridos`, `notificaciones` y `auditoria`. Ajustes: `pagos.medio` acepta `transferencia`, y el voucher es único por medio (`ux_pagos_operacion`). Con Checkout Pro el pago se registra al llegar el webhook. `ux_pagos_pendiente` se quitó al inicio y se repuso en VG-30.
 >
 > **Motor:** PostgreSQL 16 (Unidad 2). **Migraciones:** Alembic.
 > **Convenciones:**

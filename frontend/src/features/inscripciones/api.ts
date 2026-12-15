@@ -20,7 +20,11 @@ export interface InscripcionesApi {
   obtenerSugerencias(fechaNacimiento: string, sexo: Sexo): Promise<Sugerencias>
   crearInscripcion(datos: NuevaInscripcion): Promise<Inscripcion>
   listarInscripciones(): Promise<Inscripcion[]>
-  /** Crea la preferencia de Checkout Pro y devuelve la URL a la que se redirige (VG-9). */
+  /**
+   * Crea la preferencia de Checkout Pro (POST /inscripciones/{id}/pagos) y devuelve la URL a la
+   * que se redirige (VG-9). Errores: 410 RESERVA_VENCIDA, 409 ESTADO_NO_PERMITE,
+   * 503 PAGO_NO_DISPONIBLE, 502 ERROR_PASARELA.
+   */
   iniciarPago(id: number): Promise<PreferenciaPago>
   /** Comprobante de matrícula en PDF (VG-10). Solo el dueño de la inscripción o un admin. */
   descargarComprobante(id: number): Promise<Blob>
@@ -35,7 +39,7 @@ export const apiReal: InscripcionesApi = {
     ),
   crearInscripcion: (datos) => apiPost<Inscripcion>('/inscripciones', datos),
   listarInscripciones: () => apiGet<Inscripcion[]>('/inscripciones'),
-  iniciarPago: (id) => apiPost<PreferenciaPago>(`/inscripciones/${id}/checkout`, {}),
+  iniciarPago: (id) => apiPost<PreferenciaPago>(`/inscripciones/${id}/pagos`, {}),
   descargarComprobante: (id) => apiArchivo(`/inscripciones/${id}/comprobante`),
 }
 
@@ -77,10 +81,17 @@ export function useCrearInscripcion() {
   })
 }
 
-export function useMisInscripciones() {
+/**
+ * `refetchInterval` decide, con los datos actuales, cada cuántos ms volver a consultar
+ * (`false` = no). Lo usa la página de retorno del pago para esperar la confirmación.
+ */
+export function useMisInscripciones(
+  refetchInterval?: (datos: Inscripcion[] | undefined) => number | false,
+) {
   return useQuery({
     queryKey: claves.inscripciones,
     queryFn: () => inscripcionesApi.listarInscripciones(),
+    refetchInterval: refetchInterval ? (consulta) => refetchInterval(consulta.state.data) : false,
   })
 }
 
