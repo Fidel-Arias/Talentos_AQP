@@ -111,6 +111,7 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | C-11 | 15-dic | Alcance | Franja de la tarde: niños de 6 a 11 años, 13:30–15:00 en Don Bosco | Respuesta del cliente (E-02.3) | 120 cupos más (480 en total). Un niño de esa edad puede elegir mañana o tarde | PR #24, VG-12 |
 | C-12 | 15-dic | Alcance | El pago en línea excluye el **efectivo** en agentes y cajeros | Puede tardar más que los 30 minutos de la reserva | La familia paga con Yape o tarjeta | PR #25, VG-9 |
 | C-13 | 15-dic | Costo ⚠️ | El VPS en uso muestra 1 CPU y unos 4 GB, no los 3 vCPU y 6 GB de C-07 | Sin explicación todavía | Alcanza para la carga actual. Verificar el plan contratado y su costo | VG-24 |
+| C-14 | 15-dic | Gestión | Despliegue automático al mezclar en `main` | Los despliegues a mano dependían de una sola persona | Todo lo que llegue a `main` va a producción: hay que proteger la rama | VG-24 |
 
 ---
 
@@ -197,5 +198,5 @@ Hecho el 15-dic: VPS actualizado dos veces con respaldo previo, datos de pago ca
 |---|---|
 | Existe un mecanismo de seguimiento con frecuencia definida y aplicada de forma consistente | Sí (sección 1): un corte al cierre de cada día |
 | El avance real se compara cuantitativamente contra el avance planificado | Sí (Tabla 7-1): 42 % real frente a 50 % planificado en el corte 1; 74 % en el corte 2 parcial |
-| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-13) |
+| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-14) |
 | Ante desviaciones significativas, se documentan acciones correctivas concretas | Sí (sección 5 y Tabla 7-5) |
