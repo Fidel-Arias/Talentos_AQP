@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
 from app.core.errors import CapturaInvalida
-from app.db.session import DbSession
+from app.db.session import DbSession, RutaTransaccional
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
@@ -32,9 +32,11 @@ from app.modules.inscripciones.schemas import (
     Sugerencias,
 )
 
-router = APIRouter(prefix="/inscripciones", tags=["inscripciones"])
+router = APIRouter(prefix="/inscripciones", tags=["inscripciones"], route_class=RutaTransaccional)
 # Solo se monta con ENTORNO=desarrollo (app.main).
-router_desarrollo = APIRouter(prefix="/inscripciones", tags=["inscripciones (desarrollo)"])
+router_desarrollo = APIRouter(
+    prefix="/inscripciones", tags=["inscripciones (desarrollo)"], route_class=RutaTransaccional
+)
 
 ApoderadoDep = Annotated[ClaimsAcceso, Depends(require_role(Rol.APODERADO))]
 
