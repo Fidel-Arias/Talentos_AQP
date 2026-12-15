@@ -127,8 +127,10 @@ def apoderado() -> tuple[int, dict[str, str]]:
 
 
 @pytest.fixture
-def pasarela(client: TestClient) -> PasarelaFalsa:
-    """Mercado Pago falso inyectado en la app del ``client``."""
+def pasarela(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> PasarelaFalsa:
+    """Mercado Pago falso inyectado en la app del ``client``, con el pago en línea configurado."""
+    monkeypatch.setattr(get_settings(), "mp_access_token", "token-de-prueba")
+    monkeypatch.setattr(get_settings(), "mp_webhook_secret", SECRETO)
     falsa = PasarelaFalsa()
     instalar(client.app, falsa)
     return falsa

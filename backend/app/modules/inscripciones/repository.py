@@ -46,6 +46,25 @@ def periodo_vigente(db: Session) -> Periodo | None:
     ).first()
 
 
+def mover_fecha_de_inicio(
+    db: Session,
+    periodo_id: int,
+    inicio_anterior: date,
+    estados: Sequence[EstadoInscripcion],
+    nueva_fecha: date,
+) -> None:
+    """Mueve el primer día de las inscripciones del periodo que lo tenían en ``inicio_anterior``."""
+    db.execute(
+        update(Inscripcion)
+        .where(
+            Inscripcion.periodo_id == periodo_id,
+            Inscripcion.fecha_inicio == inicio_anterior,
+            Inscripcion.estado.in_(estados),
+        )
+        .values(fecha_inicio=nueva_fecha)
+    )
+
+
 def tarifas_vigentes(db: Session, hoy: date) -> dict[str, int]:
     filas = db.execute(
         select(Tarifa.concepto, Tarifa.monto_centimos).where(

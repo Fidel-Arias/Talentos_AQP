@@ -4,9 +4,13 @@ import { useCambiarPeriodo, usePeriodo } from './api'
 import { mensajeError } from './errores'
 import type { CambioPeriodo, Periodo } from './tipos'
 
+const MINUTOS_MIN = 10
+const MINUTOS_MAX = 1440
+
 // P-15, pestaña Periodo: fechas del periodo y apertura de inscripciones, sin SQL.
 // Cambiar el inicio de clases mueve el primer día de las inscripciones activas (sale en el
-// comprobante). La fecha de corte de edad solo afecta a las inscripciones nuevas.
+// comprobante). La fecha de corte de edad y la duración de la reserva solo afectan a las
+// inscripciones nuevas.
 
 export default function PeriodoAdmin() {
   const { data: periodo, isPending, isError, error } = usePeriodo()
@@ -34,8 +38,11 @@ function FormularioPeriodo({
     fecha_inicio_clases: periodo.fecha_inicio_clases,
     fecha_corte_edad: periodo.fecha_corte_edad,
     fecha_fin: periodo.fecha_fin,
+    minutos_reserva: periodo.minutos_reserva,
     inscripciones_abiertas: periodo.inscripciones_abiertas,
   })
+  // Texto, para poder detectar un campo vacío o con decimales antes de convertirlo.
+  const [minutos, setMinutos] = useState(String(periodo.minutos_reserva))
   const [aviso, setAviso] = useState<string | null>(null)
 
   function campo(nombre: keyof CambioPeriodo, valor: string | boolean) {
@@ -52,8 +59,18 @@ function FormularioPeriodo({
       setAviso('La fecha de fin debe ser posterior al inicio de clases.')
       return
     }
+    const reserva = Number(minutos)
+    if (
+      minutos.trim() === '' ||
+      !Number.isInteger(reserva) ||
+      reserva < MINUTOS_MIN ||
+      reserva > MINUTOS_MAX
+    ) {
+      setAviso(`La reserva debe durar entre ${MINUTOS_MIN} y ${MINUTOS_MAX} minutos.`)
+      return
+    }
     setAviso(null)
-    cambiar.mutate(datos)
+    cambiar.mutate({ ...datos, minutos_reserva: reserva })
   }
 
   return (
@@ -63,7 +80,7 @@ function FormularioPeriodo({
         {formatoFecha(periodo.fecha_inicio_clases)} al {formatoFecha(periodo.fecha_fin)}.
         Inscripciones {periodo.inscripciones_abiertas ? 'abiertas' : 'cerradas'}.
       </p>
-      <form className="formulario-admin" onSubmit={enviar} aria-label="Cambiar periodo">
+      <form className="formulario-admin" onSubmit={enviar} aria-label="Cambiar periodo" noValidate>
         <h3>Cambiar periodo</h3>
         <label>
           Inicio de clases (día del examen)
@@ -89,6 +106,22 @@ function FormularioPeriodo({
             onChange={(e) => campo('fecha_fin', e.target.value)}
           />
         </label>
+        <label>
+          Duración de la reserva (minutos)
+          <input
+            type="number"
+            min={MINUTOS_MIN}
+            max={MINUTOS_MAX}
+            step={1}
+            value={minutos}
+            onChange={(e) => setMinutos(e.target.value)}
+          />
+        </label>
+        <p className="nota">
+          Con pagos manuales (Yape o transferencia) se recomienda {MINUTOS_MAX} (24 horas): la
+          academia necesita tiempo para registrar el pago. El cambio solo afecta a las reservas
+          nuevas; las que ya existen conservan su plazo.
+        </p>
         <label className="opcion">
           <input
             type="checkbox"

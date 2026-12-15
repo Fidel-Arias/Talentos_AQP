@@ -9,18 +9,26 @@ const INSCRIPCION = {
   id: 7,
   codigo: 'INS-0007',
   monto_total_centimos: 21000,
+  reserva_expira_en: '2027-03-01T15:30:00Z',
 } as Inscripcion
 
-function renderizar() {
+function renderizar(abierto?: boolean) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <PagoManual inscripcion={INSCRIPCION} />
+      <PagoManual inscripcion={INSCRIPCION} abierto={abierto} />
     </QueryClientProvider>,
   )
 }
 
-const VACIO: DatosPagoManual = { titular: null, yape: null, banco: null, cuenta: null, cci: null }
+const VACIO: DatosPagoManual = {
+  titular: null,
+  yape: null,
+  banco: null,
+  cuenta: null,
+  cci: null,
+  pago_en_linea: true,
+}
 
 describe('PagoManual', () => {
   afterEach(() => vi.restoreAllMocks())
@@ -32,6 +40,7 @@ describe('PagoManual', () => {
       banco: 'BCP',
       cuenta: '111',
       cci: '222',
+      pago_en_linea: true,
     })
     renderizar()
 
@@ -60,5 +69,34 @@ describe('PagoManual', () => {
     expect(await screen.findByText('900000000')).toBeInTheDocument()
     expect(screen.queryByText('CCI')).not.toBeInTheDocument()
     expect(screen.queryByText('Titular')).not.toBeInTheDocument()
+  })
+
+  it('es honesto: el pago cuenta cuando la academia lo registra y el fin de la reserva es el límite', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
+      ...VACIO,
+      yape: '900000000',
+    })
+    renderizar()
+    await screen.findByText('900000000')
+    const nota = document.querySelector('.nota')
+    expect(nota).toHaveTextContent(/cuenta cuando la academia lo registra/i)
+    expect(nota).toHaveTextContent(/lo antes posible/i)
+    expect(nota).toHaveTextContent(/voucher/i)
+    expect(nota).toHaveTextContent('lun 1 mar 2027, 10:30')
+    expect(nota).toHaveTextContent('INS-0007')
+    expect(nota).not.toHaveTextContent(/garantiza|asegura/i)
+  })
+
+  it('plegado por defecto y abierto si se pide', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
+      ...VACIO,
+      yape: '900000000',
+    })
+    const { unmount } = renderizar()
+    expect((await screen.findByText('900000000')).closest('details')).not.toHaveAttribute('open')
+    unmount()
+    renderizar(true)
+    expect((await screen.findByText('900000000')).closest('details')).toHaveAttribute('open')
+    expect(screen.getByText('Cómo pagar: Yape o transferencia')).toBeInTheDocument()
   })
 })

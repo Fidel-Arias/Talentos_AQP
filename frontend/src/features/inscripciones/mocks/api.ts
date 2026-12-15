@@ -209,6 +209,7 @@ export const apiSimulada: InscripcionesApi = {
       banco: 'BCP',
       cuenta: '000-00000000-0-00',
       cci: '00000000000000000000',
+      pago_en_linea: true,
     }
   },
 }
