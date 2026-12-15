@@ -15,6 +15,7 @@ from app.modules.auth.seguridad import emitir_access_token
 from app.modules.inscripciones import consentimiento
 
 CAPACIDAD = 60
+CAPACIDAD_DIAS = 30  # mañana: cada grupo de días (L-M-V o M-J-S), 2 canchas x 15
 URL = "/api/v1/inscripciones"
 
 
@@ -56,8 +57,19 @@ def nivel_id(nombre: str = "Básico") -> int:
     return int(valor)
 
 
-def llenar(periodo_id: int, franja_id: int, n: int, estado: str, minutos: int = 30) -> None:
-    """Inserta ``n`` inscripciones de otros alumnos en la franja (``minutos`` < 0: vencidas)."""
+def llenar(
+    periodo_id: int,
+    franja_id: int,
+    n: int,
+    estado: str,
+    minutos: int = 30,
+    dias: str | None = None,
+) -> None:
+    """Inserta ``n`` inscripciones de otros alumnos en la franja (``minutos`` < 0: vencidas).
+
+    Con ``dias`` ("LMV" o "MJS") quedan en ese horario; sin ``dias``, sin horario (como las
+    hechas antes de elegir nivel, que cuentan en todos los grupos de días).
+    """
     with SessionLocal() as db:
         db.execute(
             text(
@@ -78,12 +90,16 @@ def llenar(periodo_id: int, franja_id: int, n: int, estado: str, minutos: int = 
                 )
                 INSERT INTO inscripciones (alumno_id, periodo_id, franja_id, consentimiento_id,
                   plan, monto_matricula_centimos, monto_plan_centimos, fecha_inicio, estado,
-                  reserva_expira_en, codigo_carnet)
+                  reserva_expira_en, codigo_carnet, horario_id, nivel_id)
                 SELECT alumno_id, :periodo, :franja, id, 'mensual', 3000, 17000,
                   DATE '2027-03-01', CAST(:estado AS varchar),
                   now() + make_interval(mins => CAST(:minutos AS int)),
                   CASE WHEN CAST(:estado AS varchar) <> 'pendiente_pago'
-                       THEN substr(md5(random()::text || alumno_id), 1, 22) END
+                       THEN substr(md5(random()::text || alumno_id), 1, 22) END,
+                  (SELECT ho.id FROM horarios ho JOIN grupos_dias g ON g.id = ho.grupo_dias_id
+                   WHERE ho.franja_id = :franja AND g.codigo = CAST(:dias AS varchar)),
+                  (SELECT n.id FROM niveles n JOIN grupos_dias g ON g.id = n.grupo_dias_id
+                   WHERE g.codigo = CAST(:dias AS varchar) ORDER BY n.orden LIMIT 1)
                 FROM co
                 """
             ),
@@ -95,6 +111,7 @@ def llenar(periodo_id: int, franja_id: int, n: int, estado: str, minutos: int = 
                 "franja": franja_id,
                 "estado": estado,
                 "minutos": minutos,
+                "dias": dias,
             },
         )
         db.commit()
