@@ -178,13 +178,13 @@ def test_franjas_iniciales_con_sus_horas(db: Session) -> None:
     assert {tuple(fila) for fila in filas} == esperado
 
 
-def test_la_franja_de_varones_18_queda_inactiva_y_las_demas_activas(db: Session) -> None:
-    # Pendiente con el cliente: cómo se inscriben los adultos (consentimiento y edad del form).
+def test_todas_las_franjas_activas_tambien_varones_18(db: Session) -> None:
+    # Los adultos se inscriben como titulares (migración d5f2a7c9e831).
     filas = db.execute(
         select(Categoria.nombre, Franja.activa).join(Categoria, Categoria.id == Franja.categoria_id)
     ).all()
-    assert {nombre for nombre, activa in filas if not activa} == {"Varones 18+"}
-    assert sum(1 for _, activa in filas if activa) == 9
+    assert all(activa for _, activa in filas)
+    assert len(filas) == 10
 
 
 def test_cupos_por_horario_30_en_la_manana_y_60_en_la_tarde_y_noche(db: Session) -> None:
