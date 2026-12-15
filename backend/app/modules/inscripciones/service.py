@@ -1,0 +1,326 @@
+"""Reglas de la oferta y de la inscripción con reserva de cupo (VG-8).
+
+Diseño de la solución §5 y §6.1; diseño de datos §4.4 (orden de bloqueo) y §4.5
+(ocupación). Los errores son subclases de ``ErrorDominio``; el router no captura nada.
+"""
+
+from collections.abc import Sequence
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import (
+    AlumnoYaRegistrado,
+    CategoriaIncompatible,
+    ConsentimientoDesactualizado,
+    CupoAgotado,
+    InscripcionesCerradas,
+    MatriculaDuplicada,
+    NoEncontrado,
+    PlanSinPrecio,
+)
+from app.modules.inscripciones import consentimiento, repository
+from app.modules.inscripciones.models import (
+    Alumno,
+    Categoria,
+    Consentimiento,
+    Franja,
+    Inscripcion,
+    Periodo,
+)
+from app.modules.inscripciones.models.enums import Concepto, EstadoInscripcion, Sexo
+from app.modules.inscripciones.schemas import (
+    AlumnoInscripcion,
+    CategoriaOferta,
+    DiasNivel,
+    FranjaOferta,
+    InscripcionRespuesta,
+    NivelOferta,
+    NuevaInscripcion,
+    Oferta,
+    PeriodoOferta,
+    SedeOferta,
+    Sugerencias,
+    TarifasOferta,
+)
+
+ZONA_LIMA = ZoneInfo("America/Lima")
+MEDIODIA = time(12, 0)
+DOMINGO = 7  # isoweekday: las clases son de lunes a sábado (LMV y MJS)
+
+
+def _hoy() -> date:
+    return datetime.now(ZONA_LIMA).date()
+
+
+def _hhmm(valor: time) -> str:
+    return valor.strftime("%H:%M")
+
+
+def edad_a_fecha(fecha_nacimiento: date, fecha_corte: date) -> int:
+    """Años cumplidos a la fecha de corte del periodo."""
+    cumplio = (fecha_corte.month, fecha_corte.day) >= (fecha_nacimiento.month, fecha_nacimiento.day)
+    return fecha_corte.year - fecha_nacimiento.year - (0 if cumplio else 1)
+
+
+def admite(categoria: Categoria, edad: int, sexo: Sexo) -> bool:
+    return categoria.edad_min <= edad <= categoria.edad_max and categoria.sexo in (None, sexo)
+
+
+def fecha_de_inicio(periodo: Periodo, hoy: date) -> date:
+    """Primer día que se presenta (RF-12); para un alumno nuevo, el día del examen.
+
+    El inicio de clases del periodo o, si ya empezaron, el siguiente día de clase.
+    """
+    if hoy < periodo.fecha_inicio_clases:
+        return periodo.fecha_inicio_clases
+    dia = hoy + timedelta(days=1)
+    while dia.isoweekday() == DOMINGO:
+        dia += timedelta(days=1)
+    return dia
+
+
+def _periodo(db: Session) -> Periodo:
+    periodo = repository.periodo_vigente(db)
+    if periodo is None:
+        raise NoEncontrado("Todavía no hay un periodo de inscripciones.")
+    return periodo
+
+
+def _tarifas(db: Session) -> TarifasOferta:
+    vigentes = repository.tarifas_vigentes(db, _hoy())
+    if Concepto.MATRICULA not in vigentes or Concepto.MENSUAL not in vigentes:
+        raise NoEncontrado("La academia aún no publicó sus precios.")
+    return TarifasOferta(
+        matricula=vigentes[Concepto.MATRICULA],
+        mensual=vigentes[Concepto.MENSUAL],
+        semestral=vigentes.get(Concepto.SEMESTRAL),
+        anual=vigentes.get(Concepto.ANUAL),
+    )
+
+
+def _categoria(categoria: Categoria) -> CategoriaOferta:
+    return CategoriaOferta(
+        id=categoria.id,
+        nombre=categoria.nombre,
+        edad_min=categoria.edad_min,
+        edad_max=categoria.edad_max,
+        sexo=Sexo(categoria.sexo) if categoria.sexo else None,
+    )
+
+
+def _franjas_con_cupos(
+    db: Session, periodo: Periodo, franjas: Sequence[Franja]
+) -> list[FranjaOferta]:
+    ids = [f.id for f in franjas]
+    capacidad = repository.capacidad_por_franja(db, ids)
+    ocupacion = repository.ocupacion_por_franja(db, periodo.id, ids)
+    return [
+        FranjaOferta(
+            id=f.id,
+            sede_id=f.sede_id,
+            categoria_id=f.categoria_id,
+            hora_inicio=_hhmm(f.hora_inicio),
+            hora_fin=_hhmm(f.hora_fin),
+            turno="manana" if f.hora_inicio < MEDIODIA else "tarde",
+            cupos_libres=max(capacidad.get(f.id, 0) - ocupacion.get(f.id, 0), 0),
+        )
+        for f in franjas
+    ]
+
+
+# --- Oferta (público) ---------------------------------------------------------------------
+
+
+def obtener_oferta(db: Session) -> Oferta:
+    periodo = _periodo(db)
+    return Oferta(
+        periodo=PeriodoOferta.model_validate(periodo, from_attributes=True),
+        tarifas=_tarifas(db),
+        sedes=[
+            SedeOferta(id=s.id, nombre=s.nombre, direccion=s.direccion)
+            for s in repository.sedes_activas(db)
+        ],
+        categorias=[_categoria(c) for c in repository.categorias(db)],
+        niveles=[
+            NivelOferta(
+                id=nivel.id,
+                nombre=nivel.nombre,
+                orden=nivel.orden,
+                dias=DiasNivel(codigo=grupo.codigo, nombre=grupo.nombre),
+            )
+            for nivel, grupo in repository.niveles_con_dias(db)
+        ],
+        franjas=_franjas_con_cupos(db, periodo, repository.franjas_ofertadas(db)),
+    )
+
+
+def obtener_sugerencias(db: Session, fecha_nacimiento: date, sexo: Sexo) -> Sugerencias:
+    periodo = _periodo(db)
+    edad = edad_a_fecha(fecha_nacimiento, periodo.fecha_corte_edad)
+    categoria = next((c for c in repository.categorias(db) if admite(c, edad, sexo)), None)
+    if categoria is None:
+        return Sugerencias(edad=edad, categoria=None, franjas=[])
+    franjas = _franjas_con_cupos(db, periodo, repository.franjas_ofertadas(db, categoria.id))
+    return Sugerencias(
+        edad=edad,
+        categoria=_categoria(categoria),
+        franjas=[f for f in franjas if f.cupos_libres > 0],
+    )
+
+
+# --- Inscripción --------------------------------------------------------------------------
+
+
+def _alumno(db: Session, apoderado_id: int, datos: NuevaInscripcion) -> Alumno:
+    """Crea el alumno o reutiliza el del mismo apoderado con ese DNI."""
+    entrada = datos.alumno
+    alumno = repository.alumno_por_dni(db, entrada.dni)
+    if alumno is not None and alumno.apoderado_id != apoderado_id:
+        # El mensaje no revela que el DNI existe; el propietario verifica y reasigna.
+        raise AlumnoYaRegistrado()
+    if alumno is None:
+        alumno = Alumno(apoderado_id=apoderado_id, dni=entrada.dni)
+    # Lo último que escribió el apoderado (rectificación de sus propios datos).
+    alumno.nombres = entrada.nombres
+    alumno.apellidos = entrada.apellidos
+    alumno.fecha_nacimiento = entrada.fecha_nacimiento
+    alumno.sexo = entrada.sexo
+    _guardar(db, alumno)
+    return alumno
+
+
+def _guardar(db: Session, *objetos: Alumno | Consentimiento | Inscripcion) -> None:
+    """``flush`` que traduce las restricciones únicas a errores de dominio (409, no 500)."""
+    try:
+        repository.agregar(db, *objetos)
+    except IntegrityError as error:
+        restriccion = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
+        # ux_inscripcion_activa: dos peticiones del mismo alumno a la vez (§4.4, paso 3).
+        # uq_alumnos_dni: doble envío del mismo alumno nuevo.
+        if restriccion in ("ux_inscripcion_activa", "uq_alumnos_dni"):
+            raise MatriculaDuplicada() from error
+        raise
+
+
+def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -> int:
+    """Reserva el cupo en la franja y deja la inscripción en ``pendiente_pago``."""
+    periodo = repository.periodo_vigente(db)
+    if periodo is None or not periodo.inscripciones_abiertas:
+        raise InscripcionesCerradas()
+    huella = consentimiento.huella(datos.consentimiento.version)
+    if datos.consentimiento.version != consentimiento.VERSION_VIGENTE or huella is None:
+        raise ConsentimientoDesactualizado()
+
+    # Precio calculado por el servidor y guardado como foto (no cambia si cambia la tarifa).
+    tarifas = repository.tarifas_vigentes(db, _hoy())
+    monto_matricula = tarifas.get(Concepto.MATRICULA)
+    monto_plan = tarifas.get(datos.plan)
+    if monto_matricula is None or monto_plan is None:
+        raise PlanSinPrecio()
+
+    franja = repository.franja_ofertada(db, datos.franja_id)
+    if franja is None:
+        raise NoEncontrado("La franja no existe.")
+    categoria = db.get_one(Categoria, franja.categoria_id)
+    edad = edad_a_fecha(datos.alumno.fecha_nacimiento, periodo.fecha_corte_edad)
+    if not admite(categoria, edad, datos.alumno.sexo):
+        raise CategoriaIncompatible()
+
+    alumno = _alumno(db, apoderado_id, datos)
+
+    # Orden de bloqueo del §4.4: vencer sus reservas viejas, bloquear la franja, contar.
+    repository.vencer_reservas_del_alumno(db, alumno.id, periodo.id)
+    if repository.tiene_inscripcion_activa(db, alumno.id, periodo.id):
+        raise MatriculaDuplicada()
+    repository.bloquear_franja(db, franja.id)
+    capacidad = repository.capacidad_por_franja(db, [franja.id]).get(franja.id, 0)
+    ocupacion = repository.ocupacion_por_franja(db, periodo.id, [franja.id]).get(franja.id, 0)
+    if ocupacion >= capacidad:
+        raise CupoAgotado()
+
+    registro = Consentimiento(
+        apoderado_id=apoderado_id,
+        alumno_id=alumno.id,
+        parentesco=datos.consentimiento.parentesco,
+        declara_representacion=True,
+        version=datos.consentimiento.version,
+        texto_sha256=huella,
+    )
+    _guardar(db, registro)
+    ahora = repository.ahora(db)
+    inscripcion = Inscripcion(
+        alumno_id=alumno.id,
+        periodo_id=periodo.id,
+        franja_id=franja.id,
+        consentimiento_id=registro.id,
+        plan=datos.plan,
+        monto_matricula_centimos=monto_matricula,
+        monto_plan_centimos=monto_plan,
+        fecha_inicio=fecha_de_inicio(periodo, ahora.astimezone(ZONA_LIMA).date()),
+        estado=EstadoInscripcion.PENDIENTE_PAGO,
+        reserva_expira_en=ahora + timedelta(minutes=periodo.minutos_reserva),
+    )
+    _guardar(db, inscripcion)  # flush antes de responder: una violación es 409, no 201
+    return inscripcion.id
+
+
+# --- Mis inscripciones --------------------------------------------------------------------
+
+
+def codigo_de(inscripcion_id: int) -> str:
+    """Código corto para el mensaje del Yape directo y el comprobante: "INS-0123"."""
+    return f"INS-{inscripcion_id:04d}"
+
+
+def _enmascarar(dni: str | None) -> str:
+    return f"{dni[0]}•••••{dni[-2:]}" if dni else ""
+
+
+def _respuesta(detalle: repository.DetalleInscripcion, ahora: datetime) -> InscripcionRespuesta:
+    i = detalle.inscripcion
+    estado = EstadoInscripcion(i.estado)
+    # Una reserva vencida que la limpieza aún no marcó ya no ocupa cupo: se muestra vencida.
+    if estado is EstadoInscripcion.PENDIENTE_PAGO and i.reserva_expira_en <= ahora:
+        estado = EstadoInscripcion.VENCIDA
+    return InscripcionRespuesta(
+        id=i.id,
+        codigo=codigo_de(i.id),
+        periodo=detalle.periodo,
+        alumno=AlumnoInscripcion(
+            nombres=detalle.alumno.nombres or "",
+            apellidos=detalle.alumno.apellidos or "",
+            dni_enmascarado=_enmascarar(detalle.alumno.dni),
+        ),
+        sede=detalle.sede,
+        categoria=detalle.categoria,
+        hora_inicio=_hhmm(detalle.hora_inicio),
+        hora_fin=_hhmm(detalle.hora_fin),
+        plan=i.plan,
+        estado=estado,
+        nivel=detalle.nivel,
+        dias=detalle.dias,
+        monto_matricula_centimos=i.monto_matricula_centimos,
+        monto_plan_centimos=i.monto_plan_centimos,
+        monto_total_centimos=i.monto_matricula_centimos + i.monto_plan_centimos,
+        fecha_inicio=i.fecha_inicio,
+        reserva_expira_en=i.reserva_expira_en,
+        motivo_anulacion=i.motivo_anulacion,
+    )
+
+
+def listar_inscripciones(db: Session, apoderado_id: int) -> list[InscripcionRespuesta]:
+    ahora = repository.ahora(db)
+    return [_respuesta(d, ahora) for d in repository.detalle_de_inscripciones(db, apoderado_id)]
+
+
+def obtener_inscripcion(
+    db: Session, apoderado_id: int, inscripcion_id: int
+) -> InscripcionRespuesta:
+    """Una inscripción ajena responde igual que una inexistente (404): no se revela que existe."""
+    detalle = repository.detalle_de_inscripciones(db, apoderado_id, inscripcion_id)
+    if not detalle:
+        raise NoEncontrado("La inscripción no existe.")
+    return _respuesta(detalle[0], repository.ahora(db))
