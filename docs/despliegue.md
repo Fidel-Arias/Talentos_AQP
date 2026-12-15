@@ -71,6 +71,7 @@ Completa como mínimo:
 - `POSTGRES_PASSWORD`: `openssl rand -hex 24` (solo letras y números).
 - `JWT_SECRET`: `openssl rand -base64 48`.
 - `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`: credenciales de producción de Mercado Pago (paso 8). `MP_PUBLIC_KEY` no se usa con Checkout Pro; queda para Bricks (VG-15).
+- `PAGO_TITULAR`, `PAGO_YAPE`, `PAGO_BANCO`, `PAGO_CUENTA`, `PAGO_CCI`: a dónde yapea o transfiere el apoderado (RF-11). Se muestran en Mis inscripciones junto al botón de pago. Los que queden vacíos no se muestran. Después de cambiarlos: `docker compose -f docker-compose.prod.yml up -d api`.
 
 `chmod 600 .env` para que solo root lo lea.
 
@@ -92,7 +93,7 @@ Sin periodo, la web muestra "No pudimos cargar los horarios" (la API responde 40
 docker compose -f docker-compose.prod.yml exec api python -m app.modules.inscripciones.cargar_periodo
 ```
 
-Crea el periodo 2027 provisional (1-mar a 20-dic, inscripciones abiertas). Para otras fechas: `--nombre 2027 --inicio 2027-03-01 --fin 2027-12-20 --corte 2027-03-01`. Si el periodo ya existe no lo modifica.
+Crea el periodo 2027 (4-ene, inicio de las clases de verano, a 20-dic, con inscripciones abiertas). Si el periodo ya existe no lo modifica: las fechas y la apertura de inscripciones se corrigen desde el **panel admin, pestaña Periodo**, sin SQL. Al cambiar el inicio de clases, las inscripciones activas pasan al nuevo primer día.
 
 ## 7. Crear el primer admin
 

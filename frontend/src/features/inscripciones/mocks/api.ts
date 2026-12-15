@@ -199,4 +199,16 @@ export const apiSimulada: InscripcionesApi = {
     // Con datos de ejemplo: el backend real arma el PDF desde la inscripción.
     return apiArchivo('/inscripciones/comprobante/ejemplo')
   },
+
+  async obtenerDatosPagoManual() {
+    await esperar()
+    // Datos ficticios: los reales solo viven en el .env de producción.
+    return {
+      titular: 'Academia de ejemplo',
+      yape: '900000000',
+      banco: 'BCP',
+      cuenta: '000-00000000-0-00',
+      cci: '00000000000000000000',
+    }
+  },
 }

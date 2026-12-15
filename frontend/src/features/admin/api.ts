@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiArchivo, apiGet, apiPatch, apiPost } from '../../api/client'
 import type { EstadoInscripcion } from '../inscripciones/tipos'
 import type {
+  CambioPeriodo,
   FiltrosInscripciones,
   FranjaAdmin,
   InscripcionAdmin,
@@ -10,6 +11,7 @@ import type {
   NuevaTarifa,
   PagoManual,
   PaginaInscripciones,
+  Periodo,
   Tarifa,
 } from './tipos'
 
@@ -46,12 +48,32 @@ export const adminApi = {
   listarFranjas: () => apiGet<FranjaAdmin[]>(`${BASE}/franjas`),
   cambiarFranja: (id: number, activa: boolean) =>
     apiPatch<FranjaAdmin>(`${BASE}/franjas/${id}`, { activa }),
+  obtenerPeriodo: () => apiGet<Periodo>(`${BASE}/periodo`),
+  cambiarPeriodo: (datos: CambioPeriodo) => apiPatch<Periodo>(`${BASE}/periodo`, datos),
 }
 
 const claves = {
   inscripciones: ['admin', 'inscripciones'] as const,
   tarifas: ['admin', 'tarifas'] as const,
   franjas: ['admin', 'franjas'] as const,
+  periodo: ['admin', 'periodo'] as const,
+}
+
+export function usePeriodo() {
+  return useQuery({ queryKey: claves.periodo, queryFn: () => adminApi.obtenerPeriodo() })
+}
+
+export function useCambiarPeriodo() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: CambioPeriodo) => adminApi.cambiarPeriodo(datos),
+    onSuccess: (periodo) => {
+      queryClient.setQueryData(claves.periodo, periodo)
+      // La landing y el asistente leen las fechas de la oferta; las inscripciones cambian de día.
+      void queryClient.invalidateQueries({ queryKey: ['oferta'] })
+      void queryClient.invalidateQueries({ queryKey: claves.inscripciones })
+    },
+  })
 }
 
 export function useInscripcionesAdmin(filtros: FiltrosInscripciones) {

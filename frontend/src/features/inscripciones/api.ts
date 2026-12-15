@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiArchivo, apiGet, apiPost } from '../../api/client'
 import { apiSimulada } from './mocks/api'
 import type {
+  DatosPagoManual,
   Inscripcion,
   NuevaInscripcion,
   Oferta,
@@ -28,6 +29,8 @@ export interface InscripcionesApi {
   iniciarPago(id: number): Promise<PreferenciaPago>
   /** Comprobante de matrícula en PDF (VG-10). Solo el dueño de la inscripción o un admin. */
   descargarComprobante(id: number): Promise<Blob>
+  /** Yape y cuenta de la academia para el pago manual (RF-11). */
+  obtenerDatosPagoManual(): Promise<DatosPagoManual>
 }
 
 /** Implementación que llama al backend. Exportada para los tests. */
@@ -41,6 +44,7 @@ export const apiReal: InscripcionesApi = {
   listarInscripciones: () => apiGet<Inscripcion[]>('/inscripciones'),
   iniciarPago: (id) => apiPost<PreferenciaPago>(`/inscripciones/${id}/pagos`, {}),
   descargarComprobante: (id) => apiArchivo(`/inscripciones/${id}/comprobante`),
+  obtenerDatosPagoManual: () => apiGet<DatosPagoManual>('/inscripciones/pago-manual'),
 }
 
 export const usaMocks = import.meta.env.DEV && import.meta.env.VITE_USAR_MOCKS === 'true'
@@ -55,6 +59,15 @@ export const claves = {
   sugerencias: (fechaNacimiento: string, sexo: Sexo) =>
     ['sugerencias', fechaNacimiento, sexo] as const,
   inscripciones: ['inscripciones'] as const,
+  pagoManual: ['pago-manual'] as const,
+}
+
+export function useDatosPagoManual() {
+  return useQuery({
+    queryKey: claves.pagoManual,
+    queryFn: () => inscripcionesApi.obtenerDatosPagoManual(),
+    staleTime: Infinity, // cambia solo al reiniciar el servidor
+  })
 }
 
 export function useOferta() {

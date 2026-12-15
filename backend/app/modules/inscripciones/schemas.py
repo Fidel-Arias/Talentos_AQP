@@ -270,6 +270,37 @@ class FranjaEntrada(BaseModel):
     activa: bool
 
 
+class PagoManualDatos(BaseModel):
+    """Dónde yapear o transferir (RF-11). ``None`` = no configurado en el servidor."""
+
+    titular: str | None
+    yape: str | None
+    banco: str | None
+    cuenta: str | None
+    cci: str | None
+
+
+class PeriodoAdmin(BaseModel):
+    id: int
+    nombre: str
+    fecha_inicio_clases: date
+    fecha_corte_edad: date
+    fecha_fin: date
+    minutos_reserva: int
+    inscripciones_abiertas: bool
+
+
+class PeriodoEntrada(BaseModel):
+    """Cambios del periodo vigente desde el panel (P-15, pestaña Periodo)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    fecha_inicio_clases: date
+    fecha_corte_edad: date
+    fecha_fin: date
+    inscripciones_abiertas: bool
+
+
 class PreferenciaPago(BaseModel):
     """Dónde pagar: la URL de Checkout Pro a la que se redirige al apoderado."""
 

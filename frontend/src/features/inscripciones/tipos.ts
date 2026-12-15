@@ -123,3 +123,12 @@ export interface Inscripcion {
 export interface PreferenciaPago {
   init_point: string
 }
+
+/** GET /inscripciones/pago-manual: a dónde yapear o transferir (RF-11). null = no configurado. */
+export interface DatosPagoManual {
+  titular: string | null
+  yape: string | null
+  banco: string | null
+  cuenta: string | null
+  cci: string | null
+}
