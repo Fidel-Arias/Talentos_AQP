@@ -1,3 +1,4 @@
+import Copiable from '../../components/Copiable'
 import { formatoFechaHora, formatoSoles } from '../../lib/formato'
 import { useDatosPagoManual } from './api'
 import type { Inscripcion } from './tipos'
@@ -27,19 +28,25 @@ export default function PagoManual({
         {data.yape && (
           <>
             <dt>Yape</dt>
-            <dd>{data.yape}</dd>
+            <dd>
+              <Copiable texto={data.yape} nombre="número de Yape" />
+            </dd>
           </>
         )}
         {data.cuenta && (
           <>
             <dt>Cuenta {data.banco ?? ''}</dt>
-            <dd>{data.cuenta}</dd>
+            <dd>
+              <Copiable texto={data.cuenta} nombre="número de cuenta" />
+            </dd>
           </>
         )}
         {data.cci && (
           <>
             <dt>CCI</dt>
-            <dd>{data.cci}</dd>
+            <dd>
+              <Copiable texto={data.cci} nombre="CCI" />
+            </dd>
           </>
         )}
         {data.titular && (
@@ -51,7 +58,9 @@ export default function PagoManual({
         <dt>Monto exacto</dt>
         <dd>{formatoSoles(inscripcion.monto_total_centimos)}</dd>
         <dt>Mensaje o concepto</dt>
-        <dd>{inscripcion.codigo}</dd>
+        <dd>
+          <Copiable texto={inscripcion.codigo} nombre="código" />
+        </dd>
       </dl>
       <p className="nota">
         Escribe el código {inscripcion.codigo} en el mensaje del Yape o en el concepto de la

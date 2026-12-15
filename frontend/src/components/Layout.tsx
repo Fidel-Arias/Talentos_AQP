@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { useSesion } from '../features/auth/sesion'
 
 // Título de la pestaña según la página (sin prefijo técnico ni nombres de ruta).
@@ -152,10 +152,14 @@ function Pie() {
 
 export default function Layout() {
   useTituloDePagina()
+  const { pathname } = useLocation()
   return (
     <>
+      {/* Al cambiar de página se vuelve arriba (y al retroceder, a donde estaba). */}
+      <ScrollRestoration />
       <Cabecera />
-      <main className="contenido">
+      {/* key: cada página nueva entra con una transición suave (ver "Movimiento" en el CSS). */}
+      <main key={pathname} className="contenido">
         <Outlet />
       </main>
       <Pie />
