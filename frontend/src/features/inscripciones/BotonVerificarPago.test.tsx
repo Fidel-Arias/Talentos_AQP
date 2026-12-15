@@ -78,7 +78,30 @@ describe('Mis inscripciones: Ya pagué', () => {
       inscripcion('pendiente_pago'),
     ])
     renderizar()
-    await screen.findByText('900000000')
+    await screen.findByText('900 000 000')
+    expect(screen.queryByRole('button', BOTON)).toBeNull()
+  })
+
+  it('no lo ofrece mientras no se sabe si hay pago en línea', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockReturnValue(new Promise(() => {}))
+    vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([
+      inscripcion('pendiente_pago'),
+    ])
+    renderizar()
+    await screen.findByText(/Falta pagar/)
+    expect(screen.queryByRole('button', BOTON)).toBeNull()
+    expect(screen.getByText('Cargando cómo pagar…')).toBeInTheDocument()
+  })
+
+  it('no lo ofrece si los datos de pago no cargaron', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockRejectedValue(
+      new ErrorApi(500, { codigo: 'X', mensaje: 'x' }),
+    )
+    vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([
+      inscripcion('pendiente_pago'),
+    ])
+    renderizar()
+    await screen.findByText(/No pudimos cargar cómo pagar/)
     expect(screen.queryByRole('button', BOTON)).toBeNull()
   })
 

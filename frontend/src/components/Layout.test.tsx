@@ -17,10 +17,12 @@ const SESION: ContextoSesion = {
 
 const SITIO: Sitio = { whatsapp: '51900000000', pago_en_linea: true, pago_manual: true }
 
-function renderizar() {
+function renderizar(ruta = '/') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   // Router de datos, como en la app: el Layout usa ScrollRestoration.
-  const router = createMemoryRouter([{ path: '/', element: <Layout /> }])
+  const router = createMemoryRouter([{ path: '*', element: <Layout /> }], {
+    initialEntries: [ruta],
+  })
   return render(
     <QueryClientProvider client={queryClient}>
       <SesionContext value={SESION}>
@@ -71,5 +73,22 @@ describe('Layout: pie de página', () => {
     vi.spyOn(inscripcionesApi, 'obtenerSitio').mockReturnValue(new Promise(() => {}))
     renderizar()
     expect(screen.queryByRole('heading', { name: 'Contacto' })).toBeNull()
+  })
+})
+
+describe('Layout: WhatsApp flotante', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('aparece en las páginas de las familias', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    renderizar('/mis-inscripciones')
+    expect(await screen.findByRole('link', { name: /Chatear por WhatsApp/ })).toBeInTheDocument()
+  })
+
+  it('no aparece en el panel administrativo', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    renderizar('/admin')
+    await screen.findByRole('link', { name: 'Escribir por WhatsApp' })
+    expect(screen.queryByRole('link', { name: /Chatear por WhatsApp/ })).toBeNull()
   })
 })
