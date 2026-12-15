@@ -1,5 +1,5 @@
 # Entorno de PRODUCCIÓN (VPS): talentosaqp.pe
-#   cp .env.prod.example .env   # y completa los valores
+#   cp docker.env.example .env   # y completa los valores
 #   docker compose -f docker-compose.prod.yml up -d --build
 # Pasos completos en docs/despliegue.md.
 #
