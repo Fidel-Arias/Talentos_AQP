@@ -5,7 +5,8 @@ import { mensajeError } from './errores'
 import type { CategoriaEntrada } from './tipos'
 
 // Pestaña Edades: nombre, edades y sexo de cada categoría. La edad se cuenta en la fecha de
-// corte del periodo. Solo afecta a las inscripciones nuevas.
+// corte del periodo. Solo afecta a las inscripciones nuevas. Una mixta puede pedir a las
+// mujeres otra edad mínima (noche: varones de toda edad y damas desde 18).
 
 const SEXOS = [
   { valor: '', texto: 'Mixta' },
@@ -19,6 +20,7 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
   const [edadMin, setEdadMin] = useState(String(categoria?.edad_min ?? ''))
   const [edadMax, setEdadMax] = useState(String(categoria?.edad_max ?? ''))
   const [sexo, setSexo] = useState<string>(categoria?.sexo ?? '')
+  const [edadMujeres, setEdadMujeres] = useState(String(categoria?.edad_min_femenino ?? ''))
   const [aviso, setAviso] = useState<string | null>(null)
   const nueva = categoria === null
 
@@ -31,12 +33,23 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
       return setAviso('Las edades van de 3 a 99 años.')
     }
     if (max < min) return setAviso('La edad máxima no puede ser menor que la mínima.')
+    // Solo en mixtas; vacío = la misma edad mínima para todos.
+    const minMujeres = sexo === '' && edadMujeres.trim() !== '' ? Number(edadMujeres) : null
+    if (minMujeres !== null) {
+      if (!Number.isInteger(minMujeres) || minMujeres < 3 || minMujeres > 99) {
+        return setAviso('Las edades van de 3 a 99 años.')
+      }
+      if (minMujeres < min) {
+        return setAviso('La edad mínima para mujeres no puede ser menor que la mínima.')
+      }
+    }
     setAviso(null)
     const datos: CategoriaEntrada = {
       nombre: nombre.trim(),
       edad_min: min,
       edad_max: max,
       sexo: sexo === '' ? null : (sexo as 'F' | 'M'),
+      edad_min_femenino: minMujeres,
     }
     guardar.mutate(
       { id: categoria?.id ?? null, datos },
@@ -47,6 +60,7 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
             setEdadMin('')
             setEdadMax('')
             setSexo('')
+            setEdadMujeres('')
           }
         },
       },
@@ -93,6 +107,18 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
           ))}
         </select>
       </label>
+      <label>
+        Edad mínima para mujeres (si es mixta)
+        <input
+          type="number"
+          min={3}
+          max={99}
+          value={edadMujeres}
+          disabled={sexo !== ''}
+          placeholder="Opcional"
+          onChange={(e) => setEdadMujeres(e.target.value)}
+        />
+      </label>
       <button
         type="submit"
         className={nueva ? 'boton' : 'boton boton-secundario'}
@@ -132,7 +158,7 @@ export default function CategoriasAdmin() {
       {categorias?.map((c) => (
         // key con los datos: al guardar, el formulario arranca con los valores nuevos.
         <FormCategoria
-          key={`${c.id}-${c.nombre}-${c.edad_min}-${c.edad_max}-${c.sexo}`}
+          key={`${c.id}-${c.nombre}-${c.edad_min}-${c.edad_max}-${c.sexo}-${c.edad_min_femenino}`}
           categoria={c}
         />
       ))}

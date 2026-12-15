@@ -6,10 +6,17 @@ céntimos, horas "HH:MM" y fechas ISO. Si algo cambia aquí, se cambia también 
 """
 
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.modules.inscripciones.models.enums import (
     Concepto,
@@ -57,6 +64,7 @@ class CategoriaOferta(BaseModel):
     edad_min: int
     edad_max: int
     sexo: Sexo | None  # None = mixta
+    edad_min_femenino: int | None = None  # mixta con otra edad mínima para mujeres
 
 
 class DiasNivel(BaseModel):
@@ -333,6 +341,14 @@ class CategoriaEntrada(BaseModel):
     edad_min: Annotated[int, Field(ge=3, le=99)]
     edad_max: Annotated[int, Field(ge=3, le=99)]
     sexo: Sexo | None = None  # None = mixta
+    # Mixta con otra edad mínima para mujeres (noche: damas desde 18).
+    edad_min_femenino: Annotated[int, Field(ge=3, le=99)] | None = None
+
+    @model_validator(mode="after")
+    def _edad_min_femenino(self) -> Self:
+        if self.edad_min_femenino is not None and self.edad_min_femenino < self.edad_min:
+            raise ValueError("La edad mínima para mujeres no puede ser menor que la mínima.")
+        return self
 
 
 class CanchaAdmin(BaseModel):

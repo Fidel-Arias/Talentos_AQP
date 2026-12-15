@@ -124,6 +124,7 @@ export interface CategoriaEntrada {
   edad_min: number
   edad_max: number
   sexo: 'F' | 'M' | null // null = mixta
+  edad_min_femenino: number | null // solo en mixtas: edad mínima de las mujeres
 }
 
 export interface Cancha {

@@ -34,6 +34,8 @@ export interface Categoria {
   edad_min: number
   edad_max: number
   sexo: Sexo | null // null = mixta
+  /** Solo en mixtas: edad mínima de las mujeres (noche: damas desde 18). null = edad_min. */
+  edad_min_femenino: number | null
 }
 
 export interface Nivel {

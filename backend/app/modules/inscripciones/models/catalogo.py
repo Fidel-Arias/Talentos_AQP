@@ -74,6 +74,10 @@ class Categoria(IdMixin, Base):
         CheckConstraint("edad_min >= 3", name="edad_min"),
         CheckConstraint("edad_max >= edad_min", name="edad_max"),
         CheckConstraint(f"sexo IN ({en_sql(Sexo)})", name="sexo"),
+        CheckConstraint(
+            "edad_min_femenino IS NULL OR edad_min_femenino >= edad_min",
+            name="edad_min_femenino",
+        ),
     )
 
     nombre: Mapped[str] = mapped_column(String(60), unique=True)
@@ -81,6 +85,9 @@ class Categoria(IdMixin, Base):
     edad_max: Mapped[int] = mapped_column(SmallInteger)
     # NULL = mixta. Señoritas = 'F'.
     sexo: Mapped[str | None] = mapped_column(CHAR(1))
+    # Solo en mixtas: edad mínima de las mujeres (noche: varones de toda edad y damas
+    # desde 18). NULL = la misma edad_min para todos.
+    edad_min_femenino: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class GrupoDias(IdMixin, Base):
