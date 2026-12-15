@@ -41,8 +41,8 @@ function AvisoYaPague({ codigo }: { codigo: string }) {
 function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
   const { data: pagoManual } = useDatosPagoManual()
   const pendiente = inscripcion.estado === 'pendiente_pago'
-  // Misma condición que el botón Pagar (OpcionesDePago): se asume pago en línea mientras carga.
-  const hayPagoEnLinea = !pagoManual || pagoManual.pago_en_linea
+  // Solo con pago en línea confirmado por el servidor: mientras carga o si falla, no se ofrece.
+  const hayPagoEnLinea = pagoManual?.pago_en_linea === true
   const porVerificar = (pendiente || inscripcion.estado === 'vencida') && hayPagoEnLinea
   return (
     <li className="tarjeta-inscripcion">

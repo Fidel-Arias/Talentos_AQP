@@ -2,14 +2,16 @@ import { useDatosPagoManual } from './api'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { BotonPagar } from './InscripcionPage'
 import PagoManual from './PagoManual'
+import TarjetaYape from './TarjetaYape'
 import type { Inscripcion } from './tipos'
 
 // Qué ofrecer para pagar según lo que el servidor tiene configurado (GET /pago-manual):
-// - pago_en_linea: botón de Mercado Pago y, si se pide, los datos manuales plegados.
-// - sin pago en línea: sin botón, con los datos manuales abiertos; o, si tampoco hay datos
-//   manuales, un aviso para que la familia hable con la academia.
-// Mientras los datos cargan o si fallan, se mantiene el botón (el backend responde 503 si no
-// hay pago en línea). Es el único lugar donde se decide esto.
+// - Hoy se paga solo con Yape: la tarjeta con el QR y el número, siempre a la vista.
+//   Sin Yape pero con cuenta o CCI se mantiene el pago manual de antes; sin nada, un aviso
+//   para que la familia hable con la academia.
+// - pago_en_linea (Mercado Pago, en pausa): botón de pagar y, debajo, el pago manual.
+// Mientras los datos cargan, o si fallan, no se ofrece ningún botón: no se sabe qué se acepta.
+// Es el único lugar donde se decide esto.
 
 export default function OpcionesDePago({
   inscripcion,
@@ -22,10 +24,33 @@ export default function OpcionesDePago({
   /** Con pago en línea, ofrecer también los datos manuales (plegados). */
   conManualPlegado?: boolean
 }) {
-  const { data } = useDatosPagoManual()
-  const hayManual = Boolean(data && (data.yape || data.cuenta || data.cci))
+  const { data, isPending, isError, refetch } = useDatosPagoManual()
 
-  if (data && !data.pago_en_linea) {
+  if (isPending) return <p role="status">Cargando cómo pagar…</p>
+  if (isError) {
+    return (
+      <div role="alert" className="alerta-error">
+        <p>No pudimos cargar cómo pagar. Revisa tu internet e inténtalo de nuevo.</p>
+        <button type="button" className="boton" onClick={() => void refetch()}>
+          Reintentar
+        </button>
+        <EnlaceWhatsapp
+          mensaje={`Hola, quiero saber cómo pagar la inscripción ${inscripcion.codigo}.`}
+        />
+      </div>
+    )
+  }
+
+  const hayYape = Boolean(data.yape)
+  const hayManual = hayYape || Boolean(data.cuenta || data.cci)
+  // Yape va siempre abierto; la cuenta de respaldo, abierta si es la única opción.
+  const manual = hayYape ? (
+    <TarjetaYape inscripcion={inscripcion} />
+  ) : (
+    <PagoManual inscripcion={inscripcion} abierto={!data.pago_en_linea} />
+  )
+
+  if (!data.pago_en_linea) {
     return (
       <>
         {enResumen && (
@@ -34,7 +59,7 @@ export default function OpcionesDePago({
           </p>
         )}
         {hayManual ? (
-          <PagoManual inscripcion={inscripcion} abierto />
+          manual
         ) : (
           <>
             <p className="info" role="status">
@@ -63,7 +88,7 @@ export default function OpcionesDePago({
       ) : (
         <BotonPagar inscripcion={inscripcion} />
       )}
-      {conManualPlegado && <PagoManual inscripcion={inscripcion} />}
+      {conManualPlegado && manual}
     </>
   )
 }

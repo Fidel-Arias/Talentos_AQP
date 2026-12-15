@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -42,28 +42,37 @@ const BOTON = { name: 'Pagar S/ 210.00' }
 describe('OpcionesDePago', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('mientras cargan los datos mantiene el botón de pagar', () => {
+  it('mientras cargan los datos no muestra el botón de Mercado Pago', () => {
     vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockReturnValue(new Promise(() => {}))
     renderizar({ enResumen: true })
-    expect(screen.getByRole('button', BOTON)).toBeInTheDocument()
-    expect(screen.getByText(/Pagas con Yape o tarjeta en Mercado Pago/)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando cómo pagar…')
+    expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
   })
 
-  it('si los datos no cargan mantiene el botón de pagar', async () => {
+  it('si los datos no cargan avisa, ofrece reintentar y no muestra el botón', async () => {
     const pedir = vi
       .spyOn(inscripcionesApi, 'obtenerDatosPagoManual')
-      .mockRejectedValue(new ErrorApi(500, { codigo: 'X', mensaje: 'x' }))
+      .mockRejectedValueOnce(new ErrorApi(500, { codigo: 'X', mensaje: 'x' }))
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue({
+      whatsapp: '51999888777',
+      pago_en_linea: false,
+      pago_manual: true,
+    })
     renderizar()
-    await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
-    expect(screen.getByRole('button', BOTON)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No pudimos cargar cómo pagar/)
+    expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Escribir por WhatsApp' })).toBeInTheDocument()
+
+    pedir.mockResolvedValue({ ...CON_YAPE, pago_en_linea: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('900 000 000')).toBeVisible()
   })
 
-  it('con pago en línea muestra el botón y los datos manuales plegados', async () => {
+  it('con pago en línea muestra el botón y, debajo, la tarjeta de Yape abierta', async () => {
     datos(CON_YAPE)
     renderizar({ enResumen: true })
-    const resumen = await screen.findByText('¿Prefieres yapear o transferir directo?')
-    expect(resumen.closest('details')).not.toHaveAttribute('open')
+    expect(await screen.findByText('900 000 000')).toBeVisible()
+    expect(screen.getByText('900 000 000').closest('details')).toBeNull()
     expect(screen.getByRole('button', BOTON)).toBeInTheDocument()
     expect(screen.getByText(/Pagas con Yape o tarjeta en Mercado Pago/)).toBeInTheDocument()
   })
@@ -72,17 +81,43 @@ describe('OpcionesDePago', () => {
     const pedir = datos(CON_YAPE)
     renderizar({ conManualPlegado: false })
     await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
-    expect(screen.getByRole('button', BOTON)).toBeInTheDocument()
-    expect(screen.queryByText('900000000')).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', BOTON)).toBeInTheDocument()
+    expect(screen.queryByText('900 000 000')).not.toBeInTheDocument()
   })
 
-  it('sin pago en línea oculta el botón y deja abiertos los datos manuales', async () => {
+  it('sin pago en línea no hay botón y la tarjeta de Yape se ve sin desplegar nada', async () => {
     datos({ ...CON_YAPE, pago_en_linea: false })
     renderizar({ enResumen: true, conManualPlegado: false })
-    expect(await screen.findByText('900000000')).toBeVisible()
+    expect(await screen.findByText('900 000 000')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
-    expect(screen.getByText('900000000').closest('details')).toHaveAttribute('open')
+    expect(screen.getByText('900 000 000').closest('details')).toBeNull()
     expect(screen.queryByText(/Mercado Pago/)).not.toBeInTheDocument()
+  })
+
+  it('con Yape no muestra cuenta ni CCI', async () => {
+    datos({
+      ...CON_YAPE,
+      pago_en_linea: false,
+      banco: 'Banco de ejemplo',
+      cuenta: '111-222',
+      cci: '33344455566677788899',
+    })
+    renderizar()
+    await screen.findByText('900 000 000')
+    expect(screen.queryByText(/111-222|33344455566677788899|CCI|Banco de ejemplo/)).toBeNull()
+  })
+
+  it('sin Yape pero con cuenta mantiene el pago manual de siempre', async () => {
+    datos({
+      ...CON_YAPE,
+      yape: null,
+      pago_en_linea: false,
+      banco: 'Banco de ejemplo',
+      cuenta: '111-222',
+    })
+    renderizar()
+    expect(await screen.findByText('111-222')).toBeVisible()
+    expect(screen.getByText('111-222').closest('details')).toHaveAttribute('open')
   })
 
   it('sin ninguna opción configurada dice que la academia indicará cómo pagar', async () => {
@@ -121,7 +156,7 @@ describe('OpcionesDePago: contacto por WhatsApp', () => {
     vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
     renderizar()
 
-    await screen.findByText('900000000')
+    await screen.findByText('900 000 000')
     expect(screen.queryByRole('link', { name: 'Escribir por WhatsApp' })).toBeNull()
   })
 

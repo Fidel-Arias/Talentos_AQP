@@ -105,7 +105,16 @@ docker compose -f docker-compose.prod.yml exec api \
 
 La contraseña se pide por consola.
 
-## 8. Activar el pago en línea (Mercado Pago)
+## 8. Cobro con Yape (vigente)
+
+Desde el 15-dic-2026 se cobra solo con Yape (C-17).
+
+1. En el `.env` completa `PAGO_TITULAR` y `PAGO_YAPE`, y deja **vacíos** `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET`.
+2. Guarda el código QR en `frontend/src/assets/yape/qr.png` (recortado, cuadrado, con margen blanco) y súbelo por PR. Se publica con el despliegue. Mientras falte, la web muestra el espacio reservado y el número.
+3. Antes de abrir, escanea el QR **desde la web publicada** con otro celular y comprueba que el nombre coincida con `PAGO_TITULAR`.
+4. Pon la reserva en 24 horas o más: el pago cuenta cuando la academia lo registra en el panel.
+
+### Reactivar el pago en línea (Mercado Pago, apagado)
 
 El pago en línea se activa solo cuando `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` están completos. Mientras falte alguno, la web oculta el botón "Pagar" y muestra los datos de Yape y transferencia.
 
