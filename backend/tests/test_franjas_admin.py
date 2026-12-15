@@ -3,7 +3,8 @@
 El catálogo lo comparten todos los tests: cada uno deja las cosas como estaban.
 """
 
-from collections.abc import Iterator
+import threading
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import ayudas as h
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.db.session import SessionLocal
+from app.main import create_app
 from app.modules.auth.models import Rol
 
 ADMIN = f"{URL}/admin"
@@ -71,12 +73,12 @@ def test_cambiar_las_horas_de_una_franja(
     client: TestClient, admin: Cabecera, franja_senoritas: dict[str, Any]
 ) -> None:
     url = f"{ADMIN}/franjas/{franja_senoritas['id']}"
-    respuesta = client.patch(url, json={"hora_inicio": "08:30", "hora_fin": "10:00"}, headers=admin)
+    respuesta = client.patch(url, json={"hora_inicio": "07:00", "hora_fin": "08:30"}, headers=admin)
     assert respuesta.status_code == 200, respuesta.json()
-    assert (respuesta.json()["hora_inicio"], respuesta.json()["hora_fin"]) == ("08:30", "10:00")
+    assert (respuesta.json()["hora_inicio"], respuesta.json()["hora_fin"]) == ("07:00", "08:30")
     oferta = client.get(f"{URL}/oferta").json()
     publica = next(f for f in oferta["franjas"] if f["id"] == franja_senoritas["id"])
-    assert (publica["hora_inicio"], publica["hora_fin"]) == ("08:30", "10:00")
+    assert (publica["hora_inicio"], publica["hora_fin"]) == ("07:00", "08:30")
 
     al_reves = client.patch(url, json={"hora_inicio": "10:00", "hora_fin": "09:00"}, headers=admin)
     assert al_reves.status_code == 422
@@ -145,8 +147,9 @@ def test_crear_una_franja_nueva(client: TestClient, admin: Cabecera) -> None:
     cuerpo = {
         "sede_id": senoritas["sede_id"],
         "categoria_id": senoritas["categoria_id"],
-        "hora_inicio": "16:00",
-        "hora_fin": "17:30",
+        # Entre el fin de la mañana (12:30) y el inicio de la tarde (13:30): solo se tocan.
+        "hora_inicio": "12:30",
+        "hora_fin": "13:30",
         "canchas": _canchas(client, admin, senoritas["sede_id"])[:2],
     }
     creada: dict[str, Any] = {}
@@ -217,3 +220,252 @@ def test_crear_categoria_y_nombre_repetido(client: TestClient, admin: Cabecera) 
         with SessionLocal() as db:
             db.execute(text("DELETE FROM categorias WHERE nombre = 'Prueba 20–30'"))
             db.commit()
+
+
+# --- Una cancha no puede estar en dos franjas a la vez --------------------------------------
+
+Crear = Callable[..., dict[str, Any]]
+
+
+@pytest.fixture
+def crear_franja(client: TestClient, admin: Cabecera) -> Iterator[Crear]:
+    """Crea franjas por la API y las borra al terminar (el catálogo es común a los tests)."""
+    creadas: list[int] = []
+
+    def crear(
+        categoria: str, inicio: str, fin: str, canchas: list[int], sede: str = "Don Bosco"
+    ) -> dict[str, Any]:
+        base = _franja(client, admin, h.franja_id(sede=sede))
+        categoria_id = next(
+            f["categoria_id"]
+            for f in client.get(f"{ADMIN}/franjas", headers=admin).json()
+            if f["categoria"] == categoria
+        )
+        respuesta = client.post(
+            f"{ADMIN}/franjas",
+            json={
+                "sede_id": base["sede_id"],
+                "categoria_id": categoria_id,
+                "hora_inicio": inicio,
+                "hora_fin": fin,
+                "canchas": canchas,
+            },
+            headers=admin,
+        )
+        if respuesta.status_code == 201:
+            creadas.append(respuesta.json()["id"])
+        return {"estado": respuesta.status_code, "cuerpo": respuesta.json()}
+
+    yield crear
+    with SessionLocal() as db:
+        for franja_id in creadas:
+            db.execute(text("DELETE FROM horarios WHERE franja_id = :f"), {"f": franja_id})
+            db.execute(text("DELETE FROM franjas WHERE id = :f"), {"f": franja_id})
+        db.commit()
+
+
+def _canchas_don_bosco(client: TestClient, admin: Cabecera) -> list[int]:
+    return _canchas(client, admin, _franja(client, admin, h.franja_id())["sede_id"])
+
+
+def test_crear_una_franja_que_se_cruza_en_la_misma_cancha(
+    client: TestClient, admin: Cabecera, crear_franja: Crear
+) -> None:
+    _, dos, *_ = _canchas_don_bosco(client, admin)
+    # Señoritas 13–17 usa las canchas 1 y 2 de 08:00 a 09:30 (LMV y MJS).
+    r = crear_franja("Niños 10–12", "09:00", "10:00", [dos])
+    assert r["estado"] == 422
+    assert r["cuerpo"]["codigo"] == "HORARIO_INVALIDO"
+    mensaje = r["cuerpo"]["mensaje"]
+    assert "Cancha 2" in mensaje
+    assert "lunes, miércoles y viernes" in mensaje
+    assert "Señoritas 13–17" in mensaje
+    assert "08:00" in mensaje and "09:30" in mensaje
+
+
+def test_franjas_que_solo_se_tocan_o_con_otras_canchas_no_chocan(
+    client: TestClient, admin: Cabecera, crear_franja: Crear
+) -> None:
+    _, _, tres, cuatro = _canchas_don_bosco(client, admin)
+    primeras = _canchas_don_bosco(client, admin)[:2]
+    # Termina a las 08:00, justo cuando empieza Señoritas 13–17 en las mismas canchas.
+    assert crear_franja("Niños 10–12", "07:00", "08:00", primeras)["estado"] == 201
+    # Mismas horas que Señoritas 13–17 pero en las canchas 3 y 4.
+    assert crear_franja("Niños 6–9", "08:00", "09:30", [tres, cuatro])["estado"] == 201
+
+
+def test_cambiar_las_horas_a_un_cruce_se_rechaza_y_no_cambia_nada(
+    client: TestClient, admin: Cabecera, franja_senoritas: dict[str, Any]
+) -> None:
+    url = f"{ADMIN}/franjas/{franja_senoritas['id']}"
+    # Niños 6–9 usa las mismas canchas de 09:30 a 11:00.
+    respuesta = client.patch(url, json={"hora_fin": "10:00"}, headers=admin)
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "HORARIO_INVALIDO"
+    assert "Niños 6–9" in respuesta.json()["mensaje"]
+    despues = _franja(client, admin, franja_senoritas["id"])
+    assert (despues["hora_inicio"], despues["hora_fin"]) == ("08:00", "09:30")
+
+
+def test_cambiar_canchas_a_unas_ocupadas_se_rechaza(
+    client: TestClient, admin: Cabecera, crear_franja: Crear
+) -> None:
+    _, _, tres, cuatro = _canchas_don_bosco(client, admin)
+    nueva = crear_franja("Niños 6–9", "08:00", "09:30", [tres, cuatro])["cuerpo"]
+    lmv = nueva["horarios"][0]
+    uno = _canchas_don_bosco(client, admin)[0]
+    respuesta = client.patch(
+        f"{ADMIN}/horarios/{lmv['id']}", json={"canchas": [uno, tres]}, headers=admin
+    )
+    assert respuesta.status_code == 422
+    assert "Cancha 1" in respuesta.json()["mensaje"]
+    assert _franja(client, admin, nueva["id"])["horarios"][0]["canchas"] == [tres, cuatro]
+
+
+def test_una_franja_inactiva_no_bloquea_ni_se_valida_hasta_activarla(
+    client: TestClient, admin: Cabecera, crear_franja: Crear
+) -> None:
+    uno, dos, tres, cuatro = _canchas_don_bosco(client, admin)
+    nueva = crear_franja("Niños 6–9", "08:00", "09:30", [tres, cuatro])["cuerpo"]
+    url = f"{ADMIN}/franjas/{nueva['id']}"
+    assert client.patch(url, json={"activa": False}, headers=admin).status_code == 200
+    # Inactiva, puede quedar en canchas ocupadas...
+    for horario in nueva["horarios"]:
+        r = client.patch(
+            f"{ADMIN}/horarios/{horario['id']}", json={"canchas": [uno, dos]}, headers=admin
+        )
+        assert r.status_code == 200, r.json()
+    # Pero al activarla choca con Señoritas 13–17.
+    activar = client.patch(url, json={"activa": True}, headers=admin)
+    assert activar.status_code == 422
+    assert "Señoritas 13–17" in activar.json()["mensaje"]
+    assert _franja(client, admin, nueva["id"])["activa"] is False
+
+
+def test_una_franja_inactiva_no_bloquea_a_las_demas(
+    client: TestClient, admin: Cabecera, crear_franja: Crear
+) -> None:
+    # Varones 18+ (Don Bosco, 18:00-19:30, las 4 canchas) está inactiva.
+    todas = _canchas_don_bosco(client, admin)
+    assert crear_franja("Niños 10–12", "18:30", "19:00", todas)["estado"] == 201
+
+
+def test_los_dias_y_los_horarios_inactivos_cuentan(
+    client: TestClient, admin: Cabecera, crear_franja: Crear
+) -> None:
+    uno, dos, tres, cuatro = _canchas_don_bosco(client, admin)
+    senoritas = _franja(client, admin, h.franja_id())
+    sen_lmv, sen_mjs = senoritas["horarios"]
+    nueva = crear_franja("Niños 6–9", "08:00", "09:30", [tres, cuatro])["cuerpo"]
+    lmv, mjs = nueva["horarios"]
+    try:
+        # Con el MJS de Señoritas apagado, el MJS de la nueva puede usar sus canchas...
+        client.patch(f"{ADMIN}/horarios/{sen_mjs['id']}", json={"activo": False}, headers=admin)
+        ok = client.patch(
+            f"{ADMIN}/horarios/{mjs['id']}", json={"canchas": [uno, dos]}, headers=admin
+        )
+        assert ok.status_code == 200, ok.json()
+        # ...pero el LMV de la nueva no: ese día Señoritas sigue ahí.
+        choque = client.patch(
+            f"{ADMIN}/horarios/{lmv['id']}", json={"canchas": [uno]}, headers=admin
+        )
+        assert choque.status_code == 422
+        # Activar de nuevo el MJS de Señoritas es el que ahora choca.
+        reactivar = client.patch(
+            f"{ADMIN}/horarios/{sen_mjs['id']}", json={"activo": True}, headers=admin
+        )
+        assert reactivar.status_code == 422
+        assert "martes, jueves y sábado" in reactivar.json()["mensaje"]
+    finally:
+        client.patch(
+            f"{ADMIN}/horarios/{mjs['id']}", json={"canchas": [tres, cuatro]}, headers=admin
+        )
+        client.patch(f"{ADMIN}/horarios/{sen_mjs['id']}", json={"activo": True}, headers=admin)
+    assert sen_lmv["activo"] is True
+
+
+def test_dos_altas_simultaneas_que_se_cruzan_dejan_solo_una(
+    client: TestClient, admin: Cabecera
+) -> None:
+    sede = _franja(client, admin, h.franja_id())["sede_id"]
+    _, _, tres, cuatro = _canchas_don_bosco(client, admin)
+    categorias = {
+        f["categoria"]: f["categoria_id"]
+        for f in client.get(f"{ADMIN}/franjas", headers=admin).json()
+    }
+    app = create_app()
+    barrera = threading.Barrier(2)
+    estados: list[int] = []
+    ids: list[int] = []
+    candado = threading.Lock()
+
+    def alta(categoria: str, inicio: str, fin: str) -> None:
+        cuerpo = {
+            "sede_id": sede,
+            "categoria_id": categorias[categoria],
+            "hora_inicio": inicio,
+            "hora_fin": fin,
+            "canchas": [tres, cuatro],
+        }
+        with TestClient(app, base_url="https://testserver") as cliente:
+            barrera.wait()
+            r = cliente.post(f"{ADMIN}/franjas", json=cuerpo, headers=admin)
+        with candado:
+            estados.append(r.status_code)
+            if r.status_code == 201:
+                ids.append(r.json()["id"])
+
+    hilos = [
+        threading.Thread(target=alta, args=("Niños 6–9", "20:00", "21:30")),
+        threading.Thread(target=alta, args=("Niños 10–12", "21:00", "22:30")),
+    ]
+    try:
+        for hilo in hilos:
+            hilo.start()
+        for hilo in hilos:
+            hilo.join(timeout=60)
+        assert sorted(estados) == [201, 422]
+    finally:
+        with SessionLocal() as db:
+            for franja_id in ids:
+                db.execute(text("DELETE FROM horarios WHERE franja_id = :f"), {"f": franja_id})
+                db.execute(text("DELETE FROM franjas WHERE id = :f"), {"f": franja_id})
+            db.commit()
+
+
+# --- Horas inválidas: 422 con el formato de siempre, no 500 -----------------------------------
+
+
+@pytest.mark.parametrize("hora", ["25:00", "24:00", "10:75", "10:60", "7:30", "0730", "١٠:٣٠", ""])
+def test_horas_fuera_de_rango_o_mal_escritas_se_rechazan(
+    client: TestClient, admin: Cabecera, hora: str
+) -> None:
+    franja = _franja(client, admin, h.franja_id())
+    url = f"{ADMIN}/franjas/{franja['id']}"
+    for campo in ("hora_inicio", "hora_fin"):
+        r = client.patch(url, json={campo: hora}, headers=admin)
+        assert r.status_code == 422, (campo, hora, r.text)
+        assert r.json()["codigo"] == "DATOS_INVALIDOS"
+    nueva = {
+        "sede_id": franja["sede_id"],
+        "categoria_id": franja["categoria_id"],
+        "hora_inicio": hora,
+        "hora_fin": "23:59",
+        "canchas": franja["horarios"][0]["canchas"],
+    }
+    r = client.post(f"{ADMIN}/franjas", json=nueva, headers=admin)
+    assert r.status_code == 422
+    assert r.json()["codigo"] == "DATOS_INVALIDOS"
+
+
+@pytest.mark.parametrize("hora", ["00:00", "09:05", "23:59"])
+def test_los_extremos_validos_siguen_pasando_el_formato(
+    client: TestClient, admin: Cabecera, hora: str
+) -> None:
+    # 422 de dominio (HORARIO_INVALIDO) o 200, pero nunca DATOS_INVALIDOS.
+    franja = _franja(client, admin, h.franja_id())
+    r = client.patch(f"{ADMIN}/franjas/{franja['id']}", json={"hora_fin": hora}, headers=admin)
+    assert r.json().get("codigo") != "DATOS_INVALIDOS"
+    client.patch(
+        f"{ADMIN}/franjas/{franja['id']}", json={"hora_fin": franja["hora_fin"]}, headers=admin
+    )

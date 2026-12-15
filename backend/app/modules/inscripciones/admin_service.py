@@ -464,6 +464,21 @@ def _flush_franja(db: Session) -> None:
         ) from error
 
 
+def _sin_choque_de_canchas(db: Session, franja_id: int) -> None:
+    """Una cancha no puede estar en dos franjas a la vez (mismos días y horas que se cruzan).
+
+    Se llama con el cambio ya enviado (``flush``): si choca, se lanza el error y la
+    transacción se deshace entera. Una franja inactiva no se valida ni bloquea a otras.
+    """
+    choque = repository.choque_de_cancha(db, franja_id)
+    if choque is not None:
+        raise HorarioInvalido(
+            f"La {choque.cancha} ya está asignada los {choque.dias.lower()} a la franja"
+            f" {choque.categoria} ({hhmm(choque.hora_inicio)} a {hhmm(choque.hora_fin)}),"
+            " que se cruza en horario. Elige otra cancha u otra hora."
+        )
+
+
 def _validar_canchas(db: Session, sede_id: int, cancha_ids: list[int]) -> list[int]:
     validas = {c.id for c in repository.canchas(db) if c.sede_id == sede_id and c.activa}
     elegidas = sorted(set(cancha_ids))
@@ -478,6 +493,11 @@ def cambiar_franja(db: Session, franja_id: int, datos: FranjaEntrada) -> FranjaA
     Desactivarla la saca de la oferta. Si cambian las horas, las inscripciones que ya tiene
     pasan al nuevo horario (el comprobante y los listados leen la franja).
     """
+    # Orden de bloqueo: sede → franja (los cambios del panel; ver repository.bloquear_sede).
+    sede_id = repository.sede_de_franja(db, franja_id)
+    if sede_id is None:
+        raise NoEncontrado("La franja no existe.")
+    repository.bloquear_sede(db, sede_id)
     repository.bloquear_franja(db, franja_id)
     franja = db.get(Franja, franja_id)
     if franja is None:
@@ -489,6 +509,7 @@ def cambiar_franja(db: Session, franja_id: int, datos: FranjaEntrada) -> FranjaA
             datos.hora_inicio or hhmm(franja.hora_inicio), datos.hora_fin or hhmm(franja.hora_fin)
         )
     _flush_franja(db)
+    _sin_choque_de_canchas(db, franja_id)
     return _franja_de(db, franja_id)
 
 
@@ -498,6 +519,7 @@ def crear_franja(db: Session, datos: NuevaFranja) -> FranjaAdminRespuesta:
         raise NoEncontrado("La sede no existe.")
     if db.get(Categoria, datos.categoria_id) is None:
         raise NoEncontrado("La categoría no existe.")
+    repository.bloquear_sede(db, datos.sede_id)  # primero el candado de la sede
     canchas = _validar_canchas(db, datos.sede_id, datos.canchas)
     hora_inicio, hora_fin = _horas(datos.hora_inicio, datos.hora_fin)
     franja = Franja(
@@ -513,6 +535,7 @@ def crear_franja(db: Session, datos: NuevaFranja) -> FranjaAdminRespuesta:
         db.add(horario)
         db.flush()
         repository.fijar_canchas(db, horario.id, canchas)
+    _sin_choque_de_canchas(db, franja.id)
     return _franja_de(db, franja.id)
 
 
@@ -523,11 +546,13 @@ def cambiar_horario(
 
     No deja bajar el cupo por debajo de los alumnos que ya lo ocupan.
     """
-    actual = db.get(Horario, horario_id)
-    if actual is None:
+    ubicacion = repository.franja_y_sede_de_horario(db, horario_id)
+    if ubicacion is None:
         raise NoEncontrado("El horario no existe.")
-    # Orden del §4.4: franja → horario.
-    repository.bloquear_franja(db, actual.franja_id)
+    franja_id, sede_id = ubicacion
+    # Orden de bloqueo: sede → franja → horario (§4.4 más el candado de la sede).
+    repository.bloquear_sede(db, sede_id)
+    repository.bloquear_franja(db, franja_id)
     horario = repository.bloquear_horario(db, horario_id)
     assert horario is not None
     franja = db.get_one(Franja, horario.franja_id)
@@ -548,6 +573,7 @@ def cambiar_horario(
     if datos.activo is not None:
         horario.activo = datos.activo
     db.flush()
+    _sin_choque_de_canchas(db, franja.id)
     return _franja_de(db, franja.id)
 
 

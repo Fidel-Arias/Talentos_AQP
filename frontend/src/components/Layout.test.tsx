@@ -47,6 +47,14 @@ describe('Layout: pie de página', () => {
     expect(url.searchParams.get('text')).toMatch(/^Hola/)
   })
 
+  it('la descripción no anuncia varones mientras su franja no se ofrece', () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockReturnValue(new Promise(() => {}))
+    renderizar()
+    const pie = screen.getByRole('contentinfo')
+    expect(within(pie).getByText(/Academia de vóley para niños y señoritas/)).toBeInTheDocument()
+    expect(within(pie).queryByText(/varones/i)).toBeNull()
+  })
+
   it('sin número no muestra la columna "Contacto"', async () => {
     const pedir = vi
       .spyOn(inscripcionesApi, 'obtenerSitio')

@@ -123,6 +123,17 @@ class CategoriaIncompatible(ErrorDominio):
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class MayorDeEdad(ErrorDominio):
+    """Adultos: pendiente con el cliente cómo se inscriben (consentimiento propio)."""
+
+    codigo = "MAYOR_DE_EDAD"
+    mensaje = (
+        "Por ahora las inscripciones por la web son solo para menores de 18 años."
+        " Comunícate con la academia para inscribirte."
+    )
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class PagoRechazado(ErrorDominio):
     codigo = "PAGO_RECHAZADO"
     mensaje = "El pago fue rechazado."

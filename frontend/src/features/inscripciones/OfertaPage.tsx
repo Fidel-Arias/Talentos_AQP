@@ -202,8 +202,8 @@ export default function OfertaPage() {
             </p>
           )}
           <p>
-            Entrenamientos de vóley en Arequipa para niños de 6 a 12 años, señoritas de 12 a 17 y
-            varones mayores de 18. Elige tu sede y horario, y matricula en línea en pocos minutos.
+            Entrenamientos de vóley en Arequipa para niños de 6 a 12 años y señoritas de 12 a 17.
+            Elige tu sede y horario, y matricula en línea en pocos minutos.
           </p>
           <ul className="destacados">
             <li>Sedes Don Bosco y Cayma</li>

@@ -5,6 +5,7 @@ mañana tiene 2 horarios (LMV y MJS) con las canchas 1 y 2, es decir, 60 cupos.
 """
 
 import threading
+from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -52,7 +53,9 @@ def test_oferta(client: TestClient) -> None:
         ("Intermedio", "MJS"),
         ("Avanzado", "LMV"),
     ]
-    assert len(oferta["franjas"]) == 10  # 6 de mañana + 3 de tarde y 1 de noche (Don Bosco)
+    # 6 de mañana + 3 de tarde; la de noche (Varones 18+) está inactiva hasta que el cliente
+    # decida cómo se inscriben los adultos.
+    assert len(oferta["franjas"]) == 9
     franja = next(f for f in oferta["franjas"] if f["id"] == h.franja_id())
     assert franja == {
         "id": franja["id"],
@@ -105,8 +108,8 @@ def test_oferta_sin_periodo(client: TestClient) -> None:
         ("2014-01-10", "M", 13, [], 0),  # de 13 a 17 solo hay señoritas
         ("2010-03-01", "F", 17, ["Señoritas 13–17", "Señoritas 15–17"], 3),  # cumple 17 al corte
         ("2010-03-02", "F", 16, ["Señoritas 13–17", "Señoritas 15–17"], 3),
-        ("2000-01-01", "M", 27, ["Varones 18+"], 1),  # noche, solo Don Bosco
-        ("2000-01-01", "F", 27, [], 0),  # la noche es solo de varones
+        ("2000-01-01", "M", 27, [], 0),  # adultos: aún no se inscriben por la web
+        ("2000-01-01", "F", 27, [], 0),
         ("2021-01-01", "M", 6, ["Niños 6–9", "Niños 6–11"], 3),  # 6 años: mañana o tarde
         ("2022-01-01", "M", 5, [], 0),  # 5 años: aún no tiene categoría (afiche: 06-09)
         ("2019-06-01", "M", 7, ["Niños 6–9", "Niños 6–11"], 3),  # mañana o tarde
@@ -147,8 +150,20 @@ def test_franja_de_la_tarde_solo_en_don_bosco(client: TestClient) -> None:
     ]
     # Don Bosco usa sus 4 canchas en la tarde: 60 cupos por grupo de días (4 x 15).
     assert all(f["cupos_libres"] == 120 for f in tarde)
-    noche = [f for f in oferta["franjas"] if f["turno"] == "noche"]
-    assert [(sedes[f["sede_id"]], f["hora_inicio"][:5]) for f in noche] == [("Don Bosco", "18:00")]
+    # La noche (Varones 18+) está inactiva: no se ofrece.
+    assert [f for f in oferta["franjas"] if f["turno"] == "noche"] == []
+
+
+@pytest.mark.usefixtures("periodo")
+def test_sugerencias_de_un_adulto_no_ofrecen_nada_aunque_activen_la_franja(
+    client: TestClient, activar_franja: Callable[[int], None]
+) -> None:
+    activar_franja(h.franja_id(categoria="Varones 18+"))
+    datos = client.get(
+        f"{URL}/oferta/sugerencias", params={"fecha_nacimiento": "2000-01-01", "sexo": "M"}
+    ).json()
+    # Coherente con la inscripción, que lo rechaza: no se sugiere lo que no se puede reservar.
+    assert datos == {"edad": 27, "categorias": [], "franjas": []}
 
 
 def test_sugerencias_omiten_franjas_sin_cupo(client: TestClient, periodo: int) -> None:
@@ -351,6 +366,68 @@ def test_categoria_incompatible(client: TestClient, apoderado: tuple[int, dict[s
     respuesta = client.post(URL, json=h.cuerpo(alumno={"sexo": "M"}), headers=apoderado[1])
     assert respuesta.status_code == 422
     assert respuesta.json()["codigo"] == "CATEGORIA_INCOMPATIBLE"
+
+
+@pytest.fixture
+def activar_franja() -> Iterator[Callable[[int], None]]:
+    """Activa franjas como lo haría el panel y las deja como estaban (el catálogo es común)."""
+    estaban_inactivas: list[int] = []
+
+    def activar(franja_id: int) -> None:
+        with SessionLocal() as db:
+            if not db.scalar(text("SELECT activa FROM franjas WHERE id = :id"), {"id": franja_id}):
+                estaban_inactivas.append(franja_id)
+            db.execute(text("UPDATE franjas SET activa = true WHERE id = :id"), {"id": franja_id})
+            db.commit()
+
+    yield activar
+    with SessionLocal() as db:
+        db.execute(
+            text("UPDATE franjas SET activa = false WHERE id = ANY(:ids)"),
+            {"ids": estaban_inactivas},
+        )
+        db.commit()
+
+
+def _filas_de_inscripcion() -> tuple[int, int, int]:
+    with SessionLocal() as db:
+        return tuple(  # type: ignore[return-value]
+            db.scalar(text(f"SELECT count(*) FROM {tabla}"))
+            for tabla in ("alumnos", "consentimientos", "inscripciones")
+        )
+
+
+@pytest.mark.usefixtures("periodo")
+@pytest.mark.parametrize("categoria", ["Varones 18+", "Señoritas 15–17"])
+def test_mayor_de_edad_no_se_inscribe_ni_con_la_franja_activa(
+    client: TestClient,
+    apoderado: tuple[int, dict[str, str]],
+    activar_franja: Callable[[int], None],
+    categoria: str,
+) -> None:
+    franja = h.franja_id(categoria=categoria)
+    activar_franja(franja)  # alguien la activó desde el panel
+    cuerpo = h.cuerpo(franja_id=franja, alumno={"fecha_nacimiento": "2000-01-01", "sexo": "M"})
+    respuesta = client.post(URL, json=cuerpo, headers=apoderado[1])
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "MAYOR_DE_EDAD"
+    assert "academia" in respuesta.json()["mensaje"]
+    assert _filas_de_inscripcion() == (0, 0, 0)  # se rechaza antes de crear nada
+
+
+@pytest.mark.usefixtures("periodo")
+def test_la_mayoria_de_edad_se_mide_a_la_fecha_de_corte(
+    client: TestClient, apoderado: tuple[int, dict[str, str]]
+) -> None:
+    franja = h.franja_id(categoria="Señoritas 15–17")
+    # Cumple 18 justo en la fecha de corte (01/03/2027): ya es mayor de edad.
+    cumple_18 = h.cuerpo(franja_id=franja, alumno={"fecha_nacimiento": "2009-03-01"})
+    respuesta = client.post(URL, json=cumple_18, headers=apoderado[1])
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "MAYOR_DE_EDAD"
+    # Un día menos: tiene 17 años y se inscribe.
+    tiene_17 = h.cuerpo(franja_id=franja, alumno={"fecha_nacimiento": "2009-03-02"})
+    assert client.post(URL, json=tiene_17, headers=apoderado[1]).status_code == 201
 
 
 @pytest.mark.usefixtures("periodo")

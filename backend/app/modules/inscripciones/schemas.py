@@ -21,7 +21,8 @@ from app.modules.inscripciones.models.enums import (
     Sexo,
 )
 
-Hora = Annotated[str, StringConstraints(pattern=r"^\d{2}:\d{2}$")]  # "08:00", hora de Lima
+# "08:00", hora de Lima: de 00:00 a 23:59. Solo dígitos ASCII (``\d`` aceptaría otros alfabetos).
+Hora = Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 Turno = Literal["manana", "tarde", "noche"]
 
 # --- Oferta (público) -------------------------------------------------------------------

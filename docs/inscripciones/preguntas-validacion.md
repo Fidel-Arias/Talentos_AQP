@@ -26,8 +26,9 @@ Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de 
 | ID | Pregunta | Por qué importa | Respuesta |
 |---|---|---|---|
 | P-05 | ¿Cuánto cuestan los paquetes semestral y anual? | Precios del resumen de pago. Mientras tanto son configurables | Parcial: matrícula S/ 35 y mensualidad S/ 175 (E-02.5); faltan los paquetes |
-| P-06 | En la tarde (Don Bosco, desde 13:30), ¿qué categorías y franjas hay? | La entrevista solo indica la hora de inicio | Parcial: niños de 6 a 11 años, 13:30–15:00 (E-02.3). Falta saber si hay más franjas en la tarde o la noche |
-| P-25 | ¿Qué día exacto empieza el ciclo? El cliente respondió "Enero, ciclo vacacional" (E-02.4) | El periodo cargado en producción empieza el **1-mar-2027**. Esa fecha se muestra en la web y saldrá en el comprobante | |
+| P-06 | En la tarde (Don Bosco, desde 13:30), ¿qué categorías y franjas hay? | La entrevista solo indica la hora de inicio | Resuelta el 15-dic con los afiches (E-03.2, E-03.3): tres franjas en la tarde y una en la noche |
+| P-25 | ¿Qué día exacto empieza el ciclo? El cliente respondió "Enero, ciclo vacacional" (E-02.4) | El periodo cargado en producción empieza el **1-mar-2027**. Esa fecha se muestra en la web y saldrá en el comprobante | Los afiches dicen 4 de enero (E-03.5). Falta confirmarlo y cambiarlo en el panel |
 | P-26 | ¿La cuenta de Mercado Pago será de la academia o del propietario? (E-02.1) | Sin ella no se puede cobrar en línea. Las pruebas usan la cuenta de un integrante, que **no** debe recibir pagos reales | "Está por verse" |
 | P-27 | Si un pago en línea llega cuando la reserva ya venció y no queda cupo, ¿qué se hace con el dinero? | E-02.6 confirma que no hay matrícula, pero no qué pasa con lo pagado. El sistema lo deja como "Pago por revisar" | |
 | P-28 | ¿Qué WhatsApp o teléfono se muestra para enviar el voucher y resolver problemas de pago? | La web pide contactar a la academia | Resuelta el 15-dic: el cliente dio un WhatsApp de atención, **distinto del número de Yape**. No se copia aquí; va en `CONTACTO_WHATSAPP` |
+| P-29 | ¿Los varones mayores de 18 se inscriben ellos mismos? ¿Con qué texto de consentimiento? | El texto actual es para representantes de menores. Mientras tanto la franja está inactiva y la web los deriva al WhatsApp | |

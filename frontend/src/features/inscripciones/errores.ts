@@ -24,6 +24,11 @@ const MENSAJES: Record<string, ErrorInscripcion> = {
     mensaje: 'Ese nivel no entrena en la franja elegida. Elige otro nivel u otra franja.',
     accion: 'volver_horario',
   },
+  MAYOR_DE_EDAD: {
+    mensaje:
+      'Por ahora las inscripciones en línea son solo para menores de 18 años. Comunícate con la academia.',
+    accion: 'contactar',
+  },
   ALUMNO_YA_REGISTRADO: {
     mensaje: 'No pudimos registrar este DNI. Comunícate con la academia.',
     accion: 'contactar',

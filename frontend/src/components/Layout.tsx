@@ -135,7 +135,7 @@ function Pie() {
           <p>
             <strong>C.D. Talentos Arequipa</strong>
             <br />
-            Academia de vóley para niños, señoritas y varones
+            Academia de vóley para niños y señoritas
           </p>
         </div>
         <div>
