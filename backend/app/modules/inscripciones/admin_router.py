@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.db.session import DbSession
+from app.db.session import DbSession, RutaTransaccional
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
@@ -36,6 +36,7 @@ router = APIRouter(
     prefix="/inscripciones/admin",
     tags=["inscripciones (admin)"],
     dependencies=[Depends(_solo_admin)],
+    route_class=RutaTransaccional,
 )
 AdminDep = Annotated[ClaimsAcceso, Depends(_solo_admin)]
 SedeQ = Annotated[int | None, Query()]
