@@ -169,11 +169,21 @@ export default function OfertaPage() {
           </p>
         )}
         <p>
-          Sedes Don Bosco y Cayma.{' '}
-          {oferta
-            ? `Matrícula ${formatoSoles(oferta.tarifas.matricula)} anual · Mensualidad ${formatoSoles(oferta.tarifas.mensual)}.`
-            : 'Matrícula S/ 30 anual · Mensualidad S/ 170.'}
+          Entrenamientos de vóley para niños de 5 a 12 años y señoritas de 13 a 17 en Arequipa.
+          Elige tu sede y horario, y matricula en línea en pocos minutos.
         </p>
+        <ul className="destacados">
+          <li>Sedes Don Bosco y Cayma</li>
+          <li>
+            {oferta
+              ? `Matrícula ${formatoSoles(oferta.tarifas.matricula)} anual`
+              : 'Matrícula S/ 30 anual'}
+          </li>
+          <li>
+            {oferta ? `Mensualidad ${formatoSoles(oferta.tarifas.mensual)}` : 'Mensualidad S/ 170'}
+          </li>
+          <li>Paga con Yape o tarjeta</li>
+        </ul>
         {(!oferta || oferta.periodo.inscripciones_abiertas) && (
           <p>
             <Link to="/matricula" className="boton">
