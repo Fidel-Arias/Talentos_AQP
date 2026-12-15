@@ -358,6 +358,16 @@ img {
   padding: var(--e-6) var(--e-4) var(--e-5);
 }
 
+@media (max-width: 767px) {
+  .pie-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pie-marca {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (min-width: 768px) {
   .pie-columnas {
     grid-template-columns: 2fr 1fr 1fr;
@@ -371,7 +381,14 @@ img {
 }
 
 .pie-marca img {
-  width: 56px;
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  border: 3px solid var(--amarillo);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+  box-shadow: 0 6px 16px rgb(35 33 94 / 30%);
   flex-shrink: 0;
 }
 
