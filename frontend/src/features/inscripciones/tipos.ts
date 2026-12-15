@@ -119,7 +119,7 @@ export interface Inscripcion {
   motivo_anulacion: string | null
 }
 
-/** POST /inscripciones/{id}/checkout → preferencia de Checkout Pro (VG-9). */
+/** POST /inscripciones/{id}/pagos (201) → preferencia de Checkout Pro (VG-9). */
 export interface PreferenciaPago {
   init_point: string
 }

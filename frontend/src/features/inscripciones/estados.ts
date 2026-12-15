@@ -25,6 +25,11 @@ export function textoEstado(i: Inscripcion): string {
   }
 }
 
+/** La reserva de cupo sigue vigente: pendiente de pago y antes de reserva_expira_en. */
+export function reservaVigente(i: Inscripcion): boolean {
+  return i.estado === 'pendiente_pago' && Date.parse(i.reserva_expira_en) > Date.now()
+}
+
 /** Comprobante en PDF (VG-10): las reservas vencidas y las anuladas no lo tienen. */
 export function tieneComprobante(inscripcion: Inscripcion): boolean {
   return inscripcion.estado !== 'vencida' && inscripcion.estado !== 'anulada'

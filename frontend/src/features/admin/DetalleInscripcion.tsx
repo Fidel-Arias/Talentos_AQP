@@ -240,6 +240,19 @@ export default function DetalleInscripcion({
           {i.pago.fecha_operacion && ` del ${formatoFecha(i.pago.fecha_operacion)}`}
         </p>
       )}
+      {i.pagos_por_devolver.map((p, n) => (
+        <div key={p.mp_payment_id ?? n} role="alert" className="alerta-error">
+          <p>
+            <strong>Pago por revisar</strong>
+          </p>
+          <p>
+            {p.monto_confirmado_centimos !== null && formatoSoles(p.monto_confirmado_centimos)} ·{' '}
+            {TEXTO_MEDIO[p.medio]}
+            {p.mp_payment_id && ` · N.º de pago en Mercado Pago: ${p.mp_payment_id}`}
+          </p>
+          {p.motivo_devolucion && <p>Motivo: {p.motivo_devolucion}</p>}
+        </div>
+      ))}
       {i.motivo_anulacion && <p>Motivo de anulación: {i.motivo_anulacion}</p>}
       <div className="acciones-admin">
         {PAGABLES.includes(i.estado) && <PagoManualForm inscripcion={i} />}
