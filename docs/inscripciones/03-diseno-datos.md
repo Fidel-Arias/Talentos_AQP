@@ -404,7 +404,7 @@ REVOKE UPDATE, DELETE, TRUNCATE ON auditoria FROM app_talentos;
 **Roles de base de datos:** `migrador` es dueño del esquema y lo usa Alembic. `app_talentos` es el que usa la API: tiene `SELECT/INSERT/UPDATE` en las tablas y solo `INSERT/SELECT` en `auditoria`. Ninguno de los dos es superusuario.
 
 **Reglas que valida el service** (cruzan varias tablas; cada una tiene su test):
-- La franja corresponde a la categoría del alumno, según su edad a `fecha_corte_edad` y su sexo. En 13–17 solo hay señoritas.
+- La franja corresponde a una categoría del alumno, según su edad a `fecha_corte_edad` y su sexo. En 13–17 solo hay señoritas. Las categorías pueden superponerse en edad: de 6 a 11 años, el alumno puede elegir la mañana ("Niños 5–9" o "Niños 10–12") o la tarde ("Niños 6–11") (E-02.3).
 - Las canchas de un horario son de la sede de su franja.
 - El horario asignado tiene el grupo de días del nivel del alumno.
 - Una franja u horario que ya tiene inscripciones **no cambia** su sede, categoría, horas ni grupo de días. Para cambiarlos se crea uno nuevo y se desactiva el anterior; así no se altera la historia de periodos pasados.
@@ -560,14 +560,15 @@ La academia no tiene un sistema previo (llamadas, vouchers y carnets físicos), 
 | niveles | Básico (MJS) · Intermedio (MJS) · Avanzado (LMV) | E-01.1, E-01.2 |
 | franjas (mañana, por sede) | 08:00–09:30 señoritas · 09:30–11:00 niños 5–9 · 11:00–11:30 niños 10–12 | E-01.4 a E-01.6 |
 | horarios (mañana) | Cada franja × {LMV, MJS} = 12 horarios, con las canchas 1 y 2 de su sede | E-01.8 |
+| franja de la tarde (migración `7b3d1e9a2c64`) | Don Bosco 13:30–15:00, categoría "Niños 6–11" × {LMV, MJS}, con sus 4 canchas | E-01.7, E-01.8, E-02.3 |
 | usuarios | Un admin inicial (el propietario). El correo se toma de `.env`; la contraseña la define él en el primer ingreso | — |
 
 **8.2 Datos provisionales: desde el panel o con un script idempotente** (no se ponen en una migración, porque cambiarán y `CLAUDE.md` prohíbe editar migraciones ya mergeadas):
 - tarifas: matrícula 3500 y mensual 17500 (desde 15-dic-2026; antes 3000 y 17000); semestral y anual ⚠️ P-05;
-- franjas y horarios de la tarde: Don Bosco desde 13:30, con las 4 canchas ⚠️ P-06;
+- otras franjas de la tarde o de la noche, si el cliente las confirma (la de 13:30 ya está en 8.1, E-02.3);
 - el periodo y sus fechas.
 
-**Verificación:** con 8.1, la capacidad de la mañana es 3 franjas × 2 sedes × 2 horarios × 2 canchas × 15 = **360**, igual que la línea base del Perfil (1.2).
+**Verificación:** con 8.1, la capacidad de la mañana es 3 franjas × 2 sedes × 2 horarios × 2 canchas × 15 = **360**, igual que la línea base del Perfil (1.2). La tarde suma 1 franja × 2 horarios × 4 canchas × 15 = **120**.
 
 **8.3 Alumnos actuales:** no se cargan por planilla. En su primera renovación, el apoderado los inscribe en línea, crea su cuenta y acepta el consentimiento. Como el sistema aún no conoce su nivel, rinden examen esa única vez. Desde el año siguiente conservan el nivel. Así ningún dato entra sin consentimiento.
 

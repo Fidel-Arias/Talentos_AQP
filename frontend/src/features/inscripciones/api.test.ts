@@ -27,7 +27,7 @@ describe('API real de inscripciones', () => {
   })
 
   it('pide las sugerencias con la fecha de nacimiento y el sexo', async () => {
-    const fetch = responder({ edad: 13, categoria: null, franjas: [] })
+    const fetch = responder({ edad: 13, categorias: [], franjas: [] })
     await apiReal.obtenerSugerencias('2013-05-10', 'F')
     expect(llamada(fetch).url).toBe(
       '/api/v1/inscripciones/oferta/sugerencias?fecha_nacimiento=2013-05-10&sexo=F',

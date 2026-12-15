@@ -8,7 +8,7 @@
 // - "Descargar comprobante" pide al backend el PDF de ejemplo (solo existe en desarrollo).
 // El estado se guarda en sessionStorage para sobrevivir a la redirección del pago.
 import { apiArchivo, ErrorApi } from '../../../api/client'
-import { categoriaPara, edadAFecha } from '../categoria'
+import { categoriasPara, edadAFecha } from '../categoria'
 import type { Inscripcion, Oferta, Plan } from '../tipos'
 import type { InscripcionesApi } from '../api'
 import { ofertaSimulada } from './oferta'
@@ -87,11 +87,10 @@ export const apiSimulada: InscripcionesApi = {
     await esperar()
     const { oferta } = leer()
     const edad = edadAFecha(fechaNacimiento, oferta.periodo.fecha_corte_edad)
-    const categoria = categoriaPara(oferta.categorias, edad, sexo)
-    const franjas = categoria
-      ? oferta.franjas.filter((f) => f.categoria_id === categoria.id && f.cupos_libres > 0)
-      : []
-    return structuredClone({ edad, categoria, franjas })
+    const categorias = categoriasPara(oferta.categorias, edad, sexo)
+    const ids = new Set(categorias.map((c) => c.id))
+    const franjas = oferta.franjas.filter((f) => ids.has(f.categoria_id) && f.cupos_libres > 0)
+    return structuredClone({ edad, categorias, franjas })
   },
 
   async crearInscripcion(datos) {
@@ -117,8 +116,10 @@ export const apiSimulada: InscripcionesApi = {
     }
     const franja = oferta.franjas.find((f) => f.id === datos.franja_id)
     const edad = edadAFecha(alumno.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
-    const categoria = categoriaPara(oferta.categorias, edad, alumno.sexo)
-    if (!franja || !categoria || franja.categoria_id !== categoria.id) {
+    const categoria = categoriasPara(oferta.categorias, edad, alumno.sexo).find(
+      (c) => c.id === franja?.categoria_id,
+    )
+    if (!franja || !categoria) {
       throw error(
         422,
         'CATEGORIA_INCOMPATIBLE',

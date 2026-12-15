@@ -52,7 +52,7 @@ def test_oferta(client: TestClient) -> None:
         ("Intermedio", "MJS"),
         ("Avanzado", "LMV"),
     ]
-    assert len(oferta["franjas"]) == 6
+    assert len(oferta["franjas"]) == 7  # 6 de mañana + 1 de tarde (Don Bosco)
     franja = next(f for f in oferta["franjas"] if f["id"] == h.franja_id())
     assert franja == {
         "id": franja["id"],
@@ -91,19 +91,27 @@ def test_oferta_sin_periodo(client: TestClient) -> None:
 
 @pytest.mark.usefixtures("periodo")
 @pytest.mark.parametrize(
-    ("fecha_nacimiento", "sexo", "edad", "categoria"),
+    ("fecha_nacimiento", "sexo", "edad", "categorias", "franjas"),
     [
-        ("2014-01-10", "F", 13, "Señoritas 13–17"),
-        ("2014-01-10", "M", 13, None),  # en 13–17 solo hay señoritas
-        ("2010-03-01", "F", 17, "Señoritas 13–17"),  # cumple 17 justo en la fecha de corte
-        ("2010-03-02", "F", 16, "Señoritas 13–17"),
-        ("2019-06-01", "M", 7, "Niños 5–9"),
-        ("2016-02-28", "F", 11, "Niños 10–12"),
-        ("2023-01-01", "F", 4, None),
+        # Mañana: una franja por sede (2). Tarde: solo Don Bosco (1).
+        ("2014-01-10", "F", 13, ["Señoritas 13–17"], 2),
+        ("2014-01-10", "M", 13, [], 0),  # en 13–17 solo hay señoritas
+        ("2010-03-01", "F", 17, ["Señoritas 13–17"], 2),  # cumple 17 justo en la fecha de corte
+        ("2010-03-02", "F", 16, ["Señoritas 13–17"], 2),
+        ("2022-01-01", "M", 5, ["Niños 5–9"], 2),  # 5 años: aún no entra a la tarde
+        ("2019-06-01", "M", 7, ["Niños 5–9", "Niños 6–11"], 3),  # mañana o tarde
+        ("2016-02-28", "F", 11, ["Niños 10–12", "Niños 6–11"], 3),
+        ("2014-06-01", "M", 12, ["Niños 10–12"], 2),  # 12 años: ya no entra a la tarde
+        ("2023-01-01", "F", 4, [], 0),
     ],
 )
 def test_sugerencia_por_edad_y_sexo(
-    client: TestClient, fecha_nacimiento: str, sexo: str, edad: int, categoria: str | None
+    client: TestClient,
+    fecha_nacimiento: str,
+    sexo: str,
+    edad: int,
+    categorias: list[str],
+    franjas: int,
 ) -> None:
     respuesta = client.get(
         f"{URL}/oferta/sugerencias", params={"fecha_nacimiento": fecha_nacimiento, "sexo": sexo}
@@ -111,13 +119,21 @@ def test_sugerencia_por_edad_y_sexo(
     assert respuesta.status_code == 200
     datos = respuesta.json()
     assert datos["edad"] == edad
-    if categoria is None:
-        assert datos["categoria"] is None
-        assert datos["franjas"] == []
-    else:
-        assert datos["categoria"]["nombre"] == categoria
-        assert len(datos["franjas"]) == 2  # una por sede
-        assert {f["categoria_id"] for f in datos["franjas"]} == {datos["categoria"]["id"]}
+    assert sorted(c["nombre"] for c in datos["categorias"]) == sorted(categorias)
+    assert len(datos["franjas"]) == franjas
+    ids = {c["id"] for c in datos["categorias"]}
+    assert {f["categoria_id"] for f in datos["franjas"]} <= ids
+
+
+@pytest.mark.usefixtures("periodo")
+def test_franja_de_la_tarde_solo_en_don_bosco(client: TestClient) -> None:
+    oferta = client.get(f"{URL}/oferta").json()
+    sedes = {s["id"]: s["nombre"] for s in oferta["sedes"]}
+    tarde = [f for f in oferta["franjas"] if f["turno"] == "tarde"]
+    assert [(sedes[f["sede_id"]], f["hora_inicio"][:5], f["hora_fin"][:5]) for f in tarde] == [
+        ("Don Bosco", "13:30", "15:00")
+    ]
+    assert tarde[0]["cupos_libres"] == 120  # 2 grupos de días x 4 canchas x 15
 
 
 def test_sugerencias_omiten_franjas_sin_cupo(client: TestClient, periodo: int) -> None:
