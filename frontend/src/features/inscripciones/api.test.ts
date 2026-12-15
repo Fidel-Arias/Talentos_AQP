@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ErrorApi } from '../../api/client'
+import { apiReal } from './api'
+import type { NuevaInscripcion } from './tipos'
+
+// Con VITE_USAR_MOCKS distinto de "true", el frontend usa apiReal (VG-8).
+// Aquí se comprueba que llama a las rutas y con los métodos del contrato.
+
+function responder(cuerpo: unknown, status = 200) {
+  const fetch = vi.fn(async () => Response.json(cuerpo, { status }))
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+function llamada(fetch: ReturnType<typeof responder>) {
+  const [url, opciones] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+  return { url, metodo: opciones.method ?? 'GET', cuerpo: opciones.body }
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('API real de inscripciones', () => {
+  it('pide la oferta', async () => {
+    const fetch = responder({ periodo: {} })
+    await apiReal.obtenerOferta()
+    expect(llamada(fetch)).toMatchObject({ url: '/api/v1/inscripciones/oferta', metodo: 'GET' })
+  })
+
+  it('pide las sugerencias con la fecha de nacimiento y el sexo', async () => {
+    const fetch = responder({ edad: 13, categoria: null, franjas: [] })
+    await apiReal.obtenerSugerencias('2013-05-10', 'F')
+    expect(llamada(fetch).url).toBe(
+      '/api/v1/inscripciones/oferta/sugerencias?fecha_nacimiento=2013-05-10&sexo=F',
+    )
+  })
+
+  it('crea la inscripción con POST', async () => {
+    const fetch = responder({ id: 1 }, 201)
+    const datos: NuevaInscripcion = {
+      alumno: {
+        nombres: 'Ana',
+        apellidos: 'Pérez',
+        dni: '71234512',
+        fecha_nacimiento: '2013-05-10',
+        sexo: 'F',
+      },
+      franja_id: 1,
+      plan: 'mensual',
+      consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
+    }
+    await apiReal.crearInscripcion(datos)
+    const { url, metodo, cuerpo } = llamada(fetch)
+    expect([url, metodo]).toEqual(['/api/v1/inscripciones', 'POST'])
+    expect(JSON.parse(cuerpo as string)).toEqual(datos)
+  })
+
+  it('lista mis inscripciones', async () => {
+    const fetch = responder([])
+    expect(await apiReal.listarInscripciones()).toEqual([])
+    expect(llamada(fetch)).toMatchObject({ url: '/api/v1/inscripciones', metodo: 'GET' })
+  })
+
+  it('traduce el error del backend', async () => {
+    responder({ codigo: 'CUPO_AGOTADO', mensaje: 'La franja ya no tiene cupos disponibles.' }, 409)
+    const error = await apiReal.listarInscripciones().catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ErrorApi)
+    expect(error).toMatchObject({ status: 409, codigo: 'CUPO_AGOTADO' })
+  })
+})
