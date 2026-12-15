@@ -414,7 +414,7 @@ REVOKE UPDATE, DELETE, TRUNCATE ON auditoria FROM app_talentos;
 
 ### 4.3 Estados y transiciones
 
-> **Reemplazado por el cambio C-17 (15-dic-2026):** se agrega el estado `pago_por_revisar` (captura subida, cupo guardado) y la tabla `capturas_yape` (§7). El diseño vigente está en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md).
+> **Cambio C-17 (15-dic-2026):** los estados no cambian. Se agrega la tabla `capturas_pago` (captura del Yape subida por el apoderado). Ver [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) §6.2.
 
 **Inscripción**
 

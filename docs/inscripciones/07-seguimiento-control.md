@@ -114,7 +114,7 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | C-14 | 15-dic | Gestión | Despliegue automático al mezclar en `main` | Los despliegues a mano dependían de una sola persona | Todo lo que llegue a `main` va a producción: hay que proteger la rama | VG-24 |
 | C-15 | 15-dic | Alcance | El apoderado **elige el nivel** al matricular y los cupos se cuentan por grupo de días. Antes lo definía solo el examen (RF-06) | Pedido del cliente (E-03.6) | La inscripción nace con horario. El examen puede corregirlo | PR #38 |
 | C-16 | 15-dic | Alcance | Horarios oficiales de los afiches, editables desde el panel | Afiches de la academia (E-03) | 720 cupos en la oferta. Varones 18+ queda inactiva: falta su consentimiento (P-29) | PR #38, VG-12 |
-| **C-17** | 15-dic | **Alcance y costo** | **Pago solo con Yape y captura revisada por la academia.** Se retira Mercado Pago (Checkout Pro, tarjeta y webhook) y la transferencia. El apoderado sube la captura; la inscripción pasa a `pago_por_revisar` y guarda el cupo; el admin aprueba con el número de operación o rechaza con motivo. Después, la matrícula sigue como antes | La comisión de Mercado Pago es muy alta para la academia (pedido del cliente) | RF-10 y RF-11 reescritos, RNF-04 retirado y RNF-10 nuevo. Estado y tabla nuevos. Reemplaza VG-9 y descarta VG-15. Riesgos R-17a a R-17d. Detalle en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) | Jira VG-32 a VG-37 |
+| **C-17** | 15-dic | **Alcance y costo** | **Pago por Yape con la captura subida a la plataforma.** El flujo de Yape no cambia: el botón "Enviar voucher por WhatsApp" se reemplaza por "Subir captura" y el admin la ve en el panel antes de registrar el pago. Mercado Pago se desactiva en producción quitando sus credenciales | La comisión de Mercado Pago es muy alta para la academia (pedido del cliente) | Tabla nueva `capturas_pago` y dos endpoints; sin estados nuevos. RF-10 y RF-11 ajustados, RNF-04 en pausa y RNF-10 nuevo. Detalle en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) | Jira VG-32 a VG-37 |
 
 ---
 
@@ -159,15 +159,14 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | **N-8 (nuevo)** Contracargos: la familia desconoce el pago y conserva la matrícula | **Mitigado en parte** | Se muestra en el panel como "Pago por revisar" | La academia decide en cada caso; gestión completa en VG-28 |
 | **N-7 (nuevo)** Pérdida de datos | **Mitigado en parte** | Respaldo diario en el propio VPS desde el 15-dic | Copiarlo fuera del servidor, cifrarlo y probar una restauración |
 
-**Tabla 7-4c. Riesgos del cambio C-17** (detalle en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) §10)
+**Tabla 7-4c. Riesgos del cambio C-17** (detalle en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) §8)
 
 | ID | Riesgo | Probabilidad | Impacto | Respuesta |
 |---|---|---|---|---|
-| R-17a | La academia tarda en revisar los Yapes y las familias se impacientan o pagan dos veces | Alta en temporada | Medio | Cupo guardado, estado visible y contador en el panel; plazo de revisión acordado con el cliente (P-30) |
-| R-17b | Captura falsificada o editada | Media | Alto | Cotejo obligatorio con la app de Yape; número de operación y sha256 únicos |
-| R-17c | Capturas pendientes retienen cupos | Media | Medio | Bandeja por antigüedad; rechazar o anular libera el cupo |
-| R-17d | Fuga de capturas (datos personales) | Baja | Alto | RNF-10: solo el dueño y los admins, sin caché ni enlaces públicos |
-| Riesgos cerrados por C-17 | Cuenta de Mercado Pago que no llega, N-8 (contracargos) y N-10 (tarjetas de prueba) | — | — | Dejan de aplicar al retirar Mercado Pago (VG-33) |
+| R-17a | La familia sube la captura, pero el pago se registra después de que venció la reserva y ya no hay cupo (era N-9) | Media | Alto | Reservas de 24 horas, filtro "Con captura sin registrar" y plazo de revisión acordado con el cliente (P-30) |
+| R-17b | Captura editada o reutilizada | Media | Alto | Cotejo con la app de Yape, número de operación único y aviso de imagen repetida |
+| R-17c | Fuga de capturas (datos personales) | Baja | Alto | RNF-10: solo el dueño y los admins, sin caché ni enlaces públicos |
+| Riesgos cerrados por C-17 | Cuenta de Mercado Pago que no llega, N-8 (contracargos) y N-10 (tarjetas de prueba) | — | — | Dejan de aplicar al desactivar Mercado Pago (VG-33) |
 
 ---
 

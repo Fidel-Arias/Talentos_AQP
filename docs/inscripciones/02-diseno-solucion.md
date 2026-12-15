@@ -275,7 +275,7 @@ sequenceDiagram
 
 ### 6.2 Pago con Yape y confirmación por webhook (CU-03 y CU-04)
 
-> **Reemplazado por el cambio C-17 (15-dic-2026):** la academia ya no usa Mercado Pago. El apoderado yapea al número de la academia y sube la captura; el admin la aprueba o la rechaza. Esta sección y la 6.4 se conservan como historia del diseño. El diseño vigente está en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md).
+> **Cambio C-17 (15-dic-2026):** Mercado Pago se desactiva por la comisión. El pago se hace por Yape (o transferencia) y la captura se sube a la plataforma en lugar de enviarse por WhatsApp. Esta sección queda como diseño del pago en línea, por si se reactiva. Ver [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md).
 
 ```mermaid
 sequenceDiagram
