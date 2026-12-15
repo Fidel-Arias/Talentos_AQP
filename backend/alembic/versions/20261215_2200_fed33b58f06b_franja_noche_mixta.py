@@ -13,7 +13,7 @@ Si la categoría ya no se llama "Varones 18+" (renombrada desde el panel), solo 
 la columna: el propietario la ajusta desde el panel.
 
 Revision ID: fed33b58f06b
-Revises: d5f2a7c9e831
+Revises: e7b1c4d9a2f6
 Create Date: 2026-12-15 22:00:00.000000
 """
 
@@ -24,7 +24,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "fed33b58f06b"
-down_revision: str | None = "d5f2a7c9e831"
+down_revision: str | None = "e7b1c4d9a2f6"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
