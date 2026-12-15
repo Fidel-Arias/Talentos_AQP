@@ -12,7 +12,7 @@ from app.modules.inscripciones import repository
 from app.modules.inscripciones.models import Periodo
 from app.modules.inscripciones.models.enums import EstadoInscripcion
 from app.modules.inscripciones.pasarela import pago_en_linea_disponible
-from app.modules.inscripciones.schemas import PagoManualDatos, PeriodoAdmin, PeriodoEntrada
+from app.modules.inscripciones.schemas import PagoManualDatos, PeriodoAdmin, PeriodoEntrada, Sitio
 from app.modules.inscripciones.service import fecha_de_inicio, hoy_en_lima
 
 # Inscripciones que todavía esperan su primer día: se les mueve la fecha si cambia el inicio.
@@ -75,4 +75,14 @@ def datos_pago_manual() -> PagoManualDatos:
         cuenta=ajustes.pago_cuenta or None,
         cci=ajustes.pago_cci or None,
         pago_en_linea=pago_en_linea_disponible(),
+    )
+
+
+def datos_del_sitio() -> Sitio:
+    """Lo que el sitio puede ofrecer, sin revelar a dónde se paga ni ningún secreto."""
+    ajustes = get_settings()
+    return Sitio(
+        whatsapp=ajustes.contacto_whatsapp,
+        pago_en_linea=pago_en_linea_disponible(),
+        pago_manual=bool(ajustes.pago_yape or ajustes.pago_cuenta or ajustes.pago_cci),
     )

@@ -9,7 +9,7 @@ import InscripcionPage from './InscripcionPage'
 import MisInscripcionesPage from './MisInscripcionesPage'
 import { apiSimulada, reiniciarSimulacion } from './mocks/api'
 import { ofertaSimulada } from './mocks/oferta'
-import type { DatosPagoManual, Inscripcion } from './tipos'
+import type { DatosPagoManual, Inscripcion, Sitio } from './tipos'
 
 const apoderada: Usuario = {
   id: 1,
@@ -296,5 +296,58 @@ describe('MisInscripcionesPage', () => {
 
     expect(await screen.findByText('900000000')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('Contacto por WhatsApp en la inscripción', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    reiniciarSimulacion()
+  })
+
+  const SITIO: Sitio = { whatsapp: '51900000000', pago_en_linea: false, pago_manual: true }
+  const textoDe = (enlace: HTMLElement) =>
+    new URL(enlace.getAttribute('href')!).searchParams.get('text')
+
+  it('la reserva vencida de quien ya pagó ofrece escribir con el código', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(SIN_LINEA)
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([VENCIDA])
+    renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
+
+    const aviso = await screen.findByText(/Si ya pagaste/)
+    const enlace = await screen.findByRole('link', { name: 'Escribir por WhatsApp' })
+    expect(textoDe(enlace)).toContain('INS-0009')
+    expect(textoDe(enlace)).not.toMatch(/Luis|Pérez/)
+    expect(aviso.compareDocumentPosition(enlace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('ALUMNO_YA_REGISTRADO ofrece escribir sin incluir el DNI', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    vi.spyOn(inscripcionesApi, 'crearInscripcion').mockRejectedValue(
+      new ErrorApi(409, { codigo: 'ALUMNO_YA_REGISTRADO', mensaje: 'x' }),
+    )
+    renderizar(<InscripcionPage />)
+    await completarHastaReservar('71234512')
+
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('Comunícate con la academia')
+    const enlace = await screen.findByRole('link', { name: 'Escribir por WhatsApp' })
+    expect(alerta).toContainElement(enlace)
+    expect(enlace.getAttribute('href')).not.toContain('71234512')
+    expect(textoDe(enlace)).toMatch(/^Hola/)
+  })
+
+  it('otros errores no ofrecen el contacto', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    vi.spyOn(inscripcionesApi, 'crearInscripcion').mockRejectedValue(
+      new ErrorApi(409, { codigo: 'CUPO_AGOTADO', mensaje: 'x' }),
+    )
+    renderizar(<InscripcionPage />)
+    await completarHastaReservar()
+
+    await screen.findByRole('alert')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('link', { name: 'Escribir por WhatsApp' })).toBeNull()
   })
 })

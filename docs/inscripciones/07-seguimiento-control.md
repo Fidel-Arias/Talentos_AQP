@@ -148,9 +148,9 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | N-1 Pago que llega sin cupo | **Mitigado en el sistema** | No matricula ni ocupa cupo: queda como "Pago por revisar" en el panel | Definir con el cliente qué se hace con el dinero (P-27) |
 | N-2 Cuello de botella de André | **Cerrado** | VG-8 y VG-11 terminadas el 14-dic; VG-10, con ayuda de Daniel | — |
 | N-3 Despliegue al final | **Mitigado** | Sitio en línea desde la mañana del 15-dic | Pasar VG-9 a producción |
-| **N-5 (nuevo)** Sitio abierto sin forma de pagar | **Mitigado en código, abierto en producción** | El PR #29 muestra los datos de Yape y transferencia; falta desplegarlo | Cargar los datos en el `.env` del VPS. No difundir el enlace hasta entonces |
+| **N-5 (nuevo)** Sitio abierto sin forma de pagar | **Mitigado** | Desde el 15-dic, producción muestra los datos de Yape y transferencia | Confirmar el titular con un pago de S/ 1 antes de difundir el enlace |
 | **N-6 (nuevo)** Fecha de inicio equivocada | **Abierto, alto** | La web anuncia el 1-mar-2027; el cliente habla de enero (E-02.4). El PR #29 permite corregirla desde el panel | Confirmar el día (P-25) y cambiarlo antes de matricular |
-| **N-9 (nuevo)** Una familia paga a tiempo por Yape y pierde el cupo porque la academia lo registra tarde | **Mitigado en parte** | Reproducido en la revisión del PR #29 con reservas de 30 minutos | Poner la reserva en 24 horas y registrar los pagos cada día. Falta un canal de contacto visible (P-28) |
+| **N-9 (nuevo)** Una familia paga a tiempo por Yape y pierde el cupo porque la academia lo registra tarde | **Mitigado en parte** | Reproducido en la revisión del PR #29 con reservas de 30 minutos | Producción ya usa reservas de 24 horas. Registrar los pagos cada día. El botón de WhatsApp llega con `feature/contacto-whatsapp` |
 | **N-8 (nuevo)** Contracargos: la familia desconoce el pago y conserva la matrícula | **Mitigado en parte** | Se muestra en el panel como "Pago por revisar" | La academia decide en cada caso; gestión completa en VG-28 |
 | **N-7 (nuevo)** Pérdida de datos | **Mitigado en parte** | Respaldo diario en el propio VPS desde el 15-dic | Copiarlo fuera del servidor, cifrarlo y probar una restauración |
 
@@ -178,9 +178,11 @@ La desviación es de **−8 pp** y queda un solo día. Acciones:
 
 **Lo que falta para la entrega, en orden (corte 2 parcial)**
 
-1. Mezclar el PR #29 y sus correcciones.
-2. Pase de `develop` a `main` y actualización del VPS, con un respaldo previo.
-3. Crear el admin, cargar los datos de pago manual, confirmar la fecha de inicio (P-25) y poner la reserva en 24 horas.
+Hecho el 15-dic: PR #29 y #31 mezclados, VPS actualizado con respaldo previo, datos de pago cargados y reserva en 24 horas.
+
+1. Desplegar el contacto por WhatsApp.
+2. Confirmar la fecha de inicio (P-25) y corregirla en el panel.
+3. Matrícula de prueba completa en producción, con pago manual.
 4. VG-9: prueba de punta a punta con credenciales de prueba.
 5. VG-24: registrar el webhook y cargar las credenciales de la academia, cuando existan.
 

@@ -173,6 +173,7 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 | `POST /{id}/pagos` | Apoderado | Entrega 1: crea la preferencia de Checkout Pro y devuelve `init_point` (VG-9). Versión 2: pagar con el token del formulario (VG-15) | RF-09, RF-10 |
 | `GET /{id}/comprobante` | Apoderado | Entrega 1: comprobante en PDF, en lugar del carnet QR (VG-10) | RF-13 |
 | `GET /pago-manual` | Apoderado | Dónde yapear o transferir y si el pago en línea está activo | RF-11 |
+| `GET /sitio` | Público | WhatsApp de la academia y si hay pago en línea o manual. No incluye datos de pago | RF-01 |
 | `GET /{id}/carnet` | Apoderado | Datos del carnet digital con código QR | RF-13 |
 | `GET /carnets/{codigo}/verificacion` | Público | Validar un carnet escaneado (muestra solo el nombre y la vigencia) | RF-13 |
 | `POST /api/v1/webhooks/mercadopago` (fuera del prefijo) | Mercado Pago | Notificación de pago firmada | RF-10 |

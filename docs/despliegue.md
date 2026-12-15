@@ -72,6 +72,7 @@ Completa como mínimo:
 - `JWT_SECRET`: `openssl rand -base64 48`.
 - `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`: credenciales de producción de Mercado Pago (paso 8). `MP_PUBLIC_KEY` no se usa con Checkout Pro; queda para Bricks (VG-15).
 - `PAGO_TITULAR`, `PAGO_YAPE`, `PAGO_BANCO`, `PAGO_CUENTA`, `PAGO_CCI`: a dónde yapea o transfiere el apoderado (RF-11). Se muestran en Mis inscripciones junto al botón de pago. Los que queden vacíos no se muestran. Después de cambiarlos: `docker compose -f docker-compose.prod.yml up -d api`.
+- `CONTACTO_WHATSAPP`: WhatsApp de atención, con código de país y sin signos (`51` y los 9 dígitos). Es público: sale en el pie, junto a los datos de pago y en los avisos. Vacío o mal escrito = no se muestra. Se aplica igual que los `PAGO_*`.
 
 `chmod 600 .env` para que solo root lo lea.
 
