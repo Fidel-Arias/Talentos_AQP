@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   formatoFecha,
+  formatoFechaHora,
   formatoSoles,
   hoyEnLima,
   rangoHoras,
@@ -8,8 +10,8 @@ import {
 } from '../../lib/formato'
 import { useOferta } from '../inscripciones/api'
 import { textoEstado } from '../inscripciones/estados'
-import type { EstadoInscripcion } from '../inscripciones/tipos'
-import { TEXTO_MEDIO, useAnular, useAsignarHorario, usePagoManual } from './api'
+import type { CapturaPago, EstadoInscripcion } from '../inscripciones/tipos'
+import { TEXTO_MEDIO, adminApi, useAnular, useAsignarHorario, usePagoManual } from './api'
 import { mensajeError } from './errores'
 import type { FranjaAdmin, InscripcionAdmin, MedioManual } from './tipos'
 
@@ -32,6 +34,45 @@ function Resultado({ exito, error }: { exito: string | null; error: unknown }) {
       </p>
     )
   return exito ? <p role="status">{exito}</p> : null
+}
+
+/** Una captura del pago (cambio C-17). La imagen se pide con la sesión: no hay enlaces públicos. */
+function Captura({ inscripcionId, captura }: { inscripcionId: number; captura: CapturaPago }) {
+  const { data: url, isError } = useQuery({
+    queryKey: ['admin', 'captura', inscripcionId, captura.id],
+    queryFn: async () =>
+      URL.createObjectURL(await adminApi.obtenerCaptura(inscripcionId, captura.id)),
+    staleTime: Infinity,
+  })
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url)
+    },
+    [url],
+  )
+  return (
+    <figure className="captura-admin">
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer" title="Ver en grande">
+          <img
+            src={url}
+            alt={`Captura del pago subida el ${formatoFechaHora(captura.subida_en)}`}
+          />
+        </a>
+      ) : (
+        <p>{isError ? 'No se pudo cargar la captura.' : 'Cargando captura…'}</p>
+      )}
+      <figcaption>
+        Subida el {formatoFechaHora(captura.subida_en)}
+        {captura.repetida && (
+          <strong role="alert" className="error">
+            {' '}
+            · Esta captura ya se subió en otra inscripción
+          </strong>
+        )}
+      </figcaption>
+    </figure>
+  )
 }
 
 function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
@@ -263,6 +304,17 @@ export default function DetalleInscripcion({
           {p.motivo_devolucion && <p>Motivo: {p.motivo_devolucion}</p>}
         </div>
       ))}
+      {i.capturas.length > 0 && (
+        <div className="capturas-admin">
+          <h3>Captura del pago</h3>
+          <p className="nota">
+            Coteja el movimiento en la app de Yape o en el banco antes de registrar el pago.
+          </p>
+          {i.capturas.map((c) => (
+            <Captura key={c.id} inscripcionId={i.id} captura={c} />
+          ))}
+        </div>
+      )}
       {i.motivo_anulacion && <p>Motivo de anulación: {i.motivo_anulacion}</p>}
       <div className="acciones-admin">
         {PAGABLES.includes(i.estado) && <PagoManualForm inscripcion={i} />}

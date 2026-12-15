@@ -4,7 +4,7 @@
 // el navegador con el mismo contrato (mocks/), para trabajar sin backend. Solo funciona en
 // desarrollo: el build de producción siempre llama al backend real y no incluye los mocks.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiArchivo, apiGet, apiPost } from '../../api/client'
+import { apiArchivo, apiGet, apiPost, apiSubir } from '../../api/client'
 import { apiSimulada } from './mocks/api'
 import type {
   DatosPagoManual,
@@ -37,6 +37,12 @@ export interface InscripcionesApi {
   verificarPago(id: number): Promise<Inscripcion>
   /** Comprobante de matrícula en PDF (VG-10). Solo el dueño de la inscripción o un admin. */
   descargarComprobante(id: number): Promise<Blob>
+  /**
+   * Sube la captura del Yape o de la transferencia (POST /inscripciones/{id}/capturas, cambio
+   * C-17). Devuelve la inscripción con sus capturas. Errores: 422 CAPTURA_INVALIDA,
+   * 409 LIMITE_CAPTURAS o ESTADO_NO_PERMITE.
+   */
+  subirCaptura(id: number, archivo: Blob): Promise<Inscripcion>
   /** Yape y cuenta de la academia para el pago manual (RF-11). */
   obtenerDatosPagoManual(): Promise<DatosPagoManual>
   /** WhatsApp de la academia y formas de pago disponibles. Público: no pide sesión. */
@@ -55,6 +61,7 @@ export const apiReal: InscripcionesApi = {
   iniciarPago: (id) => apiPost<PreferenciaPago>(`/inscripciones/${id}/pagos`, {}),
   verificarPago: (id) => apiPost<Inscripcion>(`/inscripciones/${id}/pagos/verificar`, {}),
   descargarComprobante: (id) => apiArchivo(`/inscripciones/${id}/comprobante`),
+  subirCaptura: (id, archivo) => apiSubir<Inscripcion>(`/inscripciones/${id}/capturas`, archivo),
   obtenerDatosPagoManual: () => apiGet<DatosPagoManual>('/inscripciones/pago-manual'),
   obtenerSitio: () => apiGet<Sitio>('/inscripciones/sitio'),
 }
@@ -143,6 +150,20 @@ export function useVerificarPago() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => inscripcionesApi.verificarPago(id),
+    onSuccess: (actualizada) => {
+      queryClient.setQueryData<Inscripcion[]>(claves.inscripciones, (lista) =>
+        lista?.map((i) => (i.id === actualizada.id ? actualizada : i)),
+      )
+    },
+  })
+}
+
+/** Sube la captura del pago y deja la lista de inscripciones al día (cambio C-17). */
+export function useSubirCaptura() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, archivo }: { id: number; archivo: Blob }) =>
+      inscripcionesApi.subirCaptura(id, archivo),
     onSuccess: (actualizada) => {
       queryClient.setQueryData<Inscripcion[]>(claves.inscripciones, (lista) =>
         lista?.map((i) => (i.id === actualizada.id ? actualizada : i)),

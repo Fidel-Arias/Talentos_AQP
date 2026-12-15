@@ -4,14 +4,22 @@ están en service.py."""
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 
+from app.core.errors import CapturaInvalida
 from app.db.session import DbSession
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
-from app.modules.inscripciones import comprobante_service, pago_service, periodo_service, service
+from app.modules.inscripciones import (
+    captura_service,
+    comprobante_service,
+    pago_service,
+    periodo_service,
+    service,
+)
 from app.modules.inscripciones.comprobante import datos_de_ejemplo, generar_comprobante_pdf
+from app.modules.inscripciones.models.captura import TAMANO_MAXIMO
 from app.modules.inscripciones.models.enums import Sexo
 from app.modules.inscripciones.pasarela import PasarelaPagos, obtener_pasarela
 from app.modules.inscripciones.schemas import (
@@ -101,6 +109,55 @@ def verificar_pago(
     """Consulta a Mercado Pago los pagos de la inscripción y los aplica (respaldo del webhook)."""
     pago_service.verificar_pagos(db, apoderado.usuario_id, inscripcion_id, pasarela)
     return service.obtener_inscripcion(db, apoderado.usuario_id, inscripcion_id)
+
+
+# --- Captura del pago (cambio C-17) -------------------------------------------------------
+
+
+async def cuerpo_de_imagen(request: Request) -> bytes:
+    """La imagen llega como cuerpo crudo (``Content-Type: image/...``). Se corta al pasar
+    los 5 MB sin leer el resto: así no se guarda en memoria un archivo enorme."""
+    datos = bytearray()
+    async for parte in request.stream():
+        datos.extend(parte)
+        if len(datos) > TAMANO_MAXIMO:
+            raise CapturaInvalida()
+    return bytes(datos)
+
+
+def respuesta_imagen(contenido: bytes, tipo_mime: str) -> Response:
+    return Response(
+        content=contenido,
+        media_type=tipo_mime,
+        headers={
+            "Content-Disposition": "inline",
+            # Tiene datos personales: que no quede en cachés. Y que nunca se ejecute.
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
+
+
+@router.post("/{inscripcion_id}/capturas", status_code=status.HTTP_201_CREATED)
+def subir_captura(
+    inscripcion_id: int,
+    apoderado: ApoderadoDep,
+    db: DbSession,
+    archivo: Annotated[bytes, Depends(cuerpo_de_imagen)],
+) -> InscripcionRespuesta:
+    """Sube la captura del Yape o de la transferencia. El admin la ve en el panel y registra
+    el pago como siempre."""
+    captura_service.subir(db, apoderado.usuario_id, inscripcion_id, archivo)
+    return service.obtener_inscripcion(db, apoderado.usuario_id, inscripcion_id)
+
+
+@router.get("/{inscripcion_id}/capturas/{captura_id}", response_class=Response)
+def ver_captura(
+    inscripcion_id: int, captura_id: int, apoderado: ApoderadoDep, db: DbSession
+) -> Response:
+    contenido, tipo = captura_service.imagen(db, inscripcion_id, captura_id, apoderado.usuario_id)
+    return respuesta_imagen(contenido, tipo)
 
 
 # --- Comprobante en PDF (VG-10) -----------------------------------------------------------

@@ -194,6 +194,7 @@ export const apiSimulada: InscripcionesApi = {
         Date.now() + oferta.periodo.minutos_reserva * 60_000,
       ).toISOString(),
       motivo_anulacion: null,
+      capturas: [],
     }
     e.inscripciones.push(inscripcion)
     guardar()
@@ -233,6 +234,28 @@ export const apiSimulada: InscripcionesApi = {
     const inscripcion = e.inscripciones.find((i) => i.id === id)
     if (!inscripcion) throw error(404, 'NO_ENCONTRADO', 'La inscripción no existe.')
     // Sin Mercado Pago de verdad: iniciarPago ya confirma la inscripción en la simulación.
+    return structuredClone(publica(inscripcion))
+  },
+
+  async subirCaptura(id) {
+    await esperar()
+    const e = leer()
+    vencerReservas(e)
+    const inscripcion = e.inscripciones.find((i) => i.id === id)
+    if (!inscripcion) throw error(404, 'NO_ENCONTRADO', 'La inscripción no existe.')
+    if (inscripcion.estado !== 'pendiente_pago' && inscripcion.estado !== 'vencida') {
+      throw error(409, 'ESTADO_NO_PERMITE', 'La inscripción ya tiene su pago registrado.')
+    }
+    inscripcion.capturas ??= []
+    if (inscripcion.capturas.length >= 3) {
+      throw error(409, 'LIMITE_CAPTURAS', 'Ya subiste 3 capturas para esta inscripción.')
+    }
+    inscripcion.capturas.push({
+      id: inscripcion.capturas.length + 1,
+      subida_en: new Date().toISOString(),
+      repetida: false,
+    })
+    guardar()
     return structuredClone(publica(inscripcion))
   },
 

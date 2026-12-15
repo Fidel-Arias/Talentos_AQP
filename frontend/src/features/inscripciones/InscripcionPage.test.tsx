@@ -97,6 +97,7 @@ const VENCIDA: Inscripcion = {
   fecha_inicio: '2027-03-01',
   reserva_expira_en: '2027-02-01T10:00:00Z',
   motivo_anulacion: null,
+  capturas: [],
 }
 
 describe('InscripcionPage', () => {

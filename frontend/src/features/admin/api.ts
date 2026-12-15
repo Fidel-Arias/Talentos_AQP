@@ -38,6 +38,9 @@ export const adminApi = {
     apiArchivo(
       `${BASE}/inscripciones.csv${consulta({ ...filtros, pagina: undefined, incluir_dni: incluirDni || undefined })}`,
     ),
+  /** La captura del pago que subió el apoderado (cambio C-17), con la sesión del admin. */
+  obtenerCaptura: (inscripcionId: number, capturaId: number) =>
+    apiArchivo(`${BASE}/inscripciones/${inscripcionId}/capturas/${capturaId}`),
   registrarPagoManual: (id: number, datos: PagoManual) =>
     apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/pago-manual`, datos),
   anular: (id: number, motivo: string) =>

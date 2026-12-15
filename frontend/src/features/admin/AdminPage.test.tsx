@@ -37,6 +37,7 @@ function inscripcion(cambios: Partial<InscripcionAdmin> = {}): InscripcionAdmin 
     fecha_inicio: '2027-03-01',
     reserva_expira_en: new Date(Date.now() + 20 * 60_000).toISOString(),
     motivo_anulacion: null,
+    capturas: [],
     franja_id: 1,
     horario_id: null,
     apoderado: { nombres: 'Rosa', apellidos: 'Quispe', correo: 'rosa@x.pe', telefono: '987654321' },
@@ -209,6 +210,57 @@ describe('Pagos por devolver (VG-9)', () => {
     const fila = (await screen.findByText('INS-0007')).closest('tr')!
     expect(within(fila).getByText('Pago por revisar')).toBeInTheDocument()
     expect(screen.getAllByText('Pago por revisar')).toHaveLength(1)
+  })
+})
+
+describe('Captura del pago (cambio C-17)', () => {
+  const captura = { id: 3, subida_en: '2026-12-15T23:40:00Z', repetida: false }
+
+  it('muestra la captura en el detalle, pedida con la sesión, junto al registro del pago', async () => {
+    listar.mockResolvedValue(pagina([inscripcion({ capturas: [captura] })]))
+    const pedir = vi
+      .spyOn(adminApi, 'obtenerCaptura')
+      .mockResolvedValue(new Blob(['x'], { type: 'image/webp' }))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:captura')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    renderizar()
+    await abrir()
+
+    const imagen = await screen.findByRole('img', { name: /Captura del pago subida el/ })
+    expect(imagen).toHaveAttribute('src', 'blob:captura')
+    expect(pedir).toHaveBeenCalledWith(7, 3)
+    expect(screen.getByText(/Coteja el movimiento/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Registrar pago manual' })).toBeInTheDocument()
+    expect(screen.queryByText(/ya se subió en otra inscripción/)).toBeNull()
+  })
+
+  it('avisa si la misma imagen está en otra inscripción', async () => {
+    listar.mockResolvedValue(pagina([inscripcion({ capturas: [{ ...captura, repetida: true }] })]))
+    vi.spyOn(adminApi, 'obtenerCaptura').mockResolvedValue(new Blob(['x']))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:captura')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    renderizar()
+    await abrir()
+
+    expect(
+      await screen.findByText(/Esta captura ya se subió en otra inscripción/),
+    ).toBeInTheDocument()
+  })
+
+  it('marca en la lista las que tienen captura y filtra las que falta registrar', async () => {
+    listar.mockResolvedValue(
+      pagina([inscripcion({ capturas: [captura] }), inscripcion({ id: 8, codigo: 'INS-0008' })]),
+    )
+    renderizar()
+    const fila = (await screen.findByText('INS-0007')).closest('tr')!
+    expect(within(fila).getByText('📎 Captura')).toBeInTheDocument()
+    expect(screen.getAllByText('📎 Captura')).toHaveLength(1)
+
+    fireEvent.click(screen.getByLabelText('Con captura sin registrar'))
+
+    await vi.waitFor(() =>
+      expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ con_captura: true })),
+    )
   })
 })
 

@@ -101,6 +101,14 @@ export default function InscripcionesAdmin() {
             ))}
           </select>
         </label>
+        <label className="casilla">
+          <input
+            type="checkbox"
+            checked={Boolean(filtros.con_captura)}
+            onChange={(e) => filtrar({ con_captura: e.target.checked || undefined })}
+          />
+          Con captura sin registrar
+        </label>
         <div className="exportar">
           <label className="casilla">
             <input
@@ -171,6 +179,12 @@ export default function InscripcionesAdmin() {
                   <td>{i.nivel ?? '—'}</td>
                   <td>
                     {textoEstado(i)}
+                    {i.capturas.length > 0 && !i.pago && (
+                      <>
+                        <br />
+                        <strong className="chip chip-pendiente">📎 Captura</strong>
+                      </>
+                    )}
                     {i.pagos_por_devolver.length > 0 && (
                       <>
                         <br />
