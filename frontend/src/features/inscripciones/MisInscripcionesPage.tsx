@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
 import { formatoSoles, rangoHoras } from '../../lib/formato'
 import { useMisInscripciones } from './api'
+import BotonComprobante from './BotonComprobante'
 import ContadorReserva from './ContadorReserva'
-import { textoEstado } from './estados'
+import { tieneComprobante, textoEstado } from './estados'
 import { BotonPagar } from './InscripcionPage'
 import type { EstadoInscripcion, Inscripcion } from './tipos'
 
@@ -44,11 +45,7 @@ function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
           Volver a inscribir
         </Link>
       )}
-      {inscripcion.comprobante_url && (
-        <a href={inscripcion.comprobante_url} target="_blank" rel="noreferrer">
-          Ver comprobante
-        </a>
-      )}
+      {tieneComprobante(inscripcion) && <BotonComprobante inscripcion={inscripcion} />}
     </li>
   )
 }
