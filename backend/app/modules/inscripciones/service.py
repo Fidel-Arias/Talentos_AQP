@@ -83,7 +83,11 @@ def edad_a_fecha(fecha_nacimiento: date, fecha_corte: date) -> int:
 
 
 def admite(categoria: Categoria, edad: int, sexo: Sexo) -> bool:
-    return categoria.edad_min <= edad <= categoria.edad_max and categoria.sexo in (None, sexo)
+    """Única regla de edad y sexo: la usan la oferta, las sugerencias y la inscripción."""
+    if not (categoria.edad_min <= edad <= categoria.edad_max and categoria.sexo in (None, sexo)):
+        return False
+    minima_mujeres = categoria.edad_min_femenino
+    return sexo != Sexo.FEMENINO or minima_mujeres is None or edad >= minima_mujeres
 
 
 def fecha_de_inicio(periodo: Periodo, hoy: date) -> date:
@@ -125,6 +129,7 @@ def _categoria(categoria: Categoria) -> CategoriaOferta:
         edad_min=categoria.edad_min,
         edad_max=categoria.edad_max,
         sexo=Sexo(categoria.sexo) if categoria.sexo else None,
+        edad_min_femenino=categoria.edad_min_femenino,
     )
 
 

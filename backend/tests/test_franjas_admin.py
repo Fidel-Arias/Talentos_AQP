@@ -345,8 +345,8 @@ def test_una_franja_inactiva_no_bloquea_ni_se_valida_hasta_activarla(
 def test_una_franja_inactiva_no_bloquea_a_las_demas(
     client: TestClient, admin: Cabecera, crear_franja: Crear
 ) -> None:
-    # Con Varones 18+ (Don Bosco, 18:00-19:30, las 4 canchas) inactiva, se puede usar su hora.
-    url = f"{ADMIN}/franjas/{h.franja_id(categoria='Varones 18+')}"
+    # Con la noche (Don Bosco, 18:00-19:30, las 4 canchas) inactiva, se puede usar su hora.
+    url = f"{ADMIN}/franjas/{h.franja_id(categoria='Varones y damas mayores')}"
     assert client.patch(url, json={"activa": False}, headers=admin).status_code == 200
     nueva: dict[str, Any] = {}
     try:
