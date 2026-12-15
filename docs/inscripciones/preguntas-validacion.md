@@ -33,3 +33,5 @@ Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de 
 | P-28 | ¿Qué WhatsApp o teléfono se muestra para enviar el voucher y resolver problemas de pago? | La web pide contactar a la academia | Resuelta el 15-dic: el cliente dio un WhatsApp de atención, **distinto del número de Yape**. No se copia aquí; va en `CONTACTO_WHATSAPP` |
 | P-29 | ¿Los varones mayores de 18 se inscriben ellos mismos? ¿Con qué texto de consentimiento? | El texto original era para representantes de menores | Se inscriben ellos mismos con un texto propio (PR #41). Falta que la academia revise ese texto |
 | P-30 | ¿Quién revisa las capturas de Yape y en qué plazo? | Sin pasarela, la matrícula se confirma a mano. Si nadie registra el pago antes de que venza la reserva, el cupo se libera | |
+| P-31 | ¿El número de Yape de la academia es de persona o de negocio? ¿Tiene QR para mostrar en la web? | El paso de pago muestra el número y el titular; un QR acelera el pago | |
+| P-32 | ¿Cuánto tiempo se guardan las capturas de pago? | Tienen datos personales (Ley 29733). Propuesta: tanto como el pago | |

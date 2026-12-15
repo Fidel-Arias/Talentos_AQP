@@ -114,7 +114,7 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | C-14 | 15-dic | Gestión | Despliegue automático al mezclar en `main` | Los despliegues a mano dependían de una sola persona | Todo lo que llegue a `main` va a producción: hay que proteger la rama | VG-24 |
 | C-15 | 15-dic | Alcance | El apoderado **elige el nivel** al matricular y los cupos se cuentan por grupo de días. Antes lo definía solo el examen (RF-06) | Pedido del cliente (E-03.6) | La inscripción nace con horario. El examen puede corregirlo | PR #38 |
 | C-16 | 15-dic | Alcance | Horarios oficiales de los afiches, editables desde el panel | Afiches de la academia (E-03) | 720 cupos en la oferta. Varones 18+ se activó después (PR #41) | PR #38, VG-12 |
-| C-17 | 15-dic | Alcance y costo | El cobro es **solo por Yape directo, con código QR**. Mercado Pago queda apagado | Decisión del cliente por la comisión por venta | Sin comisión, pero la matrícula ya **no se confirma sola**: la academia revisa cada captura y registra el pago (RF-11). RF-10 queda sin uso | VG-9 |
+| **C-17** | 15-dic | **Alcance y costo** | El cobro es **solo por Yape directo, con código QR**, y la captura **se sube a la plataforma** en lugar de enviarse por WhatsApp; el admin la ve en el panel antes de registrar el pago. Mercado Pago queda apagado, sin borrar su código | Decisión del cliente por la comisión por venta | Sin comisión, pero la matrícula ya **no se confirma sola**: la academia revisa cada captura y registra el pago (RF-11). Tabla nueva `capturas_pago`, sin estados nuevos. RNF-04 en pausa y RNF-10 nuevo. Detalle en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) | PR #48 (tarjeta de Yape y QR), PR #49 (captura); Jira VG-32 a VG-37 |
 
 ---
 
@@ -158,6 +158,15 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | **N-10 (nuevo)** Matrícula gratis con una tarjeta de prueba | **Abierto, alto** | Con credenciales de prueba en producción, una tarjeta pública de prueba matricula de verdad. Comprobado el 15-dic | Cerrar las inscripciones mientras duren las pruebas, rechazar pagos de prueba en producción y vaciar `MP_ACCESS_TOKEN` al terminar |
 | **N-8 (nuevo)** Contracargos: la familia desconoce el pago y conserva la matrícula | **Mitigado en parte** | Se muestra en el panel como "Pago por revisar" | La academia decide en cada caso; gestión completa en VG-28 |
 | **N-7 (nuevo)** Pérdida de datos | **Mitigado en parte** | Respaldo diario en el propio VPS desde el 15-dic | Copiarlo fuera del servidor, cifrarlo y probar una restauración |
+
+**Tabla 7-4c. Riesgos del cambio C-17** (detalle en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) §8)
+
+| ID | Riesgo | Probabilidad | Impacto | Respuesta |
+|---|---|---|---|---|
+| R-17a | La familia sube la captura, pero el pago se registra después de que venció la reserva y ya no hay cupo (era N-9) | Media | Alto | Reservas de 24 horas, filtro "Con captura sin registrar" y plazo de revisión acordado con el cliente (P-30) |
+| R-17b | Captura editada o reutilizada | Media | Alto | Cotejo con la app de Yape, número de operación único y aviso de imagen repetida |
+| R-17c | Fuga de capturas (datos personales) | Baja | Alto | RNF-10: solo el dueño y los admins, sin caché ni enlaces públicos |
+| Riesgos cerrados por C-17 | Cuenta de Mercado Pago que no llega, N-8 (contracargos) y N-10 (tarjetas de prueba) | — | — | Dejan de aplicar al desactivar Mercado Pago (VG-33) |
 
 ---
 
