@@ -106,7 +106,9 @@ Talentos_AQP/
   - PR #24: franja de la tarde para niños de 6 a 11 años (VG-12).
   - PR #25: pago con Checkout Pro y webhook firmado (VG-9). PR #30: correcciones de la auditoría.
   - PR #28: descarga del comprobante (VG-10).
-  - PR #29 (en revisión): datos de pago manual y periodo editable. La rama `fix/reserva-pago-manual` corrige lo que encontró su revisión.
+  - PR #29: datos de pago manual y periodo editable. PR #31: correcciones de su revisión (reserva configurable).
+  - PR #27 y #32: pases a `main`. Desplegado en el VPS a las 10:56.
+  - `feature/contacto-whatsapp`: contacto por WhatsApp, cabecera en una sola fila y fecha completa en que vence la reserva.
 
 ---
 
@@ -117,7 +119,7 @@ Talentos_AQP/
 | Análisis estático | **Ruff**: estilo, errores comunes, imports, modernización y simplificación. **mypy** en modo estricto. **oxlint** en el frontend. Se propone agregar a Ruff las reglas `C90` (complejidad ciclomática) y `S` (seguridad, equivalentes a Bandit), y ejecutar una vez **SonarQube** (local con Docker o SonarQube Cloud, según el plan disponible para repositorios privados) para documentar hallazgos |
 | Hallazgos principales | Al 15-dic, `ruff check`, `mypy --strict` y `oxlint` no reportan problemas en `develop`. Falta ejecutar SonarQube y las reglas `C90` y `S`. La revisión manual de VG-9 encontró y corrigió tres casos: el CSV mostraba un pago rechazado igual que uno hecho, una referencia de más de 18 dígitos provocaba un error 500 y la página de resultado dejaba de esperar si la reserva acababa de vencer |
 | Auditoría de seguridad del pago | 15-dic, sobre el PR #25, con la skill `security-audit` de Cloudflare (lectura del código, sin reproducir ataques). Ningún hallazgo crítico ni alto y tres medios, corregidos en `fix/auditoria-pagos`: contracargos que no se veían en el panel, conexiones a la base retenidas durante la llamada a Mercado Pago y peticiones sin tamaño máximo. La hizo el mismo asistente que diseñó el cambio, así que falta una revisión independiente. No cubrió el resto del sistema ni las dependencias |
-| Pruebas automáticas | 326 en el backend (pytest, contra PostgreSQL 16) y 133 en el frontend (Vitest), todas en verde al 15-dic en `fix/reserva-pago-manual`. La prueba de concurrencia de cupos usa 20 inscripciones; RNF-02 pide 100 |
+| Pruebas automáticas | 348 en el backend (pytest, contra PostgreSQL 16) y 164 en el frontend (Vitest), todas en verde al 15-dic en `feature/contacto-whatsapp`. La prueba de concurrencia de cupos usa 20 inscripciones; RNF-02 pide 100 |
 | Integración continua | **GitHub Actions** en cada PR y push a `develop` y `main`. Backend: ruff, formato, mypy, `alembic upgrade head` contra PostgreSQL 16 y pytest. Frontend: lint, tests y build. Corridas en verde para los PR #2 a #5 |
 | Despliegue | Contenedores Docker con Docker Compose. Sitio en línea en `https://talentosaqp.pe` desde el 15-dic (VG-24), con respaldo diario de la base. La actualización es manual ([guía](../despliegue.md)). Un entorno de **staging** en el mismo VPS queda como mejora si el tiempo lo permite |
 

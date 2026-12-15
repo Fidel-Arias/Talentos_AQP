@@ -13,6 +13,7 @@ import type {
   Oferta,
   PreferenciaPago,
   Sexo,
+  Sitio,
   Sugerencias,
 } from './tipos'
 
@@ -31,6 +32,8 @@ export interface InscripcionesApi {
   descargarComprobante(id: number): Promise<Blob>
   /** Yape y cuenta de la academia para el pago manual (RF-11). */
   obtenerDatosPagoManual(): Promise<DatosPagoManual>
+  /** WhatsApp de la academia y formas de pago disponibles. Público: no pide sesión. */
+  obtenerSitio(): Promise<Sitio>
 }
 
 /** Implementación que llama al backend. Exportada para los tests. */
@@ -45,6 +48,7 @@ export const apiReal: InscripcionesApi = {
   iniciarPago: (id) => apiPost<PreferenciaPago>(`/inscripciones/${id}/pagos`, {}),
   descargarComprobante: (id) => apiArchivo(`/inscripciones/${id}/comprobante`),
   obtenerDatosPagoManual: () => apiGet<DatosPagoManual>('/inscripciones/pago-manual'),
+  obtenerSitio: () => apiGet<Sitio>('/inscripciones/sitio'),
 }
 
 export const usaMocks = import.meta.env.DEV && import.meta.env.VITE_USAR_MOCKS === 'true'
@@ -60,6 +64,7 @@ export const claves = {
     ['sugerencias', fechaNacimiento, sexo] as const,
   inscripciones: ['inscripciones'] as const,
   pagoManual: ['pago-manual'] as const,
+  sitio: ['sitio'] as const,
 }
 
 export function useDatosPagoManual() {
@@ -67,6 +72,15 @@ export function useDatosPagoManual() {
     queryKey: claves.pagoManual,
     queryFn: () => inscripcionesApi.obtenerDatosPagoManual(),
     staleTime: Infinity, // cambia solo al reiniciar el servidor
+  })
+}
+
+/** Contacto y formas de pago del sitio. Cambian solo al reiniciar el servidor. */
+export function useSitio() {
+  return useQuery({
+    queryKey: claves.sitio,
+    queryFn: () => inscripcionesApi.obtenerSitio(),
+    staleTime: Infinity,
   })
 }
 

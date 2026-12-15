@@ -320,7 +320,49 @@ img {
   }
 }
 
+/*
+ * Celular: logo, nombre, "Matricular" y botón de menú en UNA sola fila desde 320 px, cada uno
+ * con al menos 44 px de alto. La fila envuelve (flex-wrap) para que el menú abierto caiga
+ * debajo; por eso, si la suma de los anchos supera el ancho útil, el botón de menú baja a una
+ * segunda fila. Ancho útil = ancho de pantalla - 2 × margen lateral. Cuentas (ancho del texto
+ * "TALENTOS AQP" en Barlow Condensed 700 = 5,56 em; "Matricular" ≈ 4,7 em):
+ *  - 401 a 767 px (margen 16): 44+8+142 (marca) + 103 (Matricular) + 44 (menú) + 2×8 = 358 ≤ 369.
+ *  - 360 a 400 px (margen 12): 38+8+116 + 99 + 44 + 16 = 321 ≤ 336.
+ *  - 320 a 359 px (margen 12): 36+6+89 + 92 + 44 + 16 = 283 ≤ 296.
+ * Antes (Matricular con 16 px de relleno = 111, separación de 12 px): a 360 px,
+ * 38+8+116 + 111 + 44 + 2×12 = 341 > 328; a 401 px, 44+8+142 + 111 + 44 + 24 = 373 > 369.
+ */
+@media (max-width: 767px) {
+  .cabecera {
+    column-gap: var(--e-2);
+  }
+
+  .marca {
+    min-height: var(--alto-tactil);
+    white-space: nowrap;
+  }
+
+  .marca img {
+    flex-shrink: 0;
+  }
+
+  .cabecera .boton-matricular {
+    flex-shrink: 0;
+    min-height: var(--alto-tactil);
+    padding-inline: var(--e-3);
+    white-space: nowrap;
+  }
+
+  .boton-menu {
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 400px) {
+  .cabecera {
+    padding-inline: var(--e-3);
+  }
+
   .marca {
     font-size: 1.3rem;
   }
@@ -328,6 +370,27 @@ img {
   .marca img {
     width: 38px;
     height: 38px;
+  }
+
+  .cabecera .boton-matricular {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .marca {
+    gap: 6px;
+    font-size: 1rem;
+  }
+
+  .marca img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .cabecera .boton-matricular {
+    padding-inline: 10px;
+    font-size: 0.9rem;
   }
 }
 
@@ -422,6 +485,31 @@ img {
 
 .pie a {
   color: #fff;
+}
+
+/* Contacto por WhatsApp: en celular ocupa todo el ancho (debajo de Sedes y Accesos) y en PC
+ * es la cuarta columna. Sin número configurado la columna no existe y el pie no cambia. */
+.enlace-whatsapp {
+  margin-top: var(--e-2);
+}
+
+.pie .enlace-pie {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  margin-top: 0;
+}
+
+@media (max-width: 767px) {
+  .pie-contacto {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 768px) {
+  .pie-columnas:has(.pie-contacto) {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
 }
 
 .pie-legal {

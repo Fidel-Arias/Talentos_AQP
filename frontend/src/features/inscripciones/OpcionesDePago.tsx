@@ -1,4 +1,5 @@
 import { useDatosPagoManual } from './api'
+import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { BotonPagar } from './InscripcionPage'
 import PagoManual from './PagoManual'
 import type { Inscripcion } from './tipos'
@@ -35,10 +36,15 @@ export default function OpcionesDePago({
         {hayManual ? (
           <PagoManual inscripcion={inscripcion} abierto />
         ) : (
-          <p className="info" role="status">
-            La academia te indicará cómo pagar. Comunícate con ella con tu código{' '}
-            {inscripcion.codigo}.
-          </p>
+          <>
+            <p className="info" role="status">
+              La academia te indicará cómo pagar. Comunícate con ella con tu código{' '}
+              {inscripcion.codigo}.
+            </p>
+            <EnlaceWhatsapp
+              mensaje={`Hola, quiero saber cómo pagar la inscripción ${inscripcion.codigo}.`}
+            />
+          </>
         )}
       </>
     )

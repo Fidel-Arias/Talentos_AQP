@@ -749,7 +749,7 @@ El celeste puro del escudo (2.7:1 sobre blanco) solo se usa en adornos, nunca en
 | H-03 | El pie mostraba "API conectada" | Alta | Corregido: se quitó del sitio (ni siquiera en desarrollo) |
 | H-04 | Las tablas anchas del panel admin podían desbordar la página en celular | Media | Corregido: se desplazan de lado |
 | H-05 | El escudo era una foto JPG de baja resolución con personas de fondo | Media | Corregido: escudo oficial en SVG y WebP |
-| H-06 | Falta el contacto (WhatsApp) de la academia en el pie | Baja | **Pendiente:** dato del cliente (VG-12) |
+| H-06 | Falta el contacto (WhatsApp) de la academia en el pie | Baja | Corregido el 15-dic: aparece en el pie, junto a los datos de pago y en los avisos. El número se configura en el servidor |
 | H-07 | La portada no tiene el filtro "¿Qué horario le toca?" del boceto P-01 | Media | **Pendiente**, fuera de VG-31: la categoría se calcula en el asistente (RF-03) |
 | H-08 | El título de cada paso del asistente mostraba un marco al recibir el foco por código | Baja | Corregido |
 | H-09 | Precios y planes "Por confirmar" a la vista (landing y asistente) | Alta | Corregido: solo se publican los planes con precio |
@@ -758,7 +758,7 @@ El celeste puro del escudo (2.7:1 sobre blanco) solo se usa en adornos, nunca en
 | H-12 | Todas las pestañas del navegador decían lo mismo | Baja | Corregido: título por página ("Matrícula · Talentos AQP"); la 404 dice "Página no encontrada" |
 | H-13 | Página 404 con solo un título y un enlace | Baja | Corregido: mensaje claro y botón "Volver al inicio" |
 | H-14 | El admin veía "Matricular" y "Mis inscripciones", que no usa | Baja | Corregido: el admin ve "Panel administrativo" |
-| H-15 | En celular el menú ocupaba dos o tres filas | Media | Corregido: cabecera fija de una fila con botón de menú y panel desplegable; la página actual se marca en amarillo |
+| H-15 | En celular el menú ocupaba dos o tres filas | Media | Corregido el 15-dic. La primera corrección no bastó: a 360 px el botón del menú seguía bajando a una segunda fila. Ahora cabe en una sola desde 320 px, medido en el navegador |
 | H-16 | Sin sesión, el navegador registra un 401 en la consola al intentar renovar la sesión | Baja | Corregido: el sitio solo pide renovar la sesión si ese navegador ya la inició. Guarda una marca sin datos ni tokens; la API no cambia |
 
 ### 11.6 Validación
