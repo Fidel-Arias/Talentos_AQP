@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
-import { useOferta } from './api'
-import type { Categoria, Franja, Oferta, Turno } from './tipos'
+import { useOferta, useSitio } from './api'
+import type { Categoria, Franja, Oferta, Sitio, Turno } from './tipos'
 
 // VG-6 · P-01: landing y oferta pública (RF-01, RF-02).
 
@@ -154,8 +154,18 @@ function Precios({ oferta }: { oferta: Oferta }) {
   )
 }
 
+/** Lo que se promete sobre el pago depende de lo que el servidor tiene configurado: mientras
+ * carga, si falla o si no hay ninguna forma de pago, no se afirma nada. */
+function textoDePago(sitio: Sitio | undefined): string | null {
+  if (sitio?.pago_en_linea) return 'Paga con Yape o tarjeta'
+  if (sitio?.pago_manual) return 'Paga con Yape o transferencia'
+  return null
+}
+
 export default function OfertaPage() {
   const { data: oferta, isPending, isError, refetch } = useOferta()
+  const { data: sitio } = useSitio()
+  const textoPago = textoDePago(sitio)
 
   return (
     <div className="oferta">
@@ -187,7 +197,7 @@ export default function OfertaPage() {
                 ? `Mensualidad ${formatoSoles(oferta.tarifas.mensual)}`
                 : 'Mensualidad S/ 175'}
             </li>
-            <li>Paga con Yape o tarjeta</li>
+            {textoPago && <li>{textoPago}</li>}
           </ul>
           {(!oferta || oferta.periodo.inscripciones_abiertas) && (
             <p>
