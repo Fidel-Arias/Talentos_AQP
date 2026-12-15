@@ -52,7 +52,7 @@ def test_oferta(client: TestClient) -> None:
         ("Intermedio", "MJS"),
         ("Avanzado", "LMV"),
     ]
-    assert len(oferta["franjas"]) == 7  # 6 de mañana + 1 de tarde (Don Bosco)
+    assert len(oferta["franjas"]) == 10  # 6 de mañana + 3 de tarde y 1 de noche (Don Bosco)
     franja = next(f for f in oferta["franjas"] if f["id"] == h.franja_id())
     assert franja == {
         "id": franja["id"],
@@ -100,12 +100,16 @@ def test_oferta_sin_periodo(client: TestClient) -> None:
     ("fecha_nacimiento", "sexo", "edad", "categorias", "franjas"),
     [
         # Mañana: una franja por sede (2). Tarde: solo Don Bosco (1).
-        ("2014-01-10", "F", 13, ["Señoritas 13–17"], 2),
-        ("2014-01-10", "M", 13, [], 0),  # en 13–17 solo hay señoritas
-        ("2010-03-01", "F", 17, ["Señoritas 13–17"], 2),  # cumple 17 justo en la fecha de corte
-        ("2010-03-02", "F", 16, ["Señoritas 13–17"], 2),
-        ("2022-01-01", "M", 5, ["Niños 5–9"], 2),  # 5 años: aún no entra a la tarde
-        ("2019-06-01", "M", 7, ["Niños 5–9", "Niños 6–11"], 3),  # mañana o tarde
+        # Señoritas: mañana en las dos sedes y tarde en Don Bosco.
+        ("2014-01-10", "F", 13, ["Señoritas 13–17", "Señoritas 12–14"], 3),
+        ("2014-01-10", "M", 13, [], 0),  # de 13 a 17 solo hay señoritas
+        ("2010-03-01", "F", 17, ["Señoritas 13–17", "Señoritas 15–17"], 3),  # cumple 17 al corte
+        ("2010-03-02", "F", 16, ["Señoritas 13–17", "Señoritas 15–17"], 3),
+        ("2000-01-01", "M", 27, ["Varones 18+"], 1),  # noche, solo Don Bosco
+        ("2000-01-01", "F", 27, [], 0),  # la noche es solo de varones
+        ("2021-01-01", "M", 6, ["Niños 6–9", "Niños 6–11"], 3),  # 6 años: mañana o tarde
+        ("2022-01-01", "M", 5, [], 0),  # 5 años: aún no tiene categoría (afiche: 06-09)
+        ("2019-06-01", "M", 7, ["Niños 6–9", "Niños 6–11"], 3),  # mañana o tarde
         ("2016-02-28", "F", 11, ["Niños 10–12", "Niños 6–11"], 3),
         ("2014-06-01", "M", 12, ["Niños 10–12"], 2),  # 12 años: ya no entra a la tarde
         ("2023-01-01", "F", 4, [], 0),
@@ -137,9 +141,14 @@ def test_franja_de_la_tarde_solo_en_don_bosco(client: TestClient) -> None:
     sedes = {s["id"]: s["nombre"] for s in oferta["sedes"]}
     tarde = [f for f in oferta["franjas"] if f["turno"] == "tarde"]
     assert [(sedes[f["sede_id"]], f["hora_inicio"][:5], f["hora_fin"][:5]) for f in tarde] == [
-        ("Don Bosco", "13:30", "15:00")
+        ("Don Bosco", "13:30", "15:00"),
+        ("Don Bosco", "15:00", "16:30"),
+        ("Don Bosco", "16:30", "18:00"),
     ]
-    assert tarde[0]["cupos_libres"] == 120  # 2 grupos de días x 4 canchas x 15
+    # 30 cupos por grupo de días (2 canchas x 15).
+    assert all(f["cupos_libres"] == 60 for f in tarde)
+    noche = [f for f in oferta["franjas"] if f["turno"] == "noche"]
+    assert [(sedes[f["sede_id"]], f["hora_inicio"][:5]) for f in noche] == [("Don Bosco", "18:00")]
 
 
 def test_sugerencias_omiten_franjas_sin_cupo(client: TestClient, periodo: int) -> None:
@@ -147,7 +156,9 @@ def test_sugerencias_omiten_franjas_sin_cupo(client: TestClient, periodo: int) -
     datos = client.get(
         f"{URL}/oferta/sugerencias", params={"fecha_nacimiento": "2014-01-10", "sexo": "F"}
     ).json()
-    assert [f["id"] for f in datos["franjas"]] == [h.franja_id(sede="Cayma")]
+    # Queda la mañana de Cayma y la tarde de 12 a 14 en Don Bosco.
+    assert h.franja_id() not in [f["id"] for f in datos["franjas"]]
+    assert h.franja_id(sede="Cayma") in [f["id"] for f in datos["franjas"]]
 
 
 # --- Crear inscripción --------------------------------------------------------------------

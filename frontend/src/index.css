@@ -1731,3 +1731,8 @@ details[open] > :not(summary) {
     transition-duration: 0.01ms !important;
   }
 }
+
+.direccion-sede {
+  margin: var(--e-3) 0 0;
+  color: var(--texto-suave);
+}

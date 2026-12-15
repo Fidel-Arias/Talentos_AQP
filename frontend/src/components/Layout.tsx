@@ -108,6 +108,8 @@ function Cabecera() {
 }
 
 const ANIO = new Date().getFullYear()
+// WhatsApp de la academia (afiches de horarios 2027).
+const WHATSAPP = '942948226'
 
 function Pie() {
   return (
@@ -118,15 +120,20 @@ function Pie() {
           <p>
             <strong>C.D. Talentos Arequipa</strong>
             <br />
-            Academia de vóley para niños y señoritas
+            Academia de vóley para niños, señoritas y varones
           </p>
         </div>
         <div>
           <h2>Sedes</h2>
           <ul>
-            <li>Don Bosco</li>
-            <li>Cayma</li>
+            <li>Don Bosco: Don Bosco 405, Cercado</li>
+            <li>Cayma: Calle Los Arces 400, Colegio Rey de Reyes</li>
           </ul>
+          <p>
+            <a href={`https://wa.me/51${WHATSAPP}`} target="_blank" rel="noreferrer">
+              WhatsApp {WHATSAPP.replace(/(\d{3})(?=\d)/g, '$1 ')}
+            </a>
+          </p>
         </div>
         <nav aria-label="Pie de página">
           <h2>Accesos</h2>
