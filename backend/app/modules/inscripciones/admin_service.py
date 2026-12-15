@@ -9,7 +9,9 @@ import csv
 import io
 import logging
 import secrets
+from collections.abc import Mapping
 from datetime import timedelta
+from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -25,7 +27,7 @@ from app.core.errors import (
     TarifaInvalida,
 )
 from app.modules.inscripciones import repository
-from app.modules.inscripciones.comprobante import formato_soles
+from app.modules.inscripciones.comprobante import TEXTO_MEDIO, TEXTO_PLAN, formato_soles
 from app.modules.inscripciones.models import Franja, Inscripcion, Nivel, Pago, Tarifa
 from app.modules.inscripciones.models.enums import EstadoInscripcion, EstadoPago
 from app.modules.inscripciones.schemas import (
@@ -161,6 +163,28 @@ def _celda(valor: object) -> str:
     return f"'{texto}" if texto[:1] in ("=", "+", "-", "@", "\t", "\r") else texto
 
 
+# Textos del CSV: la secretaria lo abre en Excel, no debe ver los códigos internos.
+_ESTADOS_CSV = {
+    EstadoInscripcion.PENDIENTE_PAGO: "Falta pagar",
+    EstadoInscripcion.PENDIENTE_EXAMEN: "Pagado, falta examen",
+    EstadoInscripcion.MATRICULADA: "Matriculado",
+    EstadoInscripcion.VENCIDA: "Reserva vencida",
+    EstadoInscripcion.EN_REVISION: "En revisión",
+    EstadoInscripcion.ANULADA: "Anulada",
+}
+_ESTADOS_PAGO_CSV = {
+    EstadoPago.PENDIENTE: "Pendiente",
+    EstadoPago.APROBADO: "Aprobado",
+    EstadoPago.RECHAZADO: "Rechazado",
+    EstadoPago.POR_DEVOLVER: "Por revisar",
+    EstadoPago.DEVUELTO: "Devuelto",
+}
+
+
+def _texto_csv(textos: Mapping[Any, str], valor: str | None) -> str | None:
+    return None if valor is None else textos.get(valor, valor)
+
+
 def exportar_csv(
     db: Session,
     admin_id: int,
@@ -206,11 +230,11 @@ def exportar_csv(
             f"{i.hora_inicio}–{i.hora_fin}",
             i.nivel,
             i.dias,
-            i.estado,
-            i.plan,
+            _texto_csv(_ESTADOS_CSV, i.estado),
+            _texto_csv(TEXTO_PLAN, i.plan),
             formato_soles(i.monto_total_centimos),
-            i.pago.medio if i.pago else None,
-            i.pago.estado if i.pago else None,
+            _texto_csv(TEXTO_MEDIO, i.pago.medio) if i.pago else None,
+            _texto_csv(_ESTADOS_PAGO_CSV, i.pago.estado) if i.pago else None,
             i.pago.numero_operacion if i.pago else None,
             i.pago.fecha_operacion.isoformat() if i.pago and i.pago.fecha_operacion else None,
         ]
