@@ -36,6 +36,17 @@ describe('OfertaPage', () => {
     expect(screen.queryByText('12 cupos libres')).not.toBeInTheDocument()
   })
 
+  it('muestra la tarde solo en Don Bosco (niños de 6 a 11 años)', async () => {
+    renderizar()
+    const tarde = await screen.findByRole('link', { name: /Inscribir en Niños 6–11/ })
+    expect(tarde).toHaveAttribute('href', '/matricula?franja=7')
+    expect(screen.getByText('Tarde')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cayma' }))
+    expect(screen.queryByText('Tarde')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Niños 6–11/ })).not.toBeInTheDocument()
+  })
+
   it('enlaza "Inscribir" al formulario con la franja, salvo si no hay cupos', async () => {
     renderizar()
     const inscribir = await screen.findByRole('link', { name: /Inscribir en Señoritas 13–17/ })
