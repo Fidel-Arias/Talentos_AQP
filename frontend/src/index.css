@@ -1824,3 +1824,22 @@ details[open] > :not(summary) {
   margin: var(--e-3) 0 0;
   color: var(--texto-suave);
 }
+
+/* Pestaña Edades */
+.fila-categoria {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--e-3);
+  padding: var(--e-3) 0;
+  border-bottom: 1px solid var(--borde, #ddd);
+}
+
+.fila-categoria input[type='number'] {
+  width: 5rem;
+}
+
+.fila-categoria [role='alert'],
+.fila-categoria [role='status'] {
+  flex-basis: 100%;
+}

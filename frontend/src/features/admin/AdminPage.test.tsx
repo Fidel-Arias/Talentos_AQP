@@ -413,3 +413,42 @@ describe('Precios y franjas', () => {
     expect(cambiar).not.toHaveBeenCalled()
   })
 })
+
+describe('Edades', () => {
+  it('cambia las edades de una categoría', async () => {
+    vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([
+      { id: 2, nombre: 'Niños 6–9', edad_min: 6, edad_max: 9, sexo: null },
+    ])
+    const cambiar = vi
+      .spyOn(adminApi, 'cambiarCategoria')
+      .mockResolvedValue({ id: 2, nombre: 'Niños 5–9', edad_min: 5, edad_max: 9, sexo: null })
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    const form = await screen.findByRole('form', { name: 'Categoría Niños 6–9' })
+    fireEvent.change(within(form).getByLabelText('Nombre'), { target: { value: 'Niños 5–9' } })
+    fireEvent.change(within(form).getByLabelText('Edad mínima'), { target: { value: '5' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar' }))
+    await vi.waitFor(() =>
+      expect(cambiar).toHaveBeenCalledWith(2, {
+        nombre: 'Niños 5–9',
+        edad_min: 5,
+        edad_max: 9,
+        sexo: null,
+      }),
+    )
+  })
+
+  it('no guarda una edad máxima menor que la mínima', async () => {
+    vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([])
+    const crear = vi.spyOn(adminApi, 'crearCategoria')
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    const form = await screen.findByRole('form', { name: 'Nueva categoría' })
+    fireEvent.change(within(form).getByLabelText('Nombre'), { target: { value: 'Varones 18+' } })
+    fireEvent.change(within(form).getByLabelText('Edad mínima'), { target: { value: '18' } })
+    fireEvent.change(within(form).getByLabelText('Edad máxima'), { target: { value: '10' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Crear categoría' }))
+    expect(within(form).getByRole('alert')).toHaveTextContent('menor que la mínima')
+    expect(crear).not.toHaveBeenCalled()
+  })
+})

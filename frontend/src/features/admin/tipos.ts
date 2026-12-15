@@ -117,6 +117,13 @@ export interface NuevaFranja {
   canchas: number[]
 }
 
+export interface CategoriaEntrada {
+  nombre: string
+  edad_min: number
+  edad_max: number
+  sexo: 'F' | 'M' | null // null = mixta
+}
+
 export interface Cancha {
   id: number
   sede_id: number

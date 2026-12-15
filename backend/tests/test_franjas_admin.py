@@ -176,3 +176,44 @@ def test_solo_admin(client: TestClient) -> None:
     _, apoderado = h.usuario()
     assert client.get(f"{ADMIN}/canchas", headers=apoderado).status_code == 403
     assert client.post(f"{ADMIN}/franjas", json={}, headers=apoderado).status_code == 403
+
+
+# --- Categorías (edades) ------------------------------------------------------------------
+
+
+@pytest.mark.usefixtures("periodo")
+def test_cambiar_edades_de_una_categoria(client: TestClient, admin: Cabecera) -> None:
+    original = next(
+        c
+        for c in client.get(f"{ADMIN}/categorias", headers=admin).json()
+        if c["nombre"] == "Niños 6–9"
+    )
+    url = f"{ADMIN}/categorias/{original['id']}"
+    cuerpo = {k: original[k] for k in ("nombre", "edad_min", "edad_max", "sexo")}
+    try:
+        respuesta = client.patch(
+            url, json={**cuerpo, "nombre": "Niños 5–9", "edad_min": 5}, headers=admin
+        )
+        assert respuesta.status_code == 200, respuesta.json()
+        sugerencias = client.get(
+            f"{URL}/oferta/sugerencias", params={"fecha_nacimiento": "2022-01-01", "sexo": "M"}
+        ).json()
+        assert [c["nombre"] for c in sugerencias["categorias"]] == ["Niños 5–9"]
+
+        al_reves = client.patch(url, json={**cuerpo, "edad_min": 10, "edad_max": 6}, headers=admin)
+        assert al_reves.status_code == 422
+    finally:
+        client.patch(url, json=cuerpo, headers=admin)
+
+
+@pytest.mark.usefixtures("periodo")
+def test_crear_categoria_y_nombre_repetido(client: TestClient, admin: Cabecera) -> None:
+    cuerpo = {"nombre": "Prueba 20–30", "edad_min": 20, "edad_max": 30, "sexo": "F"}
+    respuesta = client.post(f"{ADMIN}/categorias", json=cuerpo, headers=admin)
+    try:
+        assert respuesta.status_code == 201, respuesta.json()
+        assert client.post(f"{ADMIN}/categorias", json=cuerpo, headers=admin).status_code == 422
+    finally:
+        with SessionLocal() as db:
+            db.execute(text("DELETE FROM categorias WHERE nombre = 'Prueba 20–30'"))
+            db.commit()

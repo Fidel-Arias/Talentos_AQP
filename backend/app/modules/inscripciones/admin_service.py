@@ -43,6 +43,8 @@ from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     ApoderadoAdmin,
     CanchaAdmin,
+    CategoriaEntrada,
+    CategoriaOferta,
     DiasNivel,
     FranjaAdminRespuesta,
     FranjaEntrada,
@@ -547,6 +549,42 @@ def cambiar_horario(
         horario.activo = datos.activo
     db.flush()
     return _franja_de(db, franja.id)
+
+
+def listar_categorias(db: Session) -> list[CategoriaOferta]:
+    return [
+        CategoriaOferta.model_validate(c, from_attributes=True) for c in repository.categorias(db)
+    ]
+
+
+def _guardar_categoria(db: Session, categoria: Categoria, datos: CategoriaEntrada) -> None:
+    if datos.edad_max < datos.edad_min:
+        raise HorarioInvalido("La edad máxima no puede ser menor que la mínima.")
+    categoria.nombre = datos.nombre
+    categoria.edad_min = datos.edad_min
+    categoria.edad_max = datos.edad_max
+    categoria.sexo = datos.sexo.value if datos.sexo else None
+    try:
+        db.flush()
+    except IntegrityError as error:
+        raise HorarioInvalido("Ya hay una categoría con ese nombre.") from error
+
+
+def cambiar_categoria(db: Session, categoria_id: int, datos: CategoriaEntrada) -> CategoriaOferta:
+    """Cambia nombre, edades o sexo. Las inscripciones ya hechas no cambian: la edad solo
+    se revisa al inscribir."""
+    categoria = db.get(Categoria, categoria_id)
+    if categoria is None:
+        raise NoEncontrado("La categoría no existe.")
+    _guardar_categoria(db, categoria, datos)
+    return CategoriaOferta.model_validate(categoria, from_attributes=True)
+
+
+def crear_categoria(db: Session, datos: CategoriaEntrada) -> CategoriaOferta:
+    categoria = Categoria()
+    db.add(categoria)
+    _guardar_categoria(db, categoria, datos)
+    return CategoriaOferta.model_validate(categoria, from_attributes=True)
 
 
 def listar_canchas(db: Session) -> list[CanchaAdmin]:
