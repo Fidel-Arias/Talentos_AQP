@@ -8,7 +8,7 @@ from typing import Any
 
 import ayudas as h
 import pytest
-from ayudas import CAPACIDAD, URL
+from ayudas import CAPACIDAD, CAPACIDAD_DIAS, URL
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
@@ -46,9 +46,11 @@ def _pago(numero: str = "12345678", **cambios: Any) -> dict[str, Any]:
     }
 
 
-def _cupos(client: TestClient, franja_id: int) -> int:
+def _cupos(client: TestClient, franja_id: int, dias: str = "MJS") -> int:
+    """Cupos libres de un grupo de días (M-J-S: el de Básico, el nivel de ``_inscribir``)."""
     franjas = client.get(f"{URL}/oferta").json()["franjas"]
-    return int(next(f["cupos_libres"] for f in franjas if f["id"] == franja_id))
+    franja = next(f for f in franjas if f["id"] == franja_id)
+    return int(next(x["cupos_libres"] for x in franja["horarios"] if x["dias"]["codigo"] == dias))
 
 
 # --- Acceso -------------------------------------------------------------------------------
@@ -277,7 +279,7 @@ def test_la_anulacion_libera_el_cupo(
     client: TestClient, periodo: int, admin: tuple[int, Cabecera]
 ) -> None:
     franja = h.franja_id()
-    h.llenar(periodo, franja, CAPACIDAD - 1, "pendiente_examen")
+    h.llenar(periodo, franja, CAPACIDAD_DIAS - 1, "pendiente_examen", dias="MJS")
     inscripcion = _inscribir(client)
     assert _cupos(client, franja) == 0
 
