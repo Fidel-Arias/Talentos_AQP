@@ -137,8 +137,8 @@ def _franjas_con_cupos(
 ) -> list[FranjaOferta]:
     """Cupos por franja y por grupo de días (horario).
 
-    El cupo de un horario no pasa del de su franja: las inscripciones hechas antes de elegir
-    nivel ocupan la franja sin horario (§4.5).
+    Las inscripciones hechas antes de elegir nivel ocupan la franja sin horario (§4.5): como
+    no se sabe en qué días entrenarán, se restan de todos sus grupos de días.
     """
     ids = [f.id for f in franjas]
     capacidad = repository.capacidad_por_franja(db, ids)
@@ -147,6 +147,7 @@ def _franjas_con_cupos(
     horario_ids = [h.id for h, _ in horarios]
     cap_horario = repository.capacidad_por_horario(db, horario_ids)
     ocu_horario = repository.ocupacion_por_horario(db, periodo.id, horario_ids)
+    sin_horario = repository.sin_horario_por_franja(db, periodo.id, ids)
 
     resultado = []
     for f in franjas:
@@ -165,7 +166,13 @@ def _franjas_con_cupos(
                         id=h.id,
                         dias=DiasNivel(codigo=g.codigo, nombre=g.nombre),
                         cupos_libres=min(
-                            max(cap_horario.get(h.id, 0) - ocu_horario.get(h.id, 0), 0), libres
+                            max(
+                                cap_horario.get(h.id, 0)
+                                - ocu_horario.get(h.id, 0)
+                                - sin_horario.get(f.id, 0),
+                                0,
+                            ),
+                            libres,
                         ),
                     )
                     for h, g in horarios
@@ -314,6 +321,8 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     ocupacion = repository.ocupacion_por_franja(db, periodo.id, [franja.id]).get(franja.id, 0)
     cap_horario = repository.capacidad_por_horario(db, [horario.id]).get(horario.id, 0)
     ocu_horario = repository.ocupacion_por_horario(db, periodo.id, [horario.id]).get(horario.id, 0)
+    # Las inscripciones sin días asignados cuentan en todos los grupos de días.
+    ocu_horario += repository.sin_horario_por_franja(db, periodo.id, [franja.id]).get(franja.id, 0)
     if ocupacion >= capacidad or ocu_horario >= cap_horario:
         raise CupoAgotado("Ya no hay cupos para ese nivel en la franja elegida.")
 
@@ -390,7 +399,8 @@ def franja_tiene_cupo(db: Session, inscripcion: Inscripcion) -> bool:
         return True
     cap_horario = repository.capacidad_por_horario(db, [horario]).get(horario, 0)
     ocu_horario = repository.ocupacion_por_horario(db, inscripcion.periodo_id, [horario])
-    return ocu_horario.get(horario, 0) < cap_horario
+    sin_horario = repository.sin_horario_por_franja(db, inscripcion.periodo_id, [franja])
+    return ocu_horario.get(horario, 0) + sin_horario.get(franja, 0) < cap_horario
 
 
 # --- Mis inscripciones --------------------------------------------------------------------
