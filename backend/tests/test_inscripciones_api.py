@@ -39,8 +39,8 @@ def test_oferta(client: TestClient) -> None:
         "inscripciones_abiertas": True,
     }
     assert oferta["tarifas"] == {
-        "matricula": 3000,
-        "mensual": 17000,
+        "matricula": 3500,
+        "mensual": 17500,
         "semestral": None,
         "anual": None,
     }
@@ -157,9 +157,9 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
         "estado": "pendiente_pago",
         "nivel": None,
         "dias": None,
-        "monto_matricula_centimos": 3000,
-        "monto_plan_centimos": 17000,
-        "monto_total_centimos": 20000,
+        "monto_matricula_centimos": 3500,
+        "monto_plan_centimos": 17500,
+        "monto_total_centimos": 21000,
         "fecha_inicio": "2027-03-01",
         "motivo_anulacion": None,
     }

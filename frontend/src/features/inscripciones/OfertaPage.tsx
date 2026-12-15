@@ -180,12 +180,12 @@ export default function OfertaPage() {
             <li>
               {oferta
                 ? `Matrícula ${formatoSoles(oferta.tarifas.matricula)} anual`
-                : 'Matrícula S/ 30 anual'}
+                : 'Matrícula S/ 35 anual'}
             </li>
             <li>
               {oferta
                 ? `Mensualidad ${formatoSoles(oferta.tarifas.mensual)}`
-                : 'Mensualidad S/ 170'}
+                : 'Mensualidad S/ 175'}
             </li>
             <li>Paga con Yape o tarjeta</li>
           </ul>
