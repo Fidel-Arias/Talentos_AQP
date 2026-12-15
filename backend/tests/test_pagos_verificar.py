@@ -167,10 +167,11 @@ def test_una_inscripcion_ya_pagada_responde_200_sin_llamar_a_la_pasarela(
     creada, cabecera = _inscribir(client)
     with SessionLocal() as db:
         db.execute(
-            # ck_inscripciones_carnet: una inscripción pagada siempre tiene código de carnet.
+            # Una inscripción pagada siempre tiene código de carnet (ck_inscripciones_carnet),
+            # de 22 caracteres como secrets.token_urlsafe(16) (ck_inscripciones_codigo_carnet).
             text(
                 "UPDATE inscripciones SET estado = 'pendiente_examen',"
-                " codigo_carnet = 'carnet-de-prueba' WHERE id = :id"
+                " codigo_carnet = 'carnet-de-prueba-00001' WHERE id = :id"
             ),
             {"id": creada["id"]},
         )
