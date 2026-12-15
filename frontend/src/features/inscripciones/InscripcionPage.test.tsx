@@ -219,6 +219,8 @@ describe('InscripcionPage', () => {
     fireEvent.click(await screen.findByLabelText(/Mensual/))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Elige el nivel del alumno.')
+    // Sin nivel, los cupos de un grupo de días (6), no el total de la franja (12).
+    expect(screen.getByLabelText(/08:00–09:30/)).toHaveAccessibleName(/hasta 6 cupos/)
 
     fireEvent.click(screen.getByLabelText(/Avanzado/))
     expect(screen.getByText(/Entrena lunes, miércoles y viernes/)).toBeInTheDocument()

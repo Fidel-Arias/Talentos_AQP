@@ -49,8 +49,10 @@ interface Eleccion {
 }
 
 /** Cupos de la franja para los días del nivel (cada nivel entrena en un grupo de días). */
+/** Cupos de los días del nivel. Sin nivel aún, los del grupo de días con más cupos: el total
+ * de la franja suma los dos grupos (L-M-V y M-J-S) y no es lo que puede usar un alumno. */
 function cuposPara(franja: Franja, nivel: Nivel | undefined): number {
-  if (!nivel) return franja.cupos_libres
+  if (!nivel) return Math.max(0, ...franja.horarios.map((h) => h.cupos_libres))
   return franja.horarios.find((h) => h.dias.codigo === nivel.dias.codigo)?.cupos_libres ?? 0
 }
 
@@ -432,7 +434,7 @@ function PasoHorario({
                         {/* Con varias categorías (mañana y tarde) se dice a cuál es cada franja */}
                         {sugerencias.data.categorias.length > 1 &&
                           `${sugerencias.data.categorias.find((c) => c.id === franja.categoria_id)?.nombre} · `}
-                        {textoCupos(cupos)}
+                        {nivelElegido ? textoCupos(cupos) : `hasta ${textoCupos(cupos)}`}
                       </label>
                     )
                   })}
