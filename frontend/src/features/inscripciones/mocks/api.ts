@@ -2,6 +2,7 @@
 // Aplica las mismas reglas y errores que el contrato para poder probar el asistente:
 // - DNI 00000000 → ALUMNO_YA_REGISTRADO.
 // - Un DNI con inscripción activa → MATRICULA_DUPLICADA.
+// - Alumno de 18 años o más → MAYOR_DE_EDAD (y sin sugerencias): los adultos aún no se inscriben.
 // - Franja sin cupos → CUPO_AGOTADO. Franja de otra categoría → CATEGORIA_INCOMPATIBLE.
 // - "Pagar" (POST /inscripciones/{id}/pagos) vuelve a /pago/exito?external_reference=<id> como
 //   si Checkout Pro hubiera aprobado el pago. Pagar dos veces → ESTADO_NO_PERMITE.
@@ -14,13 +15,14 @@ import type { InscripcionesApi } from '../api'
 import { ofertaSimulada } from './oferta'
 
 // Campos internos que la API real no expone.
-type Interna = Inscripcion & { dni: string; franja_id: number }
+type Interna = Inscripcion & { dni: string; franja_id: number; horario_id: number }
 
 interface Estado {
   oferta: Oferta
   inscripciones: Interna[]
 }
 
+const MAYORIA_DE_EDAD = 18
 const CLAVE = 'talentos:simulacion-inscripciones'
 const ACTIVAS = new Set(['pendiente_pago', 'pendiente_examen', 'matriculada', 'en_revision'])
 let estado: Estado | null = null
@@ -68,12 +70,18 @@ function vencerReservas(e: Estado) {
       i.estado = 'vencida'
       const franja = e.oferta.franjas.find((f) => f.id === i.franja_id)
       if (franja) franja.cupos_libres += 1
+      const horario = franja?.horarios.find((h) => h.id === i.horario_id)
+      if (horario) horario.cupos_libres += 1
     }
   }
 }
 
-const publica = ({ dni: _dni, franja_id: _franja, ...inscripcion }: Interna): Inscripcion =>
-  inscripcion
+const publica = ({
+  dni: _dni,
+  franja_id: _franja,
+  horario_id: _horario,
+  ...inscripcion
+}: Interna): Inscripcion => inscripcion
 
 export const apiSimulada: InscripcionesApi = {
   async obtenerOferta() {
@@ -87,6 +95,7 @@ export const apiSimulada: InscripcionesApi = {
     await esperar()
     const { oferta } = leer()
     const edad = edadAFecha(fechaNacimiento, oferta.periodo.fecha_corte_edad)
+    if (edad >= MAYORIA_DE_EDAD) return { edad, categorias: [], franjas: [] }
     const categorias = categoriasPara(oferta.categorias, edad, sexo)
     const ids = new Set(categorias.map((c) => c.id))
     const franjas = oferta.franjas.filter((f) => ids.has(f.categoria_id) && f.cupos_libres > 0)
@@ -100,6 +109,13 @@ export const apiSimulada: InscripcionesApi = {
     const { oferta } = e
     const { alumno } = datos
 
+    if (edadAFecha(alumno.fecha_nacimiento, oferta.periodo.fecha_corte_edad) >= MAYORIA_DE_EDAD) {
+      throw error(
+        422,
+        'MAYOR_DE_EDAD',
+        'Por ahora las inscripciones por la web son solo para menores de 18 años.',
+      )
+    }
     if (alumno.dni === '00000000') {
       throw error(
         409,
@@ -126,8 +142,17 @@ export const apiSimulada: InscripcionesApi = {
         'La franja elegida no corresponde a la categoría del alumno.',
       )
     }
-    if (franja.cupos_libres <= 0) {
-      throw error(409, 'CUPO_AGOTADO', 'La franja ya no tiene cupos disponibles.')
+    const nivel = oferta.niveles.find((n) => n.id === datos.nivel_id)
+    const horario = franja.horarios.find((h) => h.dias.codigo === nivel?.dias.codigo)
+    if (!nivel || !horario) {
+      throw error(
+        422,
+        'NIVEL_SIN_HORARIO',
+        'Ese nivel no entrena en la franja elegida. Elige otro nivel u otra franja.',
+      )
+    }
+    if (franja.cupos_libres <= 0 || horario.cupos_libres <= 0) {
+      throw error(409, 'CUPO_AGOTADO', 'Ya no hay cupos para ese nivel en la franja elegida.')
     }
     const montoPlan = oferta.tarifas[datos.plan as Plan]
     if (montoPlan === null) {
@@ -135,11 +160,13 @@ export const apiSimulada: InscripcionesApi = {
     }
 
     franja.cupos_libres -= 1
+    horario.cupos_libres -= 1
     const id = e.inscripciones.length + 1
     const inscripcion = {
       id,
       dni: alumno.dni,
       franja_id: franja.id,
+      horario_id: horario.id,
       codigo: `INS-${String(id).padStart(4, '0')}`,
       periodo: oferta.periodo.nombre,
       alumno: {
@@ -153,8 +180,8 @@ export const apiSimulada: InscripcionesApi = {
       hora_fin: franja.hora_fin,
       plan: datos.plan,
       estado: 'pendiente_pago' as const,
-      nivel: null,
-      dias: null,
+      nivel: nivel.nombre,
+      dias: nivel.dias.nombre,
       monto_matricula_centimos: oferta.tarifas.matricula,
       monto_plan_centimos: montoPlan,
       monto_total_centimos: oferta.tarifas.matricula + montoPlan,

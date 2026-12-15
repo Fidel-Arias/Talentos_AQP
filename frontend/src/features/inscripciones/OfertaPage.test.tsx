@@ -18,23 +18,42 @@ function renderizar() {
   )
 }
 
+/**
+ * Espera a que cargue la oferta con una consulta barata. `findByRole` calcula el árbol de
+ * accesibilidad en cada intento (jsdom: unos 130 ms la primera vez, ~500 ms con la máquina
+ * cargada) y ese costo se come el segundo de espera de Testing Library, junto con la carga
+ * misma de los datos (unos 450 ms con la máquina cargada). Así fallaba, rara vez, el primer test.
+ */
+const esperarOferta = () => screen.findByText('Horarios y cupos')
+
 describe('OfertaPage', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('muestra las franjas de la sede elegida con sus cupos', async () => {
     renderizar()
-    await screen.findByRole('heading', { name: 'Horarios y cupos' })
-    // Don Bosco (primera sede): 12 cupos, sin cupos y 25 cupos.
+    await esperarOferta()
+    // Don Bosco (primera sede). Los cupos se muestran por grupo de días: la franja de
+    // 12 cupos de la simulación tiene 6 en Lun-Mié-Vie y 6 en Mar-Jue-Sáb.
     expect(screen.getByRole('button', { name: 'Don Bosco' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-    expect(screen.getByText('12 cupos libres')).toBeInTheDocument()
+    expect(screen.getAllByText('6 cupos libres')).toHaveLength(2)
+    expect(screen.getAllByText('Lun-Mié-Vie:').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Mar-Jue-Sáb:').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Sin cupos').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Cayma' }))
-    expect(screen.getByText('Últimos 3 cupos')).toBeInTheDocument()
-    expect(screen.queryByText('12 cupos libres')).not.toBeInTheDocument()
+    expect(screen.getByText('Últimos 2 cupos')).toBeInTheDocument()
+    expect(screen.getByText('Último cupo')).toBeInTheDocument()
+    expect(screen.queryByText('6 cupos libres')).not.toBeInTheDocument()
+  })
+
+  it('la presentación no anuncia varones mientras su franja no se ofrece', async () => {
+    renderizar()
+    await esperarOferta()
+    expect(screen.getByText(/niños de 6 a 12 años y señoritas de 12 a 17/)).toBeInTheDocument()
+    expect(screen.queryByText(/varones|18/i)).not.toBeInTheDocument()
   })
 
   it('muestra la tarde solo en Don Bosco (niños de 6 a 11 años)', async () => {
@@ -52,7 +71,7 @@ describe('OfertaPage', () => {
     renderizar()
     const inscribir = await screen.findByRole('link', { name: /Inscribir en Señoritas 13–17/ })
     expect(inscribir).toHaveAttribute('href', '/matricula?franja=1')
-    expect(screen.queryByRole('link', { name: /Inscribir en Niños 5–9/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Inscribir en Niños 6–9/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Matricular' })).toHaveAttribute('href', '/matricula')
   })
 
@@ -120,7 +139,7 @@ describe('OfertaPage: formas de pago anunciadas', () => {
     const pedir = sitio({})
     renderizar()
     await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
-    await screen.findByRole('heading', { name: 'Horarios y cupos' })
+    await esperarOferta()
     expect(screen.queryByText(/^Paga con/)).toBeNull()
     expect(screen.getByText(/^Matrícula S\/ /)).toBeInTheDocument()
   })
@@ -134,7 +153,7 @@ describe('OfertaPage: formas de pago anunciadas', () => {
   it('si falla omite el ítem', async () => {
     vi.spyOn(inscripcionesApi, 'obtenerSitio').mockRejectedValue(new Error('x'))
     renderizar()
-    await screen.findByRole('heading', { name: 'Horarios y cupos' })
+    await esperarOferta()
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByText(/^Paga con/)).toBeNull()
   })

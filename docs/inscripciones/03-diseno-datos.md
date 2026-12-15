@@ -39,7 +39,7 @@ Entidades tomadas de los sustantivos de los requerimientos (RF-01 a RF-21) y de 
 - Cada **nivel** entrena en un grupo de días: avanzado L-M-V; básico e intermedio M-J-S.
 - Un **apoderado** registra varios **alumnos** y acepta un **consentimiento** por cada uno.
 - Cada alumno tiene como máximo **una inscripción activa por periodo**.
-- La inscripción reserva cupo en la **franja**. Si el nivel ya se conoce (renovación), también lo reserva en el **horario**. Si no, el horario se asigna tras el **examen de rendimiento**.
+- La inscripción reserva cupo en la **franja** y en el **horario** del nivel que elige el apoderado (C-15). El **examen de rendimiento** puede corregir el nivel y el horario. Las inscripciones anteriores a este cambio pueden no tener horario: solo ocupan la franja.
 - Una inscripción tiene uno o varios **pagos** (reintentos), pero **como máximo uno aprobado**.
 
 > **Por qué inscripción y matrícula son una sola tabla:** su relación es 1:1 y comparten ciclo de vida. La matrícula es la inscripción ya pagada. Separarlas duplicaría datos y obligaría a sincronizar estados.
@@ -182,7 +182,7 @@ erDiagram
 | canchas | capacidad | SMALLINT | NOT NULL, DEFAULT 15, CHECK > 0 | Cupos (E-01.9) |
 | canchas | activa | BOOLEAN | NOT NULL, DEFAULT true | Si se asigna |
 | categorias | id | BIGINT | PK, identidad | Identificador |
-| categorias | nombre | VARCHAR(60) | UNIQUE, NOT NULL | "Señoritas 13–17", "Niños 5–9", "Niños 10–12" |
+| categorias | nombre | VARCHAR(60) | UNIQUE, NOT NULL | "Señoritas 13–17", "Niños 6–9", "Niños 10–12" |
 | categorias | edad_min | SMALLINT | NOT NULL, CHECK ≥ 3 | Edad mínima, inclusive |
 | categorias | edad_max | SMALLINT | NOT NULL, CHECK ≥ edad_min | Edad máxima, inclusive |
 | categorias | sexo | CHAR(1) | NULL, CHECK IN ('F','M') | NULL = mixta. Señoritas = 'F' |
@@ -404,7 +404,9 @@ REVOKE UPDATE, DELETE, TRUNCATE ON auditoria FROM app_talentos;
 **Roles de base de datos:** `migrador` es dueño del esquema y lo usa Alembic. `app_talentos` es el que usa la API: tiene `SELECT/INSERT/UPDATE` en las tablas y solo `INSERT/SELECT` en `auditoria`. Ninguno de los dos es superusuario.
 
 **Reglas que valida el service** (cruzan varias tablas; cada una tiene su test):
-- La franja corresponde a una categoría del alumno, según su edad a `fecha_corte_edad` y su sexo. En 13–17 solo hay señoritas. Las categorías pueden superponerse en edad: de 6 a 11 años, el alumno puede elegir la mañana ("Niños 5–9" o "Niños 10–12") o la tarde ("Niños 6–11") (E-02.3).
+- La franja corresponde a una categoría del alumno, según su edad a `fecha_corte_edad` y su sexo. En 13–17 solo hay señoritas. Las categorías pueden superponerse en edad: de 6 a 11 años, el alumno puede elegir la mañana ("Niños 6–9" o "Niños 10–12") o la tarde ("Niños 6–11") (E-02.3, E-03).
+- Quien tiene 18 años o más a esa fecha no se inscribe por la web (`MAYOR_DE_EDAD`): el consentimiento es para representantes de menores (P-29).
+- Una cancha no puede estar en dos franjas activas los mismos días a horas que se cruzan (`HORARIO_INVALIDO`). Terminar a las 09:30 y empezar a las 09:30 no es cruzarse. Los cambios del panel bloquean primero la sede.
 - Las canchas de un horario son de la sede de su franja.
 - El horario asignado tiene el grupo de días del nivel del alumno.
 - Una franja u horario que ya tiene inscripciones **no cambia** su sede, categoría, horas ni grupo de días. Para cambiarlos se crea uno nuevo y se desactiva el anterior; así no se altera la historia de periodos pasados.
@@ -561,14 +563,15 @@ La academia no tiene un sistema previo (llamadas, vouchers y carnets físicos), 
 | franjas (mañana, por sede) | 08:00–09:30 señoritas · 09:30–11:00 niños 5–9 · 11:00–11:30 niños 10–12 | E-01.4 a E-01.6 |
 | horarios (mañana) | Cada franja × {LMV, MJS} = 12 horarios, con las canchas 1 y 2 de su sede | E-01.8 |
 | franja de la tarde (migración `7b3d1e9a2c64`) | Don Bosco 13:30–15:00, categoría "Niños 6–11" × {LMV, MJS}, con sus 4 canchas | E-01.7, E-01.8, E-02.3 |
+| horarios oficiales (migraciones `9e4c2b7a5d13` y `c3a8f1d64b27`) | "Niños 5–9" pasa a "Niños 6–9"; la franja de 10–12 termina a las 12:30; direcciones de las sedes. Nuevas en Don Bosco, con 4 canchas: señoritas 12–14 (15:00–16:30), señoritas 15–17 (16:30–18:00) y varones 18+ (18:00–19:30, **inactiva** hasta resolver P-29) | E-03 |
 | usuarios | Un admin inicial (el propietario). El correo se toma de `.env`; la contraseña la define él en el primer ingreso | — |
 
 **8.2 Datos provisionales: desde el panel o con un script idempotente** (no se ponen en una migración, porque cambiarán y `CLAUDE.md` prohíbe editar migraciones ya mergeadas):
 - tarifas: matrícula 3500 y mensual 17500 (desde 15-dic-2026; antes 3000 y 17000); semestral y anual ⚠️ P-05;
-- otras franjas de la tarde o de la noche, si el cliente las confirma (la de 13:30 ya está en 8.1, E-02.3);
+- cambios de horas, canchas y franjas: desde el panel, pestaña Franjas;
 - el periodo y sus fechas.
 
-**Verificación:** con 8.1, la capacidad de la mañana es 3 franjas × 2 sedes × 2 horarios × 2 canchas × 15 = **360**, igual que la línea base del Perfil (1.2). La tarde suma 1 franja × 2 horarios × 4 canchas × 15 = **120**.
+**Verificación:** con 8.1, la capacidad de la mañana es 3 franjas × 2 sedes × 2 horarios × 2 canchas × 15 = **360**, igual que la línea base del Perfil (1.2). La tarde suma 3 franjas × 2 horarios × 4 canchas × 15 = **360**. En total se ofrecen **720** cupos; la noche sumaría 120 al activarse.
 
 **8.3 Alumnos actuales:** no se cargan por planilla. En su primera renovación, el apoderado los inscribe en línea, crea su cuenta y acepta el consentimiento. Como el sistema aún no conoce su nivel, rinden examen esa única vez. Desde el año siguiente conservan el nivel. Así ningún dato entra sin consentimiento.
 

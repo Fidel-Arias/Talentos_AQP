@@ -36,6 +36,11 @@
   --radio: 6px;
   --alto-tactil: 44px;
 
+  /* Movimiento: corto y con frenado suave; se apaga con "reducir movimiento" (sección 9) */
+  --rapido: 160ms;
+  --medio: 260ms;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   /* Malla de una red de vóley: el único adorno del sitio */
   --malla:
     repeating-linear-gradient(0deg, rgb(255 255 255 / 7%) 0 1px, transparent 1px 22px),
@@ -194,7 +199,9 @@ img {
   width: 20px;
   height: 2px;
   background: #fff;
-  transition: transform 0.15s;
+  transition:
+    transform var(--medio) var(--curva),
+    background-color var(--rapido);
 }
 
 .icono-menu {
@@ -228,17 +235,47 @@ img {
   transform: translateY(-6px) rotate(-45deg);
 }
 
-/* Menú: en celular, panel desplegable a lo ancho */
+/* Menú: en celular, panel que se despliega a lo ancho. Cerrado queda oculto también para
+   el teclado y los lectores de pantalla (visibility). */
 .cabecera nav {
-  display: none;
+  display: flex;
   flex-basis: 100%;
   flex-direction: column;
-  padding: var(--e-2) 0 var(--e-3);
-  border-top: 1px solid rgb(255 255 255 / 20%);
+  max-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border-top: 1px solid transparent;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition:
+    max-height var(--medio) var(--curva),
+    padding var(--medio) var(--curva),
+    opacity var(--rapido),
+    transform var(--medio) var(--curva),
+    border-color var(--rapido),
+    visibility 0s var(--medio);
 }
 
 .cabecera[data-abierto='true'] nav {
-  display: flex;
+  max-height: 22rem;
+  padding: var(--e-2) 0 var(--e-3);
+  border-top-color: rgb(255 255 255 / 20%);
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.boton-menu {
+  transition:
+    border-color var(--rapido),
+    background-color var(--rapido);
+}
+
+.boton-menu:hover {
+  border-color: rgb(255 255 255 / 70%);
+  background: rgb(255 255 255 / 8%);
 }
 
 .cabecera nav a,
@@ -251,6 +288,9 @@ img {
 
 .cabecera nav a {
   border-bottom: 3px solid transparent;
+  transition:
+    color var(--rapido),
+    border-color var(--rapido);
 }
 
 .cabecera nav a[aria-current='page'] {
@@ -296,6 +336,12 @@ img {
   .cabecera nav,
   .cabecera[data-abierto='true'] nav {
     display: flex;
+    max-height: none;
+    overflow: visible;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: none;
     flex-basis: auto;
     flex-direction: row;
     align-items: center;
@@ -544,6 +590,17 @@ img {
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color var(--rapido),
+    border-color var(--rapido),
+    color var(--rapido),
+    box-shadow var(--rapido),
+    transform var(--rapido) var(--curva);
+}
+
+/* Al presionar, el botón "se hunde": confirma el toque en el celular. */
+.boton:active:not(:disabled, [aria-disabled='true']) {
+  transform: translateY(1px) scale(0.98);
 }
 
 .boton:hover {
@@ -886,6 +943,14 @@ small.error {
   font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
+  transition:
+    background-color var(--rapido),
+    color var(--rapido),
+    border-color var(--rapido);
+}
+
+.selector-sede button:hover {
+  background: var(--celeste-suave);
 }
 
 .selector-sede button[aria-pressed='true'] {
@@ -925,8 +990,16 @@ small.error {
   text-transform: uppercase;
 }
 
-.tarjeta-franja .cupos {
+.tarjeta-franja .cupos-dias {
+  display: flex;
+  flex-direction: column;
   grid-column: 1;
+}
+
+.dias-corto {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--texto-suave);
 }
 
 .tarjeta-franja .boton {
@@ -961,10 +1034,10 @@ small.error {
 @media (min-width: 768px) {
   /* Columna fija para el botón: las filas sin cupos quedan alineadas con las demás */
   .tarjeta-franja {
-    grid-template-columns: 1fr 12rem 8rem;
+    grid-template-columns: 1fr 15rem 8rem;
   }
 
-  .tarjeta-franja .cupos,
+  .tarjeta-franja .cupos-dias,
   .tarjeta-franja .boton {
     grid-row: auto;
     grid-column: auto;
@@ -1078,19 +1151,89 @@ small.error {
   margin: 0 auto;
 }
 
-.progreso {
-  display: flex;
-  align-items: center;
-  gap: var(--e-3);
-  margin-bottom: var(--e-5);
-  color: var(--texto-suave);
-  font-weight: 600;
+/* Indicador de pasos: círculos con nombre unidos por una línea que se llena al avanzar */
+.pasos {
+  --tam: 2.1rem;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 0 var(--e-5);
+  padding: 0;
+  list-style: none;
 }
 
-.progreso progress {
-  flex: 1;
-  height: 8px;
-  accent-color: var(--amarillo);
+/* Línea de fondo y línea de avance, de centro a centro del primer y último círculo */
+.pasos::before,
+.pasos::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--tam) / 2 - 2px);
+  left: 12.5%;
+  width: 75%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--linea);
+}
+
+.pasos::after {
+  background: var(--amarillo);
+  transform: scaleX(var(--avance, 0));
+  transform-origin: left;
+  transition: transform var(--medio) var(--curva);
+}
+
+.pasos li {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-1);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pasos-numero {
+  display: grid;
+  place-items: center;
+  width: var(--tam);
+  height: var(--tam);
+  border: 2px solid var(--linea-fuerte);
+  border-radius: 50%;
+  background: #fff;
+  font-weight: 800;
+  transition:
+    background-color var(--medio),
+    border-color var(--medio),
+    color var(--medio),
+    box-shadow var(--medio);
+}
+
+.pasos li[data-estado='hecho'] .pasos-numero {
+  border-color: var(--amarillo);
+  background: var(--amarillo);
+  color: var(--azul-oscuro);
+}
+
+.pasos li[data-estado='actual'] {
+  color: var(--azul);
+}
+
+.pasos li[data-estado='actual'] .pasos-numero {
+  border-color: var(--azul);
+  background: var(--azul);
+  color: #fff;
+  box-shadow: 0 0 0 4px rgb(54 52 135 / 18%);
+}
+
+/* En celulares angostos solo se lee el nombre del paso actual */
+@media (max-width: 420px) {
+  .pasos li:not([data-estado='actual']) .pasos-nombre {
+    visibility: hidden;
+  }
 }
 
 .formulario-paso {
@@ -1131,6 +1274,14 @@ small.error {
   border: 1px solid var(--linea-fuerte);
   border-radius: var(--radio);
   cursor: pointer;
+  transition:
+    border-color var(--rapido),
+    background-color var(--rapido),
+    box-shadow var(--rapido);
+}
+
+.opcion:hover {
+  border-color: var(--azul);
 }
 
 .opcion:has(input:checked) {
@@ -1138,6 +1289,24 @@ small.error {
   background: var(--celeste-suave);
   font-weight: 600;
   box-shadow: inset 4px 0 0 var(--azul);
+}
+
+/* Opción con una segunda línea (el nivel y sus días) */
+.opcion-doble {
+  padding-block: var(--e-2);
+}
+
+.opcion-doble small {
+  display: block;
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+/* Franja sin cupos para el nivel elegido: visible pero apagada */
+.opcion[data-sin-cupos='true'] {
+  border-style: dashed;
+  color: var(--texto-suave);
+  cursor: not-allowed;
 }
 
 .opcion input {
@@ -1275,6 +1444,16 @@ small.error {
 }
 
 @media (max-width: 400px) {
+  /* El CCI (20 dígitos) no cabe al lado de su etiqueta: dato debajo, en una sola línea. */
+  .pago-manual dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .pago-manual dd {
+    margin-bottom: var(--e-2);
+  }
+
   .resumen {
     grid-template-columns: 1fr;
   }
@@ -1319,6 +1498,13 @@ small.error {
   font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
+  transition:
+    color var(--rapido),
+    border-color var(--rapido);
+}
+
+.pestanas button:hover {
+  color: var(--azul);
 }
 
 .pestanas button[aria-selected='true'] {
@@ -1452,4 +1638,208 @@ label.casilla {
 
 .no-encontrado p {
   color: var(--texto-suave);
+}
+
+/* Franjas editables (P-15) */
+.cupos-horario {
+  display: block;
+  white-space: nowrap;
+}
+
+.fila-abierta td {
+  background: var(--celeste-suave);
+}
+
+.editar-franja {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-5);
+  padding: var(--e-3) 0;
+  animation: entrar var(--medio, 260ms) var(--curva, ease-out);
+}
+
+.editar-franja h4 {
+  margin: 0 0 var(--e-2);
+}
+
+.casillas-canchas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-4);
+}
+
+/* ── 9. Movimiento ────────────────────────────────────────────────────── */
+/* Transiciones cortas para que cada cambio se entienda: la página, el paso o la pestaña nueva
+   entra deslizándose un poco, en vez de reemplazar a la anterior de golpe. */
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes entrar-desde-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes entrar-desde-izquierda {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Página nueva (Layout cambia la key del <main> en cada ruta) */
+.contenido {
+  animation: entrar var(--medio) var(--curva);
+}
+
+/* Paso del asistente: hacia adelante entra por la derecha; al volver, por la izquierda */
+.asistente .paso {
+  animation: entrar-desde-derecha var(--medio) var(--curva);
+}
+
+.asistente[data-direccion='atras'] .paso {
+  animation-name: entrar-desde-izquierda;
+}
+
+/* Al llevar un bloque a la vista, que no quede debajo de la cabecera fija */
+.detalle-admin,
+[id] {
+  scroll-margin-top: calc(64px + var(--e-5));
+}
+
+/* Horarios de otra sede, pestaña del panel, detalle de una inscripción */
+.panel-cambio,
+.detalle-admin {
+  animation: entrar var(--medio) var(--curva);
+}
+
+/* Mensajes: confirmaciones y errores aparecen en lugar de saltar */
+[role='status'],
+[role='alert'],
+.chip {
+  animation: aparecer var(--medio) ease-out;
+}
+
+/* Secciones plegables: flecha que gira y contenido que aparece */
+details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details > summary::before {
+  content: '';
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.45em;
+  height: 0.45em;
+  margin-right: 0.6em;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: translateY(-0.15em) rotate(-45deg);
+  transition: transform var(--medio) var(--curva);
+}
+
+details[open] > summary::before {
+  transform: translateY(-0.25em) rotate(45deg);
+}
+
+details[open] > :not(summary) {
+  animation: entrar var(--medio) var(--curva);
+}
+
+/* Botón "Copiar" junto a los números del pago manual */
+.copiable {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.boton-copiar {
+  min-height: 32px;
+  padding: 0 var(--e-3);
+  border: 1px solid var(--azul);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--azul);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--rapido),
+    color var(--rapido),
+    border-color var(--rapido),
+    transform var(--rapido) var(--curva);
+}
+
+.boton-copiar:hover {
+  background: var(--celeste-suave);
+}
+
+.boton-copiar:active {
+  transform: scale(0.95);
+}
+
+.boton-copiar[data-copiado='true'] {
+  border-color: var(--ok);
+  background: var(--ok-fondo);
+  color: var(--ok);
+}
+
+/* Desplazamiento suave al saltar dentro de la página */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* "Reducir movimiento" del sistema: sin animaciones ni transiciones */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.direccion-sede {
+  margin: var(--e-3) 0 0;
+  color: var(--texto-suave);
+}
+
+/* Pestaña Edades */
+.fila-categoria {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--e-3);
+  padding: var(--e-3) 0;
+  border-bottom: 1px solid var(--borde, #ddd);
+}
+
+.fila-categoria input[type='number'] {
+  width: 5rem;
+}
+
+.fila-categoria [role='alert'],
+.fila-categoria [role='status'] {
+  flex-basis: 100%;
 }

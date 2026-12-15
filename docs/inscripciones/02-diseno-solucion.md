@@ -182,6 +182,7 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 | `GET /entrenador/alumnos` | Entrenador | Alumnos de sus horarios | RF-18 |
 | `POST /entrenador/cambios-sugeridos` · `PATCH /admin/cambios-sugeridos/{id}` | Entrenador / Admin | Sugerir y resolver cambios de nivel o de franja | RF-19 |
 | `GET/POST/PATCH /admin/catalogo/...` | Admin | Sedes, canchas, niveles, categorías, franjas, horarios y precios | RF-14, RF-15 |
+| `GET/POST /admin/categorias` · `PATCH /admin/categorias/{id}` · `GET/POST /admin/franjas` · `PATCH /admin/franjas/{id}` · `PATCH /admin/horarios/{id}` · `GET /admin/canchas` | Admin | Construido en la Entrega 1: editar nombre, edades y sexo de las categorías, crear franjas y cambiar horas, canchas y estado. Rechaza cruces de cancha y cupos por debajo de los inscritos | RF-14 |
 | `GET /admin/inscripciones?sede&franja&horario&categoria&estado&formato=csv` | Admin | Listado filtrable y exportable (incluye *en revisión*). El CSV no incluye el DNI salvo que se pida, y cada exportación se audita | RF-16 |
 | `POST /admin/inscripciones/{id}/pago-yape-directo` | Admin | Confirmar con el número y la fecha de operación del Yape y el monto recibido | RF-11 |
 | `GET /admin/pagos?estado=por_devolver` · `POST /admin/pagos/{id}/devolucion` | Admin | Bandeja de devoluciones y registro de la devolución | RF-17 |
@@ -247,7 +248,7 @@ sequenceDiagram
   participant R as Router
   participant S as InscripcionService
   participant DB as PostgreSQL
-  A->>FE: Datos del alumno, sede, franja y plan
+  A->>FE: Datos del alumno, nivel, sede, franja y plan
   FE->>R: POST /inscripciones
   R->>R: Valida el esquema y el rol apoderado
   R->>S: crear_inscripcion(...)
@@ -256,9 +257,7 @@ sequenceDiagram
   S->>DB: Marca vencidas sus reservas expiradas (no bloquean el reintento)
   S->>DB: SELECT franja ... FOR UPDATE (bloquea la fila)
   S->>DB: Cuenta ocupación de la franja (ver decisión 7.1)
-  opt Renovación (alumno_id con nivel del periodo anterior)
-    S->>DB: SELECT horario del nivel ... FOR UPDATE y cuenta su ocupación
-  end
+  S->>DB: SELECT horario del nivel elegido ... FOR UPDATE y cuenta su ocupación (C-15)
   alt Sin cupo
     S-->>R: CupoAgotado
     R-->>FE: 409 CUPO_AGOTADO

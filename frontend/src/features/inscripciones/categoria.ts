@@ -10,7 +10,7 @@ export function edadAFecha(fechaNacimiento: string, fechaCorte: string): number 
 
 /**
  * La edad (y el sexo, en señoritas) definen las categorías; el apoderado no las elige.
- * Pueden ser varias: a los 7 años, "Niños 5–9" (mañana) y "Niños 6–11" (tarde).
+ * Pueden ser varias: a los 7 años, "Niños 6–9" (mañana) y "Niños 6–11" (tarde).
  */
 export function categoriasPara(categorias: Categoria[], edad: number, sexo: Sexo): Categoria[] {
   return categorias.filter(
@@ -18,7 +18,7 @@ export function categoriasPara(categorias: Categoria[], edad: number, sexo: Sexo
   )
 }
 
-/** "Niños 5–9" o "Niños 5–9 o Niños 6–11". */
+/** "Niños 6–9" o "Niños 6–9 o Niños 6–11". */
 export function nombresCategorias(categorias: Categoria[]): string {
   return categorias.map((c) => c.nombre).join(' o ')
 }

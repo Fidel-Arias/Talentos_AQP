@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   formatoFecha,
   formatoSoles,
@@ -129,7 +129,11 @@ function AsignarHorarioForm({
   const dias = horarios.find((h) => h.id === horarioId)?.dias
   const niveles = oferta?.niveles.filter((n) => n.dias.codigo === dias?.codigo) ?? []
   const [nivelId, setNivelId] = useState(0)
-  const nivelElegido = niveles.some((n) => n.id === nivelId) ? nivelId : (niveles[0]?.id ?? 0)
+  // Por defecto, el nivel que eligió el apoderado al matricular (el examen puede cambiarlo).
+  const nivelInicial = niveles.find((n) => n.nombre === inscripcion.nivel)?.id
+  const nivelElegido = niveles.some((n) => n.id === nivelId)
+    ? nivelId
+    : (nivelInicial ?? niveles[0]?.id ?? 0)
 
   function enviar(e: FormEvent) {
     e.preventDefault()
@@ -219,8 +223,14 @@ export default function DetalleInscripcion({
   inscripcion: InscripcionAdmin
   franja: FranjaAdmin | undefined
 }) {
+  // El detalle aparece debajo de la tabla: se lleva a la vista para que se note que se abrió.
+  const seccion = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const suave = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    seccion.current?.scrollIntoView?.({ behavior: suave ? 'smooth' : 'auto', block: 'start' })
+  }, [])
   return (
-    <section className="detalle-admin" aria-label={`Detalle de ${i.codigo}`}>
+    <section ref={seccion} className="detalle-admin" aria-label={`Detalle de ${i.codigo}`}>
       <h2>
         {i.alumno.nombres} {i.alumno.apellidos} · {i.codigo}
       </h2>
