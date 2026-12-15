@@ -173,6 +173,8 @@ class PagoAdmin(BaseModel):
     numero_operacion: str | None
     fecha_operacion: date | None
     aprobado_en: datetime | None
+    mp_payment_id: str | None
+    motivo_devolucion: str | None
 
 
 class InscripcionAdmin(InscripcionRespuesta):
@@ -182,6 +184,8 @@ class InscripcionAdmin(InscripcionRespuesta):
     horario_id: int | None
     apoderado: ApoderadoAdmin
     pago: PagoAdmin | None
+    # Pagos de Mercado Pago aprobados que no se pudieron aplicar: la academia los devuelve.
+    pagos_por_devolver: list[PagoAdmin]
 
 
 class PaginaInscripciones(BaseModel):
@@ -262,3 +266,9 @@ class FranjaEntrada(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     activa: bool
+
+
+class PreferenciaPago(BaseModel):
+    """Dónde pagar: la URL de Checkout Pro a la que se redirige al apoderado."""
+
+    init_point: str

@@ -10,13 +10,15 @@ from app.db.session import DbSession
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
-from app.modules.inscripciones import service
+from app.modules.inscripciones import pago_service, service
 from app.modules.inscripciones.comprobante import datos_de_ejemplo, generar_comprobante_pdf
 from app.modules.inscripciones.models.enums import Sexo
+from app.modules.inscripciones.pasarela import PasarelaPagos, obtener_pasarela
 from app.modules.inscripciones.schemas import (
     InscripcionRespuesta,
     NuevaInscripcion,
     Oferta,
+    PreferenciaPago,
     Sugerencias,
 )
 
@@ -60,6 +62,18 @@ def listar(apoderado: ApoderadoDep, db: DbSession) -> list[InscripcionRespuesta]
 def detalle(inscripcion_id: int, apoderado: ApoderadoDep, db: DbSession) -> InscripcionRespuesta:
     """Una inscripción del apoderado. Si es de otro, 404."""
     return service.obtener_inscripcion(db, apoderado.usuario_id, inscripcion_id)
+
+
+@router.post("/{inscripcion_id}/pagos", status_code=status.HTTP_201_CREATED)
+def pagar(
+    inscripcion_id: int,
+    apoderado: ApoderadoDep,
+    db: DbSession,
+    pasarela: Annotated[PasarelaPagos, Depends(obtener_pasarela)],
+) -> PreferenciaPago:
+    """Crea la preferencia de Checkout Pro y devuelve la URL a la que redirigir al apoderado."""
+    init_point = pago_service.crear_preferencia(db, apoderado.usuario_id, inscripcion_id, pasarela)
+    return PreferenciaPago(init_point=init_point)
 
 
 # --- Comprobante en PDF (VG-10) -----------------------------------------------------------
