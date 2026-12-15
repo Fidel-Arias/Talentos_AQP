@@ -59,6 +59,10 @@ uv pip compile pyproject.toml --extra dev --universal --python-version 3.12 --no
 
 El frontend ya fija sus versiones en `frontend/package-lock.json` (`npm ci`).
 
+## Producción
+
+Despliegue en el VPS con Docker Compose y HTTPS automático (Caddy + Let's Encrypt) para `talentosaqp.pe`: ver [docs/despliegue.md](docs/despliegue.md).
+
 ## Estructura
 
 ```
