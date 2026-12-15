@@ -230,6 +230,12 @@ class PaginaInscripciones(BaseModel):
     por_pagina: int
 
 
+class CapturasPendientes(BaseModel):
+    """Inscripciones con captura del pago y sin pago registrado (aviso del panel, VG-35)."""
+
+    total: int
+
+
 class PagoManualEntrada(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
