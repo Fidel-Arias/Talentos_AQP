@@ -23,7 +23,7 @@
 
 | Se queda igual | Cambia |
 |---|---|
-| Los pasos 1 a 3 del asistente y la reserva del cupo (24 horas en producción) | El botón **"Enviar voucher por WhatsApp"** se reemplaza por **"Subir captura del pago"** |
+| Los pasos 1 a 3 del asistente y la reserva del cupo (48 horas desde el PR #54) | El botón **"Enviar voucher por WhatsApp"** se reemplaza por **"Subir captura del pago"** |
 | El paso de pago muestra el número de Yape (y la cuenta para transferencia) con el monto y el código de la inscripción | El admin ve la captura **dentro del panel**, junto al formulario que ya usa |
 | El admin registra el pago con el número de operación ("Registrar pago manual") y la inscripción pasa a `pendiente_examen` o `matriculada` | La lista de inscripciones marca las que tienen una captura sin registrar y permite filtrarlas |
 | Examen, horario, comprobante PDF y anulación | **Mercado Pago se desactiva en producción** quitando sus credenciales. La web ya oculta el botón de pago en línea cuando no hay credenciales |
@@ -157,7 +157,7 @@ flowchart TD
 
 | ID | Riesgo | Probabilidad | Impacto | Respuesta |
 |---|---|---|---|---|
-| R-17a | La familia sube la captura, pero la academia registra el pago después de que venció la reserva, y ya no hay cupo (era N-9) | Media | Alto | Producción usa reservas de 24 horas. El filtro "Con captura sin registrar" ayuda a revisar cada día. Plazo de revisión acordado con el cliente (P-30) |
+| R-17a | La familia sube la captura, pero la academia registra el pago después de que venció la reserva, y ya no hay cupo (era N-9) | Media | Alto | Las reservas duran 48 horas (PR #54). El filtro "Con captura sin registrar" ayuda a revisar cada día. Plazo de revisión acordado con el cliente (P-30) |
 | R-17b | Captura editada o reutilizada | Media | Alto | Cotejo con la app de Yape, número de operación único y aviso de imagen repetida |
 | R-17c | Fuga de capturas (datos personales) | Baja | Alto | RNF-10: solo el dueño y los admins, sin caché ni enlaces públicos |
 

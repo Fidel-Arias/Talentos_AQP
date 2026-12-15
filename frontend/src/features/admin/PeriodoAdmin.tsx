@@ -5,7 +5,7 @@ import { mensajeError } from './errores'
 import type { CambioPeriodo, Periodo } from './tipos'
 
 const MINUTOS_MIN = 10
-const MINUTOS_MAX = 1440
+const MINUTOS_MAX = 2880
 
 // P-15, pestaña Periodo: fechas del periodo y apertura de inscripciones, sin SQL.
 // Cambiar el inicio de clases mueve el primer día de las inscripciones activas (sale en el
@@ -118,7 +118,7 @@ function FormularioPeriodo({
           />
         </label>
         <p className="nota">
-          Con pagos manuales (Yape o transferencia) se recomienda {MINUTOS_MAX} (24 horas): la
+          Con pagos manuales (Yape o transferencia) se recomienda {MINUTOS_MAX} (48 horas): la
           academia necesita tiempo para registrar el pago. El cambio solo afecta a las reservas
           nuevas; las que ya existen conservan su plazo.
         </p>

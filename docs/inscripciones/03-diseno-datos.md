@@ -170,7 +170,7 @@ erDiagram
 | periodos | fecha_inicio_clases | DATE | NOT NULL | Primer día de clases |
 | periodos | fecha_fin | DATE | NOT NULL, CHECK > fecha_inicio_clases | Último día. También es el fin de la vigencia del carnet |
 | periodos | fecha_corte_edad | DATE | NOT NULL | Fecha a la que se calcula la edad para la categoría |
-| periodos | minutos_reserva | SMALLINT | NOT NULL, DEFAULT 30, CHECK BETWEEN 10 AND 1440 | Plazo de la reserva de cupo (RF-07) |
+| periodos | minutos_reserva | SMALLINT | NOT NULL, DEFAULT 2880 (48 h), CHECK BETWEEN 10 AND 2880 | Plazo de la reserva de cupo (RF-07) |
 | periodos | inscripciones_abiertas | BOOLEAN | NOT NULL, DEFAULT false | Si se aceptan inscripciones |
 | sedes | id | BIGINT | PK, identidad | Identificador |
 | sedes | nombre | VARCHAR(60) | UNIQUE, NOT NULL | "Don Bosco", "Cayma" |
