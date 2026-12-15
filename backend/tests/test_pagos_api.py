@@ -149,3 +149,55 @@ def test_una_falla_de_mercado_pago_es_502(client: TestClient, pasarela: Pasarela
     assert respuesta.status_code == 502
     assert respuesta.json()["codigo"] == "ERROR_PASARELA"
     assert _pagos() == 0
+
+
+def test_la_conexion_se_libera_antes_de_llamar_a_mercado_pago(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    """La llamada saliente (hasta 10 s) no debe tener ocupada una conexión del pool."""
+    from app.db.session import engine
+
+    creada, cabecera = _inscribir(client)
+    antes = engine.pool.checkedout()  # type: ignore[attr-defined]
+    durante: list[int] = []
+    crear = pasarela.crear_preferencia
+
+    def espiar(solicitud: Any) -> str:
+        durante.append(engine.pool.checkedout())  # type: ignore[attr-defined]
+        return str(crear(solicitud))
+
+    pasarela.crear_preferencia = espiar  # type: ignore[method-assign]
+
+    assert client.post(f"{URL}/{creada['id']}/pagos", headers=cabecera).status_code == 201
+    assert durante == [antes]
+
+
+def test_el_sexto_intento_de_pago_en_un_minuto_es_429(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    creada, cabecera = _inscribir(client)
+    for _ in range(5):
+        assert client.post(f"{URL}/{creada['id']}/pagos", headers=cabecera).status_code == 201
+    sexto = client.post(f"{URL}/{creada['id']}/pagos", headers=cabecera)
+    assert sexto.status_code == 429
+    assert sexto.json()["codigo"] == "DEMASIADOS_INTENTOS"
+    assert len(pasarela.preferencias) == 5  # el sexto no llegó a Mercado Pago
+
+    # Otro apoderado no se ve afectado.
+    otra, otra_cabecera = _inscribir(client, "71234513")
+    assert client.post(f"{URL}/{otra['id']}/pagos", headers=otra_cabecera).status_code == 201
+
+
+def test_el_limite_de_pagos_se_revisa_antes_de_tocar_la_base(
+    client: TestClient, pasarela: PasarelaFalsa
+) -> None:
+    from app.modules.inscripciones import pago_service
+
+    creada, cabecera = _inscribir(client)
+    for _ in range(5):
+        client.post(f"{URL}/{creada['id']}/pagos", headers=cabecera)
+    # Incluso con una inscripción inexistente, el límite responde primero.
+    r = client.post(f"{URL}/999999/pagos", headers=cabecera)
+    assert r.status_code == 429
+    pago_service.limitador_pagos.reiniciar()
+    assert client.post(f"{URL}/999999/pagos", headers=cabecera).status_code == 404
