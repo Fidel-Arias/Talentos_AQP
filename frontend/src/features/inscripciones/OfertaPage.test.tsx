@@ -49,11 +49,30 @@ describe('OfertaPage', () => {
     expect(screen.queryByText('6 cupos libres')).not.toBeInTheDocument()
   })
 
-  it('la presentación no anuncia varones mientras su franja no se ofrece', async () => {
+  it('la presentación sigue igual', async () => {
     renderizar()
     await esperarOferta()
     expect(screen.getByText(/niños de 6 a 12 años y señoritas de 12 a 17/)).toBeInTheDocument()
-    expect(screen.queryByText(/varones|18/i)).not.toBeInTheDocument()
+  })
+
+  it('la noche dice quiénes entran en la categoría mixta (VG-38)', async () => {
+    renderizar()
+    await esperarOferta()
+    expect(screen.getByText('Noche')).toBeInTheDocument()
+    expect(screen.getByText('Varones (todas las edades) y damas desde 18 años')).toBeInTheDocument()
+    // Solo la mixta con edad mínima para mujeres lleva ese texto.
+    expect(screen.getAllByText(/damas desde/)).toHaveLength(1)
+  })
+
+  it('el texto de la categoría mixta sale de sus datos', async () => {
+    const oferta = ofertaSimulada()
+    oferta.categorias = oferta.categorias.map((c) =>
+      c.edad_min_femenino === null ? c : { ...c, edad_min: 10, edad_min_femenino: 21 },
+    )
+    vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue(oferta)
+    renderizar()
+    await esperarOferta()
+    expect(screen.getByText('Varones (desde 10 años) y damas desde 21 años')).toBeInTheDocument()
   })
 
   it('muestra la tarde solo en Don Bosco (niños de 6 a 11 años)', async () => {

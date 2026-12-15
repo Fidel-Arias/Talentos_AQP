@@ -155,7 +155,7 @@ describe('InscripcionPage', () => {
     expect(await screen.findByRole('heading', { name: 'Horario y plan' })).toBeInTheDocument()
   })
 
-  it('con 18 años o más se inscribe él mismo (Varones 18+)', async () => {
+  it('con 18 años o más se inscribe él mismo (noche)', async () => {
     renderizar(<InscripcionPage />)
     await screen.findByRole('heading', { name: 'Datos del alumno' })
     escribir('Nombres', 'José')
@@ -163,7 +163,10 @@ describe('InscripcionPage', () => {
     escribir('DNI', '71234512')
     escribir('Fecha de nacimiento', '2000-01-01')
     fireEvent.click(screen.getByLabelText('Hombre'))
-    expect(screen.getByRole('status')).toHaveTextContent('Varones 18+')
+    expect(screen.getByRole('status')).toHaveTextContent('Varones y damas mayores')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Varones (todas las edades) y damas desde 18 años',
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByRole('heading', { name: 'Horario y plan' })).toBeInTheDocument()
