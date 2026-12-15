@@ -130,7 +130,7 @@ export default function TarjetaYape({
 
           <p className="aviso ty-aviso">
             La separación de cupos está sujeta a modificaciones si el pago no ha sido realizado
-            satisfactoriamente en el plazo de 24 a 48 horas.
+            satisfactoriamente en el plazo de 48 horas.
           </p>
         </div>
       </div>

@@ -404,8 +404,8 @@ class PeriodoEntrada(BaseModel):
     fecha_inicio_clases: date
     fecha_corte_edad: date
     fecha_fin: date
-    # Solo vale para las reservas nuevas (el CHECK de la tabla: de 10 minutos a 24 horas).
-    minutos_reserva: Annotated[int, Field(ge=10, le=1440)]
+    # Solo vale para las reservas nuevas (el CHECK de la tabla: de 10 minutos a 48 horas).
+    minutos_reserva: Annotated[int, Field(ge=10, le=2880)]
     inscripciones_abiertas: bool
 
 

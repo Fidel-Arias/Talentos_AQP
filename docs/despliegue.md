@@ -94,7 +94,7 @@ Sin periodo, la web muestra "No pudimos cargar los horarios" (la API responde 40
 docker compose -f docker-compose.prod.yml exec api python -m app.modules.inscripciones.cargar_periodo
 ```
 
-Crea el periodo 2027 (4-ene, inicio de las clases de verano, a 20-dic, con inscripciones abiertas). Si el periodo ya existe no lo modifica: las fechas, la apertura de inscripciones y la duración de la reserva se corrigen desde el **panel admin, pestaña Periodo**, sin SQL. **Mientras se cobre por Yape o transferencia, pon la reserva en 1440 minutos (24 horas):** el pago cuenta cuando la academia lo registra. Al cambiar el inicio de clases, las inscripciones activas pasan al nuevo primer día.
+Crea el periodo 2027 (4-ene, inicio de las clases de verano, a 20-dic, con inscripciones abiertas). Si el periodo ya existe no lo modifica: las fechas, la apertura de inscripciones y la duración de la reserva se corrigen desde el **panel admin, pestaña Periodo**, sin SQL. La reserva se crea en 2880 minutos (48 horas). **Mientras se cobre por Yape o transferencia, no la bajes:** el pago cuenta cuando la academia lo registra. Al cambiar el inicio de clases, las inscripciones activas pasan al nuevo primer día.
 
 ## 7. Crear el primer admin
 
@@ -112,7 +112,7 @@ Desde el 15-dic-2026 se cobra solo con Yape (C-17).
 1. En el `.env` completa `PAGO_TITULAR` y `PAGO_YAPE`, y deja **vacíos** `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET`.
 2. Guarda el código QR en `frontend/src/assets/yape/qr.png` (recortado, cuadrado, con margen blanco) y súbelo por PR. Se publica con el despliegue. Mientras falte, la web muestra el espacio reservado y el número.
 3. Antes de abrir, escanea el QR **desde la web publicada** con otro celular y comprueba que el nombre coincida con `PAGO_TITULAR`.
-4. Pon la reserva en 24 horas o más: el pago cuenta cuando la academia lo registra en el panel.
+4. Verifica que la reserva esté en 48 horas (el máximo): el pago cuenta cuando la academia lo registra en el panel.
 
 ### Reactivar el pago en línea (Mercado Pago, apagado)
 
