@@ -27,7 +27,7 @@
 | ID | Restricción o supuesto | Origen |
 |---|---|---|
 | R-01 | **Presupuesto inicial de caja: S/ 700** para infraestructura y servicios. Horizonte asumido: 12 meses de operación ⚠️ confirmar quién lo financia y para qué periodo | Equipo / academia |
-| R-02 | Tiempo fijo del ciclo académico: 16 semanas (Fase 2 de 8 semanas) | Libro, Tabla 1 |
+| R-02 | **Plazo fijo: la Entrega 1 se construye en dos días (14 y 15 de diciembre de 2026)** | Equipo y cliente |
 | R-03 | Equipo de 4 desarrolladores trabajando en paralelo en módulos distintos | `CONTRIBUTING.md` |
 | R-04 | Escala: cada horario usa 4 canchas de 15 cupos (mañana: 2 en Don Bosco y 2 en Cayma; tarde: 4 en Don Bosco). En la mañana caben 180 alumnos por grupo de días (3 bloques × 60) y hay 2 grupos de días (L-M-V y M-J-S), más 120 por cada bloque de la tarde. Total: **cientos de usuarios, no miles**, con picos en temporada de matrícula | E-01 |
 | R-05 | Datos personales de **menores de edad** (Ley N.º 29733) y pagos con tarjeta o Yape | E-01, RNF-03 a RNF-05 |

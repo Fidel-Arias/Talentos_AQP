@@ -89,7 +89,7 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 | C-05 | 14-dic | Gestión | VG-8 pasa de Daniel a André | Redistribución del equipo | André concentra 7 de las 10 historias de desarrollo (riesgo N-2) | Jira VG-8 |
 | C-06 | 14-dic | Gestión | El backlog se lleva en **Jira** en lugar de GitHub Projects | Herramienta del equipo | Ninguno en alcance | Unidad 6 §1 |
 | C-07 | 14-dic | Costo | VPS InterServer de 3 *slices* en Nueva Jersey, desde la cuenta de un integrante: unos US$ 9 al mes, S/ 405 al año | Matriz de decisión con el costo como criterio principal | Caja: 405 + 60 (dominio) + 140 (reserva) = **S/ 605 ≤ S/ 700** | `docs/sistema/` §3.5.1 |
-| C-08 | 14-dic | **Tiempo** | El proyecto se entrega el **15-dic**: dos días en lugar de las 16 semanas de la Tabla 30 del Perfil | Plazo real del curso y del cliente | Seguimiento por día y no por semana. Solo se construye la Entrega 1. **La Tabla 30 y el costo valorizado del Perfil (8 semanas) quedan desactualizados** ⚠️ | Este documento |
+| C-08 | 14-dic | **Tiempo** | El proyecto se entrega el **15-dic**: dos días en lugar de las 16 semanas de la Tabla 30 del Perfil | Plazo real del curso y del cliente | Seguimiento por día y no por semana. Solo se construye la Entrega 1. El Perfil se corrigió: cronograma de dos días (Tabla 30) y evaluación económica con la inversión real del proyecto (S/ 1,700: VAN ≈ S/ 2,575, TIR ≈ 19.4 % mensual) | Perfil §1.12 y §1.14 |
 
 ---
 
@@ -113,7 +113,7 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 | ID | Riesgo | Probabilidad | Impacto | Acción |
 |---|---|---|---|---|
 | N-1 | Un pago llega cuando la reserva ya venció y no queda cupo, pero **el cliente no acepta devoluciones** | Media | Alto | Definir la regla con el cliente (VG-12); mientras tanto, el pago queda marcado para revisión del admin |
-| N-2 | **Cuello de botella:** André tiene 3 de las 5 historias pendientes (VG-8, VG-10 y VG-11), incluida la ruta crítica, para un solo día | **Alta** | **Alto** | Redistribuir (sección 5) |
+| N-2 | **Cuello de botella:** André tiene 3 de las 5 historias pendientes (VG-8, VG-10 y VG-11), incluida la ruta crítica, para un solo día | **Alta** | **Alto** | Orden estricto VG-8 → VG-10 y VG-11; apoyo de Daniel en revisión y pruebas (sección 5) |
 | N-3 | VG-24 (despliegue) queda para el final y depende del dominio, el VPS y las variables de producción | Alta | Alto | Empezar el despliegue en paralelo desde temprano, con lo que ya hay en `develop` |
 | N-4 | El VPS está a nombre de un integrante | Media | Medio | Gestor de contraseñas; transferir la cuenta a la academia al entregar |
 
@@ -123,7 +123,7 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 
 La desviación es de **−8 pp** y queda un solo día. Acciones:
 
-1. **Redistribuir las historias de André (N-2).** Daniel quedó libre al cerrar VG-5 y puede tomar **VG-10 (comprobante PDF)**, que solo depende del modelo, o apoyar VG-8. André se concentra en **VG-8**, que es la ruta crítica, y luego en VG-11.
+1. **Cuidar la ruta crítica de André (N-2).** Por decisión del equipo, André mantiene VG-8, VG-10 y VG-11. Empieza por **VG-8**, que desbloquea al resto; luego siguen VG-10 y VG-11. Daniel, que cerró VG-5, queda disponible para revisar los PR y apoyar la integración y las pruebas.
 2. **Desplegar en paralelo (N-3).** Fidel prepara el VPS, el dominio, HTTPS y Docker Compose con lo que ya está en `develop`, sin esperar a VG-9.
 3. **Pagos con credenciales de prueba.** VG-9 se entrega probado en el entorno de prueba de Mercado Pago. El paso a la cuenta real de la academia queda como tarea posterior documentada.
 4. **Cliente (VG-12), hoy:** un solo mensaje con P-05, P-06, P-10, N-1 y el pedido de la cuenta de Mercado Pago.
@@ -134,7 +134,7 @@ La desviación es de **−8 pp** y queda un solo día. Acciones:
 |---|---|---|---|
 | 1 | VG-8 API de oferta e inscripción | André | VG-5 ✅ |
 | 1 | VG-24 VPS, dominio y HTTPS | Fidel | — |
-| 1 | VG-10 Comprobante PDF | Daniel (propuesto) | VG-5 ✅ |
+| 2 | VG-10 Comprobante PDF | André | VG-8 |
 | 2 | VG-9 Checkout Pro y webhook (credenciales de prueba) | Fidel | VG-8 |
 | 2 | VG-11 Panel admin y pago manual | André | VG-8 |
 | 3 | Integración en `develop`, despliegue final y prueba de punta a punta | Equipo | Todo lo anterior |

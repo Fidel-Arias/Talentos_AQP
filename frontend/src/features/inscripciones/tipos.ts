@@ -117,7 +117,6 @@ export interface Inscripcion {
   fecha_inicio: string // primer día; para alumnos nuevos, el del examen
   reserva_expira_en: string // ISO datetime
   motivo_anulacion: string | null
-  comprobante_url: string | null // comprobante del pago aprobado
 }
 
 /** POST /inscripciones/{id}/checkout → preferencia de Checkout Pro (VG-9). */

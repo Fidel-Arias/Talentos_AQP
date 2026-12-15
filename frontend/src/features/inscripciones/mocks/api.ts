@@ -4,8 +4,9 @@
 // - Un DNI con inscripción activa → MATRICULA_DUPLICADA.
 // - Franja sin cupos → CUPO_AGOTADO. Franja de otra categoría → CATEGORIA_INCOMPATIBLE.
 // - "Pagar" vuelve a /pago/exito como si Checkout Pro hubiera aprobado el pago.
+// - "Descargar comprobante" pide al backend el PDF de ejemplo (solo existe en desarrollo).
 // El estado se guarda en sessionStorage para sobrevivir a la redirección del pago.
-import { ErrorApi } from '../../../api/client'
+import { apiArchivo, ErrorApi } from '../../../api/client'
 import { categoriaPara, edadAFecha } from '../categoria'
 import type { Inscripcion, Oferta, Plan } from '../tipos'
 import type { InscripcionesApi } from '../api'
@@ -160,7 +161,6 @@ export const apiSimulada: InscripcionesApi = {
         Date.now() + oferta.periodo.minutos_reserva * 60_000,
       ).toISOString(),
       motivo_anulacion: null,
-      comprobante_url: null,
     }
     e.inscripciones.push(inscripcion)
     guardar()
@@ -185,8 +185,12 @@ export const apiSimulada: InscripcionesApi = {
     }
     // Simula que Mercado Pago aprobó el pago y notificó por webhook.
     inscripcion.estado = 'pendiente_examen'
-    inscripcion.comprobante_url = `/pago/exito?external_reference=${id}`
     guardar()
     return { init_point: `/pago/exito?external_reference=${id}` }
+  },
+
+  descargarComprobante() {
+    // Con datos de ejemplo: el backend real arma el PDF desde la inscripción.
+    return apiArchivo('/inscripciones/comprobante/ejemplo')
   },
 }
