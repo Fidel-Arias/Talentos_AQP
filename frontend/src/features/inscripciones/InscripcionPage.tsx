@@ -9,6 +9,7 @@ import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
 import ContadorReserva from './ContadorReserva'
 import type { Inscripcion, Oferta, Parentesco, Plan, Sexo } from './tipos'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
+import PagoManual from './PagoManual'
 
 // VG-7 · P-05: asistente de inscripción (RF-03 a RF-09).
 // Requiere sesión: el router lo envuelve con RutaProtegida (VG-25).
@@ -546,6 +547,7 @@ function PasoResumen({ inscripcion }: { inscripcion: Inscripcion }) {
       <div className="acciones">
         <BotonPagar inscripcion={inscripcion} />
       </div>
+      <PagoManual inscripcion={inscripcion} />
       <p>
         <Link to="/mis-inscripciones">Pagar después desde Mis inscripciones</Link>
       </p>

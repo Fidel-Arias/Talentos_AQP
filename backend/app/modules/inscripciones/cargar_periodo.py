@@ -3,11 +3,12 @@
 El periodo no va en una migración porque sus fechas son provisionales y cambiarán.
 Es idempotente: si ya existe un periodo con ese nombre, no lo modifica.
 
-Uso (valores por defecto: periodo 2027 provisional, con inscripciones abiertas)::
+Uso (valores por defecto: periodo 2027 con inicio el lunes 4-ene-2027, primer día de las
+clases de verano (E-02.4), e inscripciones abiertas; se corrige desde el panel admin)::
 
     python -m app.modules.inscripciones.cargar_periodo
-    python -m app.modules.inscripciones.cargar_periodo --nombre 2027 --inicio 2027-03-01 \\
-        --fin 2027-12-20 --corte 2027-03-01 --cerrado
+    python -m app.modules.inscripciones.cargar_periodo --nombre 2027 --inicio 2027-01-04 \\
+        --fin 2027-12-20 --corte 2027-01-04 --cerrado
 
     # Con Docker Compose:
     docker compose exec api python -m app.modules.inscripciones.cargar_periodo
@@ -25,12 +26,12 @@ from app.modules.inscripciones.models import Periodo
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Crea el periodo de inscripciones.")
     parser.add_argument("--nombre", default="2027")
-    parser.add_argument("--inicio", type=date.fromisoformat, default=date(2027, 3, 1))
+    parser.add_argument("--inicio", type=date.fromisoformat, default=date(2027, 1, 4))
     parser.add_argument("--fin", type=date.fromisoformat, default=date(2027, 12, 20))
     parser.add_argument(
         "--corte",
         type=date.fromisoformat,
-        default=date(2027, 3, 1),
+        default=date(2027, 1, 4),
         help="Fecha a la que se calcula la edad para la categoría.",
     )
     parser.add_argument("--minutos-reserva", type=int, default=30)

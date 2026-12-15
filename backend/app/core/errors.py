@@ -93,6 +93,12 @@ class HorarioInvalido(ErrorDominio):
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class PeriodoInvalido(ErrorDominio):
+    codigo = "PERIODO_INVALIDO"
+    mensaje = "Las fechas del periodo no son válidas."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class TarifaInvalida(ErrorDominio):
     codigo = "TARIFA_INVALIDA"
     mensaje = "No se puede registrar ese precio."

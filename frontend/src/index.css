@@ -1149,6 +1149,43 @@ small.error {
   margin-top: var(--e-3);
 }
 
+/* Pago manual (RF-11): Yape o transferencia directa, plegado para no competir con "Pagar" */
+.pago-manual {
+  margin-top: var(--e-3);
+  padding: var(--e-3);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--amarillo);
+  border-radius: var(--radio);
+  background: var(--gris-fondo);
+}
+
+.pago-manual summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  font-weight: 700;
+  color: var(--azul);
+  cursor: pointer;
+}
+
+.pago-manual dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-1) var(--e-3);
+  margin: var(--e-2) 0;
+}
+
+.pago-manual dt {
+  color: var(--texto-suave);
+}
+
+.pago-manual dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 400px) {
   .resumen {
     grid-template-columns: 1fr;

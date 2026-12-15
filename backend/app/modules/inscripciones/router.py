@@ -10,7 +10,7 @@ from app.db.session import DbSession
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
-from app.modules.inscripciones import comprobante_service, pago_service, service
+from app.modules.inscripciones import comprobante_service, pago_service, periodo_service, service
 from app.modules.inscripciones.comprobante import datos_de_ejemplo, generar_comprobante_pdf
 from app.modules.inscripciones.models.enums import Sexo
 from app.modules.inscripciones.pasarela import PasarelaPagos, obtener_pasarela
@@ -18,6 +18,7 @@ from app.modules.inscripciones.schemas import (
     InscripcionRespuesta,
     NuevaInscripcion,
     Oferta,
+    PagoManualDatos,
     PreferenciaPago,
     Sugerencias,
 )
@@ -56,6 +57,12 @@ def crear(datos: NuevaInscripcion, apoderado: ApoderadoDep, db: DbSession) -> In
 def listar(apoderado: ApoderadoDep, db: DbSession) -> list[InscripcionRespuesta]:
     """Mis inscripciones, de la más nueva a la más vieja."""
     return service.listar_inscripciones(db, apoderado.usuario_id)
+
+
+@router.get("/pago-manual")
+def pago_manual(_: ApoderadoDep) -> PagoManualDatos:
+    """Dónde yapear o transferir (RF-11). Va antes de ``/{inscripcion_id}``."""
+    return periodo_service.datos_pago_manual()
 
 
 @router.get("/{inscripcion_id}")
