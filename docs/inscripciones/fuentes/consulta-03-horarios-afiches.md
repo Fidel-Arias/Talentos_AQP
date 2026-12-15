@@ -15,4 +15,4 @@
 
 ## Pendiente
 
-- Cómo se inscriben los mayores de 18 y con qué consentimiento (P-29).
+- Que la academia revise el consentimiento para mayores de 18 (P-29).

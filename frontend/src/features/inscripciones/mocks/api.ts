@@ -7,6 +7,8 @@
 // - "Pagar" (POST /inscripciones/{id}/pagos) vuelve a /pago/exito?external_reference=<id> como
 //   si Checkout Pro hubiera aprobado el pago. Pagar dos veces → ESTADO_NO_PERMITE.
 // - "Descargar comprobante" pide al backend el PDF de ejemplo (solo existe en desarrollo).
+// - Por defecto se paga solo con Yape (pago_en_linea: false), como el servidor sin Mercado Pago.
+//   Para probar el botón "Pagar" en desarrollo: VITE_MOCK_PAGO_EN_LINEA=true (los tests lo activan).
 // El estado se guarda en sessionStorage para sobrevivir a la redirección del pago.
 import { apiArchivo, ErrorApi } from '../../../api/client'
 import { categoriasPara, edadAFecha } from '../categoria'
@@ -22,6 +24,7 @@ interface Estado {
   inscripciones: Interna[]
 }
 
+const PAGO_EN_LINEA = import.meta.env.VITE_MOCK_PAGO_EN_LINEA === 'true'
 const MAYORIA_DE_EDAD = 18
 const CLAVE = 'talentos:simulacion-inscripciones'
 const ACTIVAS = new Set(['pendiente_pago', 'pendiente_examen', 'matriculada', 'en_revision'])
@@ -243,16 +246,16 @@ export const apiSimulada: InscripcionesApi = {
     // Datos ficticios: los reales solo viven en el .env de producción.
     return {
       titular: 'Academia de ejemplo',
-      yape: '900000000',
-      banco: 'BCP',
-      cuenta: '000-00000000-0-00',
-      cci: '00000000000000000000',
-      pago_en_linea: true,
+      yape: '999888777',
+      banco: null,
+      cuenta: null,
+      cci: null,
+      pago_en_linea: PAGO_EN_LINEA,
     }
   },
   async obtenerSitio() {
     await esperar()
     // Número ficticio: el real solo vive en el .env de producción.
-    return { whatsapp: '51900000000', pago_en_linea: true, pago_manual: true }
+    return { whatsapp: '51999888777', pago_en_linea: PAGO_EN_LINEA, pago_manual: true }
   },
 }

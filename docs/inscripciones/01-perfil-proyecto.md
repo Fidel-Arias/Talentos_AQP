@@ -333,8 +333,8 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | RF-08 | El sistema debe exigir que el apoderado acepte el consentimiento de tratamiento de datos personales antes de enviar la inscripción | Must |
 | **Matrícula y pago** | | |
 | RF-09 | El sistema debe permitir elegir el plan (mensual, semestral o anual) y mostrar el resumen a pagar: matrícula anual más el plan | Must |
-| RF-10 | El sistema debe permitir pagar en línea con **Yape** (y tarjeta, opcional) mediante la pasarela y confirmar la matrícula automáticamente cuando la pasarela notifique el pago aprobado | Must |
-| RF-11 | El sistema debe permitir que el administrador registre un pago por Yape hecho directo al número de la academia, con el número de operación del voucher, para confirmar la matrícula | Should |
+| RF-10 | El sistema debe permitir pagar en línea con **Yape** (y tarjeta, opcional) mediante la pasarela y confirmar la matrícula automáticamente cuando la pasarela notifique el pago aprobado. **Sin uso desde C-17:** el cliente descartó la pasarela por la comisión | Must |
+| RF-11 | El sistema debe permitir que el administrador registre un pago por Yape hecho directo al número de la academia, con el número de operación del voucher, para confirmar la matrícula. Desde C-17 es la única forma de cobro | Must |
 | RF-12 | El sistema debe informar al apoderado, al confirmarse la matrícula, la sede, la franja y la fecha de inicio (día del examen de rendimiento), en pantalla y por correo | Must |
 | RF-13 | El sistema debe generar un carnet digital de asistencia y pagos (datos del alumno, sede, franja, nivel cuando se asigne y código QR) descargable por el apoderado | Should |
 | RF-21 | El sistema debe permitir que el entrenador registre el resultado del examen de rendimiento (nivel) y asignar al alumno el horario con los días de ese nivel, en su sede y franja, si hay cupo. Si no hay, pasa a revisión del administrador | Must |
