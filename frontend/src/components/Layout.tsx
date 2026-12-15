@@ -1,15 +1,28 @@
-import { Link, Outlet, useNavigate } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
-import { apiGet } from '../api/client'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useSesion } from '../features/auth/sesion'
 
-function EstadoApi() {
-  const { isSuccess, isError } = useQuery({
-    queryKey: ['health'],
-    queryFn: () => apiGet<{ estado: string }>('/health'),
-  })
-  const texto = isSuccess ? 'API conectada' : isError ? 'API sin conexión' : 'Conectando…'
-  return <small className="estado-api">{texto}</small>
+// Título de la pestaña según la página (sin prefijo técnico ni nombres de ruta).
+const TITULOS: [string, string][] = [
+  ['/matricula', 'Matrícula'],
+  ['/mis-inscripciones', 'Mis inscripciones'],
+  ['/login', 'Ingresar'],
+  ['/registro', 'Crear cuenta'],
+  ['/admin', 'Panel administrativo'],
+  ['/pago', 'Resultado del pago'],
+]
+
+function useTituloDePagina() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const titulo =
+      pathname === '/'
+        ? null
+        : (TITULOS.find(([ruta]) => pathname.startsWith(ruta))?.[1] ?? 'Página no encontrada')
+    document.title = titulo
+      ? `${titulo} · Talentos AQP`
+      : 'Talentos AQP · Academia de vóley en Arequipa'
+  }, [pathname])
 }
 
 function MenuSesion() {
@@ -20,16 +33,24 @@ function MenuSesion() {
   if (!usuario) {
     return (
       <>
-        <Link to="/login">Ingresar</Link>
-        <Link to="/registro">Crear cuenta</Link>
+        <NavLink to="/login">Ingresar</NavLink>
+        <NavLink to="/registro">Crear cuenta</NavLink>
       </>
     )
   }
   return (
     <>
-      <Link to="/mis-inscripciones">Mis inscripciones</Link>
-      {usuario.rol === 'admin' && <Link to="/admin">Panel</Link>}
-      <span className="usuario">{usuario.nombres}</span>
+      {usuario.rol === 'admin' ? (
+        <NavLink to="/admin">Panel administrativo</NavLink>
+      ) : (
+        <NavLink to="/mis-inscripciones">Mis inscripciones</NavLink>
+      )}
+      <span className="usuario">
+        <span className="inicial" aria-hidden="true">
+          {usuario.nombres.charAt(0)}
+        </span>
+        {usuario.nombres}
+      </span>
       <button
         type="button"
         className="enlace"
@@ -41,63 +62,103 @@ function MenuSesion() {
   )
 }
 
+function Cabecera() {
+  const { pathname } = useLocation()
+  // "Matricular" es la acción de las familias; el admin no la necesita en la cabecera
+  const { usuario } = useSesion()
+  const esAdmin = usuario?.rol === 'admin'
+  // El menú del celular queda abierto solo en la página donde se abrió:
+  // al navegar se cierra solo. También se cierra con Escape.
+  const [abiertoEn, setAbiertoEn] = useState<string | null>(null)
+  const abierto = abiertoEn === pathname
+  useEffect(() => {
+    if (!abierto) return
+    const cerrar = (e: KeyboardEvent) => e.key === 'Escape' && setAbiertoEn(null)
+    window.addEventListener('keydown', cerrar)
+    return () => window.removeEventListener('keydown', cerrar)
+  }, [abierto])
+
+  return (
+    <header className="cabecera" data-abierto={abierto}>
+      <Link to="/" className="marca">
+        {/* El nombre ya está como texto: el escudo es decorativo (alt vacío). */}
+        <img src="/escudo.webp" alt="" width="33" height="48" />
+        Talentos AQP
+      </Link>
+      {!esAdmin && (
+        <Link to="/matricula" className="boton boton-matricular">
+          Matricular
+        </Link>
+      )}
+      <button
+        type="button"
+        className="boton-menu"
+        aria-expanded={abierto}
+        aria-controls="menu-principal"
+        onClick={() => setAbiertoEn(abierto ? null : pathname)}
+      >
+        <span className="solo-lector">{abierto ? 'Cerrar menú' : 'Abrir menú'}</span>
+        <span className="icono-menu" aria-hidden="true" />
+      </button>
+      <nav id="menu-principal" aria-label="Principal">
+        <MenuSesion />
+      </nav>
+    </header>
+  )
+}
+
+const ANIO = new Date().getFullYear()
+
+function Pie() {
+  return (
+    <footer className="pie">
+      <div className="pie-columnas">
+        <div className="pie-marca">
+          <img src="/escudo.svg" alt="" width="55" height="80" />
+          <p>
+            <strong>C.D. Talentos Arequipa</strong>
+            <br />
+            Academia de vóley para niños y señoritas
+          </p>
+        </div>
+        <div>
+          <h2>Sedes</h2>
+          <ul>
+            <li>Don Bosco</li>
+            <li>Cayma</li>
+          </ul>
+        </div>
+        <nav aria-label="Pie de página">
+          <h2>Accesos</h2>
+          <ul>
+            <li>
+              <Link to="/matricula">Matricular</Link>
+            </li>
+            <li>
+              <Link to="/mis-inscripciones">Mis inscripciones</Link>
+            </li>
+            <li>
+              <Link to="/login">Ingresar</Link>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div className="pie-legal">
+        <small>© {ANIO} C.D. Talentos Arequipa. Arequipa, Perú.</small>
+      </div>
+    </footer>
+  )
+}
+
 export default function Layout() {
+  useTituloDePagina()
   return (
     <>
-      <header className="cabecera">
-        <Link to="/" className="marca">
-          {/* El nombre ya está como texto: el escudo es decorativo (alt vacío). */}
-          <img src="/escudo.webp" alt="" width="34" height="48" />
-          Talentos AQP
-        </Link>
-        <nav aria-label="Principal">
-          <MenuSesion />
-          <Link to="/matricula" className="boton">
-            Matricular
-          </Link>
-        </nav>
-      </header>
+      <Cabecera />
       <main className="contenido">
         <Outlet />
       </main>
-      <footer className="pie">
-        <div className="pie-columnas">
-          <div className="pie-marca">
-            <img src="/escudo.svg" alt="" width="56" height="80" />
-            <p>
-              <strong>C.D. Talentos Arequipa</strong>
-              <br />
-              Academia de vóley para niños y señoritas
-            </p>
-          </div>
-          <div>
-            <h2>Sedes</h2>
-            <ul>
-              <li>Don Bosco</li>
-              <li>Cayma</li>
-            </ul>
-          </div>
-          <nav aria-label="Pie de página">
-            <h2>Accesos</h2>
-            <ul>
-              <li>
-                <Link to="/matricula">Matricular</Link>
-              </li>
-              <li>
-                <Link to="/mis-inscripciones">Mis inscripciones</Link>
-              </li>
-              <li>
-                <Link to="/login">Ingresar</Link>
-              </li>
-            </ul>
-          </nav>
-        </div>
-        <div className="pie-legal">
-          <small>© {new Date().getFullYear()} C.D. Talentos Arequipa · Arequipa, Perú</small>
-          {/* El estado de la API solo sirve al equipo: no se muestra en producción. */}
-          {import.meta.env.DEV && <EstadoApi />}
-        </div>
-      </footer>
+      <Pie />
     </>
   )
 }

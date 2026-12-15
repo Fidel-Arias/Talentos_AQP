@@ -353,18 +353,19 @@ function PasoHorario({
 
           <fieldset>
             <legend>Plan</legend>
+            {/* Solo se ofrecen los planes que ya tienen precio */}
             {PLANES.map(({ plan, nombre }) => {
               const monto = oferta.tarifas[plan]
+              if (monto === null) return null
               return (
                 <label key={plan} className="opcion">
                   <input
                     type="radio"
                     name="plan"
-                    disabled={monto === null}
                     checked={eleccion.plan === plan}
                     onChange={() => setEleccion((e) => ({ ...e, plan }))}
                   />
-                  {nombre} · {monto === null ? 'Por confirmar' : formatoSoles(monto)}
+                  {nombre} · {formatoSoles(monto)}
                 </label>
               )
             })}
