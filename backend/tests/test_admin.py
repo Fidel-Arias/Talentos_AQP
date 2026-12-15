@@ -67,7 +67,7 @@ def _rutas_admin() -> list[tuple[str, str]]:
 
 
 def test_hay_rutas_admin() -> None:
-    assert len(_rutas_admin()) == 18  # + franjas, canchas y categorías editables
+    assert len(_rutas_admin()) == 19  # + la captura del pago (cambio C-17)
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), _rutas_admin())

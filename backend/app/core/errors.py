@@ -87,6 +87,18 @@ class EstadoNoPermite(ErrorDominio):
     http_status = status.HTTP_409_CONFLICT
 
 
+class CapturaInvalida(ErrorDominio):
+    codigo = "CAPTURA_INVALIDA"
+    mensaje = "Sube una foto JPG, PNG o WebP de hasta 5 MB."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+class LimiteCapturas(ErrorDominio):
+    codigo = "LIMITE_CAPTURAS"
+    mensaje = "Ya subiste 3 capturas para esta inscripción. Escríbenos por WhatsApp."
+    http_status = status.HTTP_409_CONFLICT
+
+
 class HorarioInvalido(ErrorDominio):
     codigo = "HORARIO_INVALIDO"
     mensaje = "El horario no corresponde a la franja de la inscripción o a los días del nivel."

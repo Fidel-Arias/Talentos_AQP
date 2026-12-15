@@ -64,7 +64,8 @@ def _base_de_datos() -> None:
 # Tablas con datos de cada prueba. El catálogo inicial (migración de datos) se conserva.
 # No se usa TRUNCATE ... CASCADE sobre usuarios: arrastraría a horarios (entrenador_id).
 _TABLAS_DE_PRUEBA = (
-    "pagos, webhook_eventos, inscripciones, consentimientos, alumnos, periodos, sesiones"
+    "capturas_pago, pagos, webhook_eventos, inscripciones, consentimientos, alumnos, periodos,"
+    " sesiones"
 )
 
 

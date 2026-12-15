@@ -1,10 +1,11 @@
 import Copiable from '../../components/Copiable'
 import { formatoSoles } from '../../lib/formato'
 import { useDatosPagoManual } from './api'
+import SubirCaptura from './SubirCaptura'
 import type { Inscripcion } from './tipos'
 import { agruparNumero, URL_LOGO_YAPE, URL_QR_YAPE } from './yape'
 
-// Pago con Yape: la familia escanea el QR o yapea al número, y manda la captura por WhatsApp.
+// Pago con Yape: la familia escanea el QR o yapea al número y sube la captura aquí (cambio C-17).
 // La academia registra el pago en el panel; el pago cuenta desde ese momento (RF-11).
 // Las imágenes (QR y logo) salen de src/assets/yape/; si faltan se muestran marcadores.
 
@@ -123,8 +124,9 @@ export default function TarjetaYape({
                 : 'Yapea al número de la academia.'}
             </li>
             <li>Escribe el código en el mensaje y paga el monto exacto.</li>
-            <li>Envía la captura del pago por WhatsApp.</li>
+            <li>Sube aquí la captura del pago.</li>
           </ol>
+          <SubirCaptura inscripcion={inscripcion} />
 
           <p className="aviso ty-aviso">
             La separación de cupos está sujeta a modificaciones si el pago no ha sido realizado

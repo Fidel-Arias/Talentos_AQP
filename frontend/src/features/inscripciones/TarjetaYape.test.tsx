@@ -91,6 +91,14 @@ describe('TarjetaYape', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
+  it('el tercer paso es subir la captura aquí mismo, no por WhatsApp (cambio C-17)', async () => {
+    renderizar()
+    await screen.findByText('999 888 777')
+    expect(screen.getAllByRole('listitem')[2]).toHaveTextContent('Sube aquí la captura del pago.')
+    expect(screen.getByRole('region', { name: 'Captura del pago' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Elegir captura')).toBeInTheDocument()
+  })
+
   it('sin imagen de QR muestra el marcador y la alternativa del número', async () => {
     renderizar({ urlQr: null })
     expect(await screen.findByText('Aquí irá el código QR')).toBeInTheDocument()

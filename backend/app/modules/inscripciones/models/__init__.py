@@ -4,6 +4,7 @@ Tablas del diseño de datos v0.2 que entran en la Entrega 1. Quedan para migraci
 posteriores: examenes_rendimiento, cambios_sugeridos, notificaciones y auditoria.
 """
 
+from app.modules.inscripciones.models.captura import CapturaPago
 from app.modules.inscripciones.models.catalogo import (
     Cancha,
     Categoria,
@@ -23,6 +24,7 @@ from app.modules.inscripciones.models.pago import Pago, WebhookEvento
 __all__ = [
     "Alumno",
     "Cancha",
+    "CapturaPago",
     "Categoria",
     "Consentimiento",
     "Franja",
