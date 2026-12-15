@@ -82,13 +82,45 @@ export interface NuevaTarifa {
   vigente_desde: string
 }
 
+export interface HorarioAdmin {
+  id: number
+  dias: { codigo: string; nombre: string }
+  activo: boolean
+  canchas: number[] // ids de las canchas que usa (definen el cupo)
+  cupos: number
+  ocupados: number
+}
+
 export interface FranjaAdmin {
   id: number
   sede_id: number
   sede: string
+  categoria_id: number
   categoria: string
   hora_inicio: string
   hora_fin: string
   activa: boolean
-  horarios: { id: number; dias: { codigo: string; nombre: string }; activo: boolean }[]
+  horarios: HorarioAdmin[]
+}
+
+export interface CambioFranja {
+  activa?: boolean
+  hora_inicio?: string
+  hora_fin?: string
+}
+
+export interface NuevaFranja {
+  sede_id: number
+  categoria_id: number
+  hora_inicio: string
+  hora_fin: string
+  canchas: number[]
+}
+
+export interface Cancha {
+  id: number
+  sede_id: number
+  nombre: string
+  capacidad: number
+  activa: boolean
 }

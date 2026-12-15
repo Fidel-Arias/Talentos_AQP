@@ -65,7 +65,7 @@ def _rutas_admin() -> list[tuple[str, str]]:
 
 
 def test_hay_rutas_admin() -> None:
-    assert len(_rutas_admin()) == 12  # + GET y PATCH del periodo
+    assert len(_rutas_admin()) == 15  # + crear franja, canchas de un horario y canchas
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), _rutas_admin())

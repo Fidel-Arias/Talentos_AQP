@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
+import { diasCortos, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useOferta } from './api'
 import type { Categoria, Franja, Oferta, Turno } from './tipos'
 
@@ -11,15 +11,6 @@ const TURNOS: { turno: Turno; nombre: string }[] = [
   { turno: 'tarde', nombre: 'Tarde' },
   { turno: 'noche', nombre: 'Noche' },
 ]
-
-/** "Lunes, miércoles y viernes" → "Lun-Mié-Vie" */
-function diasCortos(nombre: string): string {
-  return nombre
-    .replace(' y ', ', ')
-    .split(', ')
-    .map((d) => d.charAt(0).toUpperCase() + d.slice(1, 3))
-    .join('-')
-}
 
 const POCOS_CUPOS = 5
 

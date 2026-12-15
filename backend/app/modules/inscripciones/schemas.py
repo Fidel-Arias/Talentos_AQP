@@ -265,12 +265,16 @@ class HorarioAdmin(BaseModel):
     id: int
     dias: DiasNivel
     activo: bool
+    canchas: list[int]  # ids de las canchas de la sede que usa
+    cupos: int  # capacidad: suma de sus canchas (15 cada una)
+    ocupados: int  # inscripciones que ya ocupan cupo en este horario
 
 
 class FranjaAdminRespuesta(BaseModel):
     id: int
     sede_id: int
     sede: str
+    categoria_id: int
     categoria: str
     hora_inicio: Hora
     hora_fin: Hora
@@ -279,8 +283,41 @@ class FranjaAdminRespuesta(BaseModel):
 
 
 class FranjaEntrada(BaseModel):
+    """Cambios de una franja: lo que no se envía no cambia."""
+
     model_config = ConfigDict(extra="forbid")
 
+    activa: bool | None = None
+    hora_inicio: Hora | None = None
+    hora_fin: Hora | None = None
+
+
+class NuevaFranja(BaseModel):
+    """Franja nueva: se crea con un horario por grupo de días, en las canchas elegidas."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sede_id: int
+    categoria_id: int
+    hora_inicio: Hora
+    hora_fin: Hora
+    canchas: Annotated[list[int], Field(min_length=1)]
+
+
+class HorarioCanchasEntrada(BaseModel):
+    """Canchas de un horario (definen su cupo) y si está activo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    canchas: Annotated[list[int], Field(min_length=1)] | None = None
+    activo: bool | None = None
+
+
+class CanchaAdmin(BaseModel):
+    id: int
+    sede_id: int
+    nombre: str
+    capacidad: int
     activa: bool
 
 

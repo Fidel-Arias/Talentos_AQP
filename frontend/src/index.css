@@ -1391,3 +1391,31 @@ label.casilla {
 .no-encontrado p {
   color: var(--texto-suave);
 }
+
+/* Franjas editables (P-15) */
+.cupos-horario {
+  display: block;
+  white-space: nowrap;
+}
+
+.fila-abierta td {
+  background: var(--celeste-suave);
+}
+
+.editar-franja {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-5);
+  padding: var(--e-3) 0;
+  animation: entrar var(--medio, 260ms) var(--curva, ease-out);
+}
+
+.editar-franja h4 {
+  margin: 0 0 var(--e-2);
+}
+
+.casillas-canchas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-4);
+}

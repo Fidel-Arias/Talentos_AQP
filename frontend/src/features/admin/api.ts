@@ -3,11 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiArchivo, apiGet, apiPatch, apiPost } from '../../api/client'
 import type { EstadoInscripcion } from '../inscripciones/tipos'
 import type {
+  CambioFranja,
   CambioPeriodo,
+  Cancha,
   FiltrosInscripciones,
   FranjaAdmin,
   InscripcionAdmin,
   MedioPago,
+  NuevaFranja,
   NuevaTarifa,
   PagoManual,
   PaginaInscripciones,
@@ -46,8 +49,12 @@ export const adminApi = {
   listarTarifas: () => apiGet<Tarifa[]>(`${BASE}/tarifas`),
   fijarTarifa: (datos: NuevaTarifa) => apiPatch<Tarifa[]>(`${BASE}/tarifas`, datos),
   listarFranjas: () => apiGet<FranjaAdmin[]>(`${BASE}/franjas`),
-  cambiarFranja: (id: number, activa: boolean) =>
-    apiPatch<FranjaAdmin>(`${BASE}/franjas/${id}`, { activa }),
+  cambiarFranja: (id: number, cambios: CambioFranja) =>
+    apiPatch<FranjaAdmin>(`${BASE}/franjas/${id}`, cambios),
+  crearFranja: (datos: NuevaFranja) => apiPost<FranjaAdmin>(`${BASE}/franjas`, datos),
+  cambiarCanchas: (horarioId: number, canchas: number[]) =>
+    apiPatch<FranjaAdmin>(`${BASE}/horarios/${horarioId}`, { canchas }),
+  listarCanchas: () => apiGet<Cancha[]>(`${BASE}/canchas`),
   obtenerPeriodo: () => apiGet<Periodo>(`${BASE}/periodo`),
   cambiarPeriodo: (datos: CambioPeriodo) => apiPatch<Periodo>(`${BASE}/periodo`, datos),
 }
@@ -56,6 +63,7 @@ const claves = {
   inscripciones: ['admin', 'inscripciones'] as const,
   tarifas: ['admin', 'tarifas'] as const,
   franjas: ['admin', 'franjas'] as const,
+  canchas: ['admin', 'canchas'] as const,
   periodo: ['admin', 'periodo'] as const,
 }
 
@@ -121,12 +129,45 @@ export function useFijarTarifa() {
   })
 }
 
-export function useCambiarFranja() {
+/** Tras cambiar el catálogo, se recargan las franjas del panel y la oferta pública. */
+function useRecargarCatalogo() {
   const queryClient = useQueryClient()
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: claves.franjas })
+    void queryClient.invalidateQueries({ queryKey: ['oferta'] })
+  }
+}
+
+export function useCambiarFranja() {
+  const recargar = useRecargarCatalogo()
   return useMutation({
-    mutationFn: (v: { id: number; activa: boolean }) => adminApi.cambiarFranja(v.id, v.activa),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: claves.franjas }),
+    mutationFn: (v: { id: number } & CambioFranja) => {
+      const { id, ...cambios } = v
+      return adminApi.cambiarFranja(id, cambios)
+    },
+    onSuccess: recargar,
   })
+}
+
+export function useCrearFranja() {
+  const recargar = useRecargarCatalogo()
+  return useMutation({
+    mutationFn: (datos: NuevaFranja) => adminApi.crearFranja(datos),
+    onSuccess: recargar,
+  })
+}
+
+export function useCambiarCanchas() {
+  const recargar = useRecargarCatalogo()
+  return useMutation({
+    mutationFn: (v: { horarioId: number; canchas: number[] }) =>
+      adminApi.cambiarCanchas(v.horarioId, v.canchas),
+    onSuccess: recargar,
+  })
+}
+
+export function useCanchas() {
+  return useQuery({ queryKey: claves.canchas, queryFn: () => adminApi.listarCanchas() })
 }
 
 export const ESTADOS: { valor: EstadoInscripcion; texto: string }[] = [

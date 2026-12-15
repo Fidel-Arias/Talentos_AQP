@@ -9,7 +9,7 @@ import csv
 import io
 import logging
 import secrets
-from datetime import timedelta
+from datetime import time, timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -26,16 +26,29 @@ from app.core.errors import (
 )
 from app.modules.inscripciones import repository
 from app.modules.inscripciones.comprobante import formato_soles
-from app.modules.inscripciones.models import Franja, Inscripcion, Nivel, Pago, Tarifa
+from app.modules.inscripciones.models import (
+    Categoria,
+    Franja,
+    Horario,
+    Inscripcion,
+    Nivel,
+    Pago,
+    Sede,
+    Tarifa,
+)
 from app.modules.inscripciones.models.enums import EstadoInscripcion, EstadoPago
 from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     ApoderadoAdmin,
+    CanchaAdmin,
     DiasNivel,
     FranjaAdminRespuesta,
+    FranjaEntrada,
     HorarioAdmin,
+    HorarioCanchasEntrada,
     HorarioEntrada,
     InscripcionAdmin,
+    NuevaFranja,
     PaginaInscripciones,
     PagoAdmin,
     PagoManualEntrada,
@@ -371,13 +384,22 @@ def fijar_tarifa(db: Session, datos: TarifaEntrada) -> list[TarifaAdmin]:
 
 def listar_franjas(db: Session) -> list[FranjaAdminRespuesta]:
     franjas = repository.franjas_admin(db)
+    filas = repository.horarios_de_franjas(db, [f.franja.id for f in franjas])
+    ids = [h.id for h, _ in filas]
+    canchas = repository.canchas_por_horario(db, ids)
+    capacidad = repository.capacidad_por_horario(db, ids)
+    periodo = repository.periodo_vigente(db)
+    ocupados = repository.ocupacion_por_horario(db, periodo.id, ids) if periodo else {}
     horarios: dict[int, list[HorarioAdmin]] = {}
-    for horario, grupo in repository.horarios_de_franjas(db, [f.franja.id for f in franjas]):
+    for horario, grupo in filas:
         horarios.setdefault(horario.franja_id, []).append(
             HorarioAdmin(
                 id=horario.id,
                 dias=DiasNivel(codigo=grupo.codigo, nombre=grupo.nombre),
                 activo=horario.activo,
+                canchas=canchas.get(horario.id, []),
+                cupos=capacidad.get(horario.id, 0),
+                ocupados=ocupados.get(horario.id, 0),
             )
         )
     return [
@@ -385,6 +407,7 @@ def listar_franjas(db: Session) -> list[FranjaAdminRespuesta]:
             id=f.franja.id,
             sede_id=f.franja.sede_id,
             sede=f.sede,
+            categoria_id=f.franja.categoria_id,
             categoria=f.categoria,
             hora_inicio=hhmm(f.franja.hora_inicio),
             hora_fin=hhmm(f.franja.hora_fin),
@@ -395,12 +418,112 @@ def listar_franjas(db: Session) -> list[FranjaAdminRespuesta]:
     ]
 
 
-def cambiar_franja(db: Session, franja_id: int, activa: bool) -> FranjaAdminRespuesta:
-    """Activa o desactiva una franja. Desactivarla la saca de la oferta; las inscripciones
-    que ya tiene no cambian (una franja usada no se edita, §4.2)."""
+def _franja_de(db: Session, franja_id: int) -> FranjaAdminRespuesta:
+    return next(f for f in listar_franjas(db) if f.id == franja_id)
+
+
+def _horas(inicio: str, fin: str) -> tuple[time, time]:
+    hora_inicio, hora_fin = time.fromisoformat(inicio), time.fromisoformat(fin)
+    if hora_fin <= hora_inicio:
+        raise HorarioInvalido("La hora de fin debe ser posterior a la de inicio.")
+    return hora_inicio, hora_fin
+
+
+def _flush_franja(db: Session) -> None:
+    try:
+        db.flush()
+    except IntegrityError as error:
+        raise HorarioInvalido(
+            "Ya hay una franja de esa categoría a esa hora en la sede."
+        ) from error
+
+
+def _validar_canchas(db: Session, sede_id: int, cancha_ids: list[int]) -> list[int]:
+    validas = {c.id for c in repository.canchas(db) if c.sede_id == sede_id and c.activa}
+    elegidas = sorted(set(cancha_ids))
+    if not set(elegidas) <= validas:
+        raise HorarioInvalido("Las canchas deben ser de la sede de la franja y estar activas.")
+    return elegidas
+
+
+def cambiar_franja(db: Session, franja_id: int, datos: FranjaEntrada) -> FranjaAdminRespuesta:
+    """Activa o desactiva una franja, o cambia sus horas.
+
+    Desactivarla la saca de la oferta. Si cambian las horas, las inscripciones que ya tiene
+    pasan al nuevo horario (el comprobante y los listados leen la franja).
+    """
+    repository.bloquear_franja(db, franja_id)
     franja = db.get(Franja, franja_id)
     if franja is None:
         raise NoEncontrado("La franja no existe.")
-    franja.activa = activa
+    if datos.activa is not None:
+        franja.activa = datos.activa
+    if datos.hora_inicio is not None or datos.hora_fin is not None:
+        franja.hora_inicio, franja.hora_fin = _horas(
+            datos.hora_inicio or hhmm(franja.hora_inicio), datos.hora_fin or hhmm(franja.hora_fin)
+        )
+    _flush_franja(db)
+    return _franja_de(db, franja_id)
+
+
+def crear_franja(db: Session, datos: NuevaFranja) -> FranjaAdminRespuesta:
+    """Franja nueva con un horario por grupo de días (L-M-V y M-J-S) en las canchas elegidas."""
+    if db.get(Sede, datos.sede_id) is None:
+        raise NoEncontrado("La sede no existe.")
+    if db.get(Categoria, datos.categoria_id) is None:
+        raise NoEncontrado("La categoría no existe.")
+    canchas = _validar_canchas(db, datos.sede_id, datos.canchas)
+    hora_inicio, hora_fin = _horas(datos.hora_inicio, datos.hora_fin)
+    franja = Franja(
+        sede_id=datos.sede_id,
+        categoria_id=datos.categoria_id,
+        hora_inicio=hora_inicio,
+        hora_fin=hora_fin,
+    )
+    db.add(franja)
+    _flush_franja(db)
+    for grupo in repository.grupos_dias(db):
+        horario = Horario(franja_id=franja.id, grupo_dias_id=grupo.id)
+        db.add(horario)
+        db.flush()
+        repository.fijar_canchas(db, horario.id, canchas)
+    return _franja_de(db, franja.id)
+
+
+def cambiar_horario(
+    db: Session, horario_id: int, datos: HorarioCanchasEntrada
+) -> FranjaAdminRespuesta:
+    """Cambia las canchas (y con ellas el cupo) o activa/desactiva un horario.
+
+    No deja bajar el cupo por debajo de los alumnos que ya lo ocupan.
+    """
+    actual = db.get(Horario, horario_id)
+    if actual is None:
+        raise NoEncontrado("El horario no existe.")
+    # Orden del §4.4: franja → horario.
+    repository.bloquear_franja(db, actual.franja_id)
+    horario = repository.bloquear_horario(db, horario_id)
+    assert horario is not None
+    franja = db.get_one(Franja, horario.franja_id)
+    if datos.canchas is not None:
+        canchas = _validar_canchas(db, franja.sede_id, datos.canchas)
+        nuevo_cupo = sum(c.capacidad for c in repository.canchas(db) if c.id in canchas)
+        periodo = repository.periodo_vigente(db)
+        if periodo is not None:
+            ocupados = repository.ocupacion_por_horario(db, periodo.id, [horario.id]).get(
+                horario.id, 0
+            )
+            if nuevo_cupo < ocupados:
+                raise HorarioInvalido(
+                    f"Este horario ya tiene {ocupados} alumnos: no puede quedar con"
+                    f" {nuevo_cupo} cupos."
+                )
+        repository.fijar_canchas(db, horario.id, canchas)
+    if datos.activo is not None:
+        horario.activo = datos.activo
     db.flush()
-    return next(f for f in listar_franjas(db) if f.id == franja_id)
+    return _franja_de(db, franja.id)
+
+
+def listar_canchas(db: Session) -> list[CanchaAdmin]:
+    return [CanchaAdmin.model_validate(c, from_attributes=True) for c in repository.canchas(db)]
