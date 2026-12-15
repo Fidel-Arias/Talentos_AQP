@@ -1,0 +1,417 @@
+"""Panel admin mínimo (VG-11): inscritos, pago manual, anulación, horario, tarifas y franjas.
+
+Reutiliza las consultas de ``repository`` y la respuesta de ``service``. Las operaciones
+que ocupan o liberan cupo siguen el orden de bloqueo franja → horario → inscripción
+(diseño de datos §4.4).
+"""
+
+import csv
+import io
+import logging
+import secrets
+from datetime import timedelta
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import (
+    CupoAgotado,
+    EstadoNoPermite,
+    HorarioInvalido,
+    MatriculaDuplicada,
+    MontoNoCoincide,
+    NoEncontrado,
+    OperacionDuplicada,
+    TarifaInvalida,
+)
+from app.modules.inscripciones import repository
+from app.modules.inscripciones.comprobante import formato_soles
+from app.modules.inscripciones.models import Franja, Inscripcion, Nivel, Pago, Tarifa
+from app.modules.inscripciones.models.enums import EstadoInscripcion, EstadoPago
+from app.modules.inscripciones.schemas import (
+    AnulacionEntrada,
+    ApoderadoAdmin,
+    DiasNivel,
+    FranjaAdminRespuesta,
+    HorarioAdmin,
+    HorarioEntrada,
+    InscripcionAdmin,
+    PaginaInscripciones,
+    PagoAdmin,
+    PagoManualEntrada,
+    TarifaAdmin,
+    TarifaEntrada,
+)
+from app.modules.inscripciones.service import hhmm, hoy_en_lima, respuesta_de
+
+logger = logging.getLogger(__name__)
+
+# Estados que se pueden anular (diseño de datos §4.3). Las vencidas ya no ocupan cupo.
+ANULABLES = (
+    EstadoInscripcion.PENDIENTE_PAGO,
+    EstadoInscripcion.PENDIENTE_EXAMEN,
+    EstadoInscripcion.MATRICULADA,
+    EstadoInscripcion.EN_REVISION,
+)
+# Mientras no exista la vista del entrenador (VG-26), el admin asigna el horario.
+CON_HORARIO_ASIGNABLE = (
+    EstadoInscripcion.PENDIENTE_EXAMEN,
+    EstadoInscripcion.EN_REVISION,
+    EstadoInscripcion.MATRICULADA,
+)
+
+
+# --- Listado y CSV ------------------------------------------------------------------------
+
+
+def _filtro(
+    db: Session,
+    sede_id: int | None,
+    franja_id: int | None,
+    estado: EstadoInscripcion | None,
+    inscripcion_id: int | None = None,
+) -> repository.FiltroInscripciones | None:
+    """Inscripciones del periodo vigente. None si todavía no hay periodo."""
+    periodo = repository.periodo_vigente(db)
+    if periodo is None:
+        return None
+    return repository.FiltroInscripciones(
+        periodo_id=periodo.id if inscripcion_id is None else None,
+        inscripcion_id=inscripcion_id,
+        sede_id=sede_id,
+        franja_id=franja_id,
+        estado=estado,
+    )
+
+
+def _pago(pago: Pago | None) -> PagoAdmin | None:
+    if pago is None:
+        return None
+    return PagoAdmin.model_validate(pago, from_attributes=True)
+
+
+def _admin(db: Session, detalles: list[repository.DetalleInscripcion]) -> list[InscripcionAdmin]:
+    ahora = repository.ahora(db)
+    pagos = repository.pagos_por_inscripcion(db, [d.inscripcion.id for d in detalles])
+    return [
+        InscripcionAdmin(
+            **respuesta_de(d, ahora).model_dump(),
+            franja_id=d.inscripcion.franja_id,
+            horario_id=d.inscripcion.horario_id,
+            apoderado=ApoderadoAdmin(
+                nombres=d.apoderado.nombres,
+                apellidos=d.apoderado.apellidos,
+                correo=d.apoderado.email,
+                telefono=d.apoderado.telefono,
+            ),
+            pago=_pago(pagos.get(d.inscripcion.id)),
+        )
+        for d in detalles
+    ]
+
+
+def listar(
+    db: Session,
+    sede_id: int | None,
+    franja_id: int | None,
+    estado: EstadoInscripcion | None,
+    pagina: int,
+    por_pagina: int,
+) -> PaginaInscripciones:
+    filtro = _filtro(db, sede_id, franja_id, estado)
+    if filtro is None:
+        return PaginaInscripciones(items=[], total=0, pagina=pagina, por_pagina=por_pagina)
+    detalles = repository.buscar_inscripciones(
+        db, filtro, limite=por_pagina, desplazamiento=(pagina - 1) * por_pagina
+    )
+    return PaginaInscripciones(
+        items=_admin(db, detalles),
+        total=repository.contar_inscripciones(db, filtro),
+        pagina=pagina,
+        por_pagina=por_pagina,
+    )
+
+
+def obtener(db: Session, inscripcion_id: int) -> InscripcionAdmin:
+    filtro = repository.FiltroInscripciones(inscripcion_id=inscripcion_id)
+    detalles = repository.buscar_inscripciones(db, filtro)
+    if not detalles:
+        raise NoEncontrado("La inscripción no existe.")
+    return _admin(db, detalles)[0]
+
+
+def _celda(valor: object) -> str:
+    """Evita la inyección de fórmulas al abrir el CSV en Excel (los nombres los escriben
+    los apoderados): una celda que empieza con = + - @ se toma como texto."""
+    texto = "" if valor is None else str(valor)
+    return f"'{texto}" if texto[:1] in ("=", "+", "-", "@", "\t", "\r") else texto
+
+
+def exportar_csv(
+    db: Session,
+    admin_id: int,
+    sede_id: int | None,
+    franja_id: int | None,
+    estado: EstadoInscripcion | None,
+    incluir_dni: bool,
+) -> str:
+    """CSV con los mismos filtros del listado. El DNI solo si se pide (RF-16)."""
+    filtro = _filtro(db, sede_id, franja_id, estado)
+    detalles = repository.buscar_inscripciones(db, filtro) if filtro else []
+    filas = _admin(db, detalles)
+    dnis = {d.inscripcion.id: d.alumno.dni for d in detalles}
+    # Sin tabla de auditoría en la Entrega 1: al menos queda en el log quién exportó.
+    logger.info(
+        "Exportación CSV de inscripciones: admin=%s incluir_dni=%s filas=%s",
+        admin_id,
+        incluir_dni,
+        len(filas),
+    )
+
+    salida = io.StringIO()
+    escritor = csv.writer(salida)
+    encabezado = ["Código", "Alumno"]
+    if incluir_dni:
+        encabezado.append("DNI")
+    encabezado += [
+        "Apoderado", "Teléfono", "Correo", "Sede", "Categoría", "Horario", "Nivel", "Días",
+        "Estado", "Plan", "Total", "Medio de pago", "N.º de operación", "Fecha de operación",
+    ]  # fmt: skip
+    escritor.writerow(encabezado)
+    for i in filas:
+        fila: list[object] = [i.codigo, f"{i.alumno.nombres} {i.alumno.apellidos}"]
+        if incluir_dni:
+            fila.append(dnis.get(i.id))
+        fila += [
+            f"{i.apoderado.nombres} {i.apoderado.apellidos}",
+            i.apoderado.telefono,
+            i.apoderado.correo,
+            i.sede,
+            i.categoria,
+            f"{i.hora_inicio}–{i.hora_fin}",
+            i.nivel,
+            i.dias,
+            i.estado,
+            i.plan,
+            formato_soles(i.monto_total_centimos),
+            i.pago.medio if i.pago else None,
+            i.pago.numero_operacion if i.pago else None,
+            i.pago.fecha_operacion.isoformat() if i.pago and i.pago.fecha_operacion else None,
+        ]
+        escritor.writerow([_celda(valor) for valor in fila])
+    # BOM: Excel reconoce las tildes y la ñ al abrir el archivo con doble clic.
+    return "﻿" + salida.getvalue()
+
+
+# --- Acciones sobre una inscripción ---------------------------------------------------------
+
+
+def _bloquear(db: Session, inscripcion_id: int) -> Inscripcion:
+    """Bloquea la franja y luego la inscripción (orden del §4.4)."""
+    actual = db.get(Inscripcion, inscripcion_id)
+    if actual is None:
+        raise NoEncontrado("La inscripción no existe.")
+    repository.bloquear_franja(db, actual.franja_id)
+    inscripcion = repository.bloquear_inscripcion(db, inscripcion_id)
+    assert inscripcion is not None
+    db.refresh(inscripcion)
+    return inscripcion
+
+
+def _estado_efectivo(db: Session, inscripcion: Inscripcion) -> EstadoInscripcion:
+    estado = EstadoInscripcion(inscripcion.estado)
+    if (
+        estado is EstadoInscripcion.PENDIENTE_PAGO
+        and inscripcion.reserva_expira_en <= repository.ahora(db)
+    ):
+        return EstadoInscripcion.VENCIDA
+    return estado
+
+
+def registrar_pago_manual(
+    db: Session, admin_id: int, inscripcion_id: int, datos: PagoManualEntrada
+) -> InscripcionAdmin:
+    """Yape directo o transferencia (RF-11): aprueba el pago y pasa a ``pendiente_examen``."""
+    inscripcion = _bloquear(db, inscripcion_id)
+    estado = _estado_efectivo(db, inscripcion)
+    if estado not in (EstadoInscripcion.PENDIENTE_PAGO, EstadoInscripcion.VENCIDA):
+        raise EstadoNoPermite("La inscripción ya tiene un pago aprobado o está anulada.")
+
+    esperado = inscripcion.monto_matricula_centimos + inscripcion.monto_plan_centimos
+    if datos.monto_centimos != esperado:
+        raise MontoNoCoincide(
+            f"El monto recibido ({formato_soles(datos.monto_centimos)}) no coincide con el"
+            f" total de la inscripción ({formato_soles(esperado)})."
+        )
+    if repository.existe_operacion(db, datos.medio, datos.numero_operacion):
+        raise OperacionDuplicada()
+
+    if estado is EstadoInscripcion.VENCIDA:
+        # Pago tardío (§4.3): solo si sigue habiendo cupo y el alumno no se volvió a inscribir.
+        # ⚠️ Sin cupo, el pago no se registra: qué hacer con ese dinero está pendiente con
+        # el cliente (VG-12), porque la academia no hace devoluciones.
+        if repository.tiene_inscripcion_activa(
+            db, inscripcion.alumno_id, inscripcion.periodo_id, excluir_id=inscripcion.id
+        ):
+            raise MatriculaDuplicada(
+                "La reserva venció y el alumno ya tiene otra inscripción activa en el periodo."
+            )
+        franja = inscripcion.franja_id
+        capacidad = repository.capacidad_por_franja(db, [franja]).get(franja, 0)
+        ocupacion = repository.ocupacion_por_franja(db, inscripcion.periodo_id, [franja])
+        if ocupacion.get(franja, 0) >= capacidad:
+            raise CupoAgotado(
+                "La reserva venció y la franja ya no tiene cupos. El pago no se registró."
+            )
+
+    pago = Pago(
+        inscripcion_id=inscripcion.id,
+        medio=datos.medio,
+        monto_centimos=esperado,
+        monto_confirmado_centimos=datos.monto_centimos,
+        estado=EstadoPago.APROBADO,
+        numero_operacion=datos.numero_operacion,
+        fecha_operacion=datos.fecha_operacion,
+        registrado_por=admin_id,
+        aprobado_en=repository.ahora(db),
+    )
+    try:
+        repository.agregar_pago(db, pago)
+    except IntegrityError as error:
+        restriccion = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
+        if restriccion == "ux_pagos_operacion":
+            raise OperacionDuplicada() from error
+        if restriccion == "ux_pagos_aprobado":
+            raise EstadoNoPermite("La inscripción ya tiene un pago aprobado.") from error
+        raise
+
+    inscripcion.estado = EstadoInscripcion.PENDIENTE_EXAMEN
+    inscripcion.codigo_carnet = secrets.token_urlsafe(16)  # 128 bits, para el carnet (VG-19)
+    db.flush()
+    return obtener(db, inscripcion.id)
+
+
+def anular(db: Session, inscripcion_id: int, datos: AnulacionEntrada) -> InscripcionAdmin:
+    """Anula con motivo. Una anulada no cuenta en la ocupación (§4.5): el cupo se libera.
+
+    El pago aprobado, si lo hay, no cambia: la academia no hace devoluciones (VG-28).
+    """
+    inscripcion = _bloquear(db, inscripcion_id)
+    if _estado_efectivo(db, inscripcion) not in ANULABLES:
+        raise EstadoNoPermite("La inscripción ya está vencida o anulada.")
+    inscripcion.estado = EstadoInscripcion.ANULADA
+    inscripcion.motivo_anulacion = datos.motivo
+    db.flush()
+    return obtener(db, inscripcion.id)
+
+
+def asignar_horario(db: Session, inscripcion_id: int, datos: HorarioEntrada) -> InscripcionAdmin:
+    """Asigna un horario de la misma franja y el nivel, y deja la inscripción ``matriculada``."""
+    actual = db.get(Inscripcion, inscripcion_id)
+    if actual is None:
+        raise NoEncontrado("La inscripción no existe.")
+    # Orden del §4.4: franja → horario → inscripción.
+    repository.bloquear_franja(db, actual.franja_id)
+    horario = repository.bloquear_horario(db, datos.horario_id)
+    if horario is None or horario.franja_id != actual.franja_id or not horario.activo:
+        raise HorarioInvalido("El horario no es de la franja de la inscripción.")
+    nivel = db.get(Nivel, datos.nivel_id)
+    if nivel is None or nivel.grupo_dias_id != horario.grupo_dias_id:
+        raise HorarioInvalido("Los días del horario no son los del nivel elegido.")
+    inscripcion = repository.bloquear_inscripcion(db, inscripcion_id)
+    assert inscripcion is not None
+    db.refresh(inscripcion)
+    if EstadoInscripcion(inscripcion.estado) not in CON_HORARIO_ASIGNABLE:
+        raise EstadoNoPermite("Solo se asigna horario a una inscripción pagada.")
+
+    if inscripcion.horario_id != horario.id:
+        capacidad = repository.capacidad_de_horario(db, horario.id)
+        ocupacion = repository.ocupacion_de_horario(
+            db, inscripcion.periodo_id, horario.id, excluir_inscripcion_id=inscripcion.id
+        )
+        if ocupacion >= capacidad:
+            raise CupoAgotado("El horario ya no tiene cupos.")
+
+    inscripcion.horario_id = horario.id
+    inscripcion.nivel_id = nivel.id
+    inscripcion.estado = EstadoInscripcion.MATRICULADA
+    db.flush()
+    return obtener(db, inscripcion.id)
+
+
+# --- Tarifas y franjas --------------------------------------------------------------------
+
+
+def listar_tarifas(db: Session) -> list[TarifaAdmin]:
+    return [TarifaAdmin.model_validate(t, from_attributes=True) for t in repository.tarifas(db)]
+
+
+def fijar_tarifa(db: Session, datos: TarifaEntrada) -> list[TarifaAdmin]:
+    """Nuevo precio desde una fecha: la tarifa abierta se cierra el día anterior.
+
+    Las inscripciones guardan la foto del precio, así que un cambio no afecta lo ya
+    reservado. Si ya empieza ese mismo día, solo se corrige el monto.
+    """
+    if datos.vigente_desde < hoy_en_lima():
+        raise TarifaInvalida("El precio nuevo no puede empezar en una fecha pasada.")
+    abierta = repository.tarifa_abierta(db, datos.concepto)
+    if abierta is not None and abierta.vigente_desde == datos.vigente_desde:
+        abierta.monto_centimos = datos.monto_centimos
+    elif abierta is not None and abierta.vigente_desde > datos.vigente_desde:
+        raise TarifaInvalida(
+            f"Ya hay un precio programado desde el {abierta.vigente_desde:%d/%m/%Y}."
+            " Usa esa fecha para cambiarlo."
+        )
+    else:
+        if abierta is not None:
+            abierta.vigente_hasta = datos.vigente_desde - timedelta(days=1)
+        repository.agregar_tarifa(
+            db,
+            Tarifa(
+                concepto=datos.concepto,
+                monto_centimos=datos.monto_centimos,
+                vigente_desde=datos.vigente_desde,
+            ),
+        )
+    try:
+        db.flush()
+    except IntegrityError as error:  # ex_tarifas_vigencia: superposición de vigencias
+        raise TarifaInvalida("Ese precio se superpone con otro del mismo concepto.") from error
+    return listar_tarifas(db)
+
+
+def listar_franjas(db: Session) -> list[FranjaAdminRespuesta]:
+    franjas = repository.franjas_admin(db)
+    horarios: dict[int, list[HorarioAdmin]] = {}
+    for horario, grupo in repository.horarios_de_franjas(db, [f.franja.id for f in franjas]):
+        horarios.setdefault(horario.franja_id, []).append(
+            HorarioAdmin(
+                id=horario.id,
+                dias=DiasNivel(codigo=grupo.codigo, nombre=grupo.nombre),
+                activo=horario.activo,
+            )
+        )
+    return [
+        FranjaAdminRespuesta(
+            id=f.franja.id,
+            sede_id=f.franja.sede_id,
+            sede=f.sede,
+            categoria=f.categoria,
+            hora_inicio=hhmm(f.franja.hora_inicio),
+            hora_fin=hhmm(f.franja.hora_fin),
+            activa=f.franja.activa,
+            horarios=horarios.get(f.franja.id, []),
+        )
+        for f in franjas
+    ]
+
+
+def cambiar_franja(db: Session, franja_id: int, activa: bool) -> FranjaAdminRespuesta:
+    """Activa o desactiva una franja. Desactivarla la saca de la oferta; las inscripciones
+    que ya tiene no cambian (una franja usada no se edita, §4.2)."""
+    franja = db.get(Franja, franja_id)
+    if franja is None:
+        raise NoEncontrado("La franja no existe.")
+    franja.activa = activa
+    db.flush()
+    return next(f for f in listar_franjas(db) if f.id == franja_id)
