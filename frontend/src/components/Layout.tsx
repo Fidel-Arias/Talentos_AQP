@@ -82,7 +82,7 @@ function Cabecera() {
     <header className="cabecera" data-abierto={abierto}>
       <Link to="/" className="marca">
         {/* El nombre ya está como texto: el escudo es decorativo (alt vacío). */}
-        <img src="/escudo.webp" alt="" width="33" height="48" />
+        <img src="/escudo.png" alt="" width="44" height="44" />
         Talentos AQP
       </Link>
       {!esAdmin && (
@@ -114,7 +114,7 @@ function Pie() {
     <footer className="pie">
       <div className="pie-columnas">
         <div className="pie-marca">
-          <img src="/escudo.svg" alt="" width="55" height="80" />
+          <img src="/escudo.png" alt="" width="56" height="56" />
           <p>
             <strong>C.D. Talentos Arequipa</strong>
             <br />

@@ -198,7 +198,9 @@ export default function OfertaPage() {
           )}
         </div>
         {/* Decorativo: el nombre del club ya está en el título. */}
-        <img className="escudo-portada" src="/escudo.svg" alt="" width="311" height="450" />
+        <div className="contenedor-escudo">
+          <img className="escudo-portada" src="/escudo.png" alt="" width="400" height="400" />
+        </div>
       </section>
 
       {isPending && <p role="status">Cargando horarios…</p>}
