@@ -141,8 +141,8 @@ flowchart TB
 | Apoderado | Padre, madre o tutor que inscribe y paga por un alumno menor de edad |
 | Inscripción | Registro del alumno con la sede y franja elegidas. Reserva un cupo mientras el pago está pendiente |
 | Matrícula | Formalización anual del alumno en la academia. Se confirma al aprobarse el pago, habilita el carnet y deja al alumno pendiente de examen |
-| Matrícula (monto) | S/ 30 al año (E-01.29) |
-| Mensualidad | Pago mensual por entrenamiento (S/ 170), separado de la matrícula |
+| Matrícula (monto) | S/ 35 al año desde 15-dic-2026 (antes S/ 30, E-01.29) |
+| Mensualidad | Pago mensual por entrenamiento (S/ 175 desde 15-dic-2026; antes S/ 170), separado de la matrícula |
 | Paquete | Pago adelantado de varios meses: semestral o anual |
 | Voucher | Comprobante de pago (hoy, la captura del Yape) que se presenta en persona |
 | Yape | Billetera digital con la que hoy cobra la academia. No hay POS para tarjetas |

@@ -168,8 +168,8 @@ def test_tarifas_iniciales(db: Session) -> None:
         select(Tarifa.concepto, Tarifa.monto_centimos).where(Tarifa.vigente_hasta.is_(None))
     )
     assert {concepto: monto for concepto, monto in filas} == {
-        Concepto.MATRICULA: 3000,
-        Concepto.MENSUAL: 17000,
+        Concepto.MATRICULA: 3500,
+        Concepto.MENSUAL: 17500,
     }
 
 

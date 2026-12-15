@@ -211,7 +211,7 @@ erDiagram
 | horarios_canchas | cancha_id | BIGINT | PK, FK → canchas | Cancha. Debe ser de la sede de la franja (lo valida el service) |
 | tarifas | id | BIGINT | PK, identidad | Identificador |
 | tarifas | concepto | VARCHAR(10) | NOT NULL, CHECK IN ('matricula','mensual','semestral','anual') | Qué se cobra |
-| tarifas | monto_centimos | INTEGER | NOT NULL, CHECK > 0 | Matrícula 3000 (S/ 30); mensual 17000 (S/ 170) |
+| tarifas | monto_centimos | INTEGER | NOT NULL, CHECK > 0 | Matrícula 3500 (S/ 35); mensual 17500 (S/ 175) desde 15-dic-2026 |
 | tarifas | vigente_desde | DATE | NOT NULL | Inicio de vigencia |
 | tarifas | vigente_hasta | DATE | NULL, CHECK ≥ vigente_desde | NULL = vigente |
 | tarifas | — | — | EXCLUDE USING gist (concepto WITH =, daterange(vigente_desde, vigente_hasta, '[]') WITH &&) | Dos tarifas del mismo concepto no se superponen en el tiempo |
@@ -563,7 +563,7 @@ La academia no tiene un sistema previo (llamadas, vouchers y carnets físicos), 
 | usuarios | Un admin inicial (el propietario). El correo se toma de `.env`; la contraseña la define él en el primer ingreso | — |
 
 **8.2 Datos provisionales: desde el panel o con un script idempotente** (no se ponen en una migración, porque cambiarán y `CLAUDE.md` prohíbe editar migraciones ya mergeadas):
-- tarifas: matrícula 3000 y mensual 17000; semestral y anual ⚠️ P-05;
+- tarifas: matrícula 3500 y mensual 17500 (desde 15-dic-2026; antes 3000 y 17000); semestral y anual ⚠️ P-05;
 - franjas y horarios de la tarde: Don Bosco desde 13:30, con las 4 canchas ⚠️ P-06;
 - el periodo y sus fechas.
 

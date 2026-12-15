@@ -39,7 +39,7 @@ def _pago(numero: str = "12345678", **cambios: Any) -> dict[str, Any]:
         "medio": "yape_directo",
         "numero_operacion": numero,
         "fecha_operacion": hoy_en_lima().isoformat(),
-        "monto_centimos": 20000,
+        "monto_centimos": 21000,
         **cambios,
     }
 
@@ -148,7 +148,7 @@ def test_pago_manual_correcto(client: TestClient, admin: tuple[int, Cabecera]) -
     assert datos["pago"] == {
         "medio": "yape_directo",
         "estado": "aprobado",
-        "monto_confirmado_centimos": 20000,
+        "monto_confirmado_centimos": 21000,
         "numero_operacion": "12345678",
         "fecha_operacion": hoy_en_lima().isoformat(),
         "aprobado_en": datos["pago"]["aprobado_en"],
@@ -156,7 +156,7 @@ def test_pago_manual_correcto(client: TestClient, admin: tuple[int, Cabecera]) -
     with SessionLocal() as db:
         pago = db.scalars(select(Pago)).one()
         codigo = db.scalar(text("SELECT codigo_carnet FROM inscripciones"))
-    assert (pago.registrado_por, pago.monto_centimos) == (admin_id, 20000)
+    assert (pago.registrado_por, pago.monto_centimos) == (admin_id, 21000)
     assert codigo is not None and len(codigo) == 22
 
 
@@ -190,7 +190,7 @@ def test_monto_incorrecto(client: TestClient, admin: tuple[int, Cabecera]) -> No
     )
     assert respuesta.status_code == 422
     assert respuesta.json()["codigo"] == "MONTO_NO_COINCIDE"
-    assert "S/ 200.00" in respuesta.json()["mensaje"]
+    assert "S/ 210.00" in respuesta.json()["mensaje"]
 
 
 @pytest.mark.usefixtures("periodo")
@@ -364,7 +364,7 @@ def test_csv_sin_dni_por_defecto(client: TestClient, admin: tuple[int, Cabecera]
     assert "71234512" not in contenido
     assert "INS-0001" in fila
     assert ",'=HYPERLINK(1) Pérez Quispe," in fila  # sin inyección de fórmulas
-    assert "S/ 200.00" in fila
+    assert "S/ 210.00" in fila
 
     con_dni = client.get(
         f"{ADMIN}/inscripciones.csv", params={"incluir_dni": "true"}, headers=admin[1]
@@ -379,11 +379,16 @@ def test_csv_sin_dni_por_defecto(client: TestClient, admin: tuple[int, Cabecera]
 @pytest.fixture
 def restaurar_tarifas() -> Iterator[None]:
     with SessionLocal() as db:
-        originales = list(db.scalars(text("SELECT id FROM tarifas")))
+        originales = db.execute(text("SELECT id, monto_centimos, vigente_hasta FROM tarifas")).all()
     yield
     with SessionLocal() as db:
-        db.execute(text("DELETE FROM tarifas WHERE NOT (id = ANY(:ids))"), {"ids": originales})
-        db.execute(text("UPDATE tarifas SET vigente_hasta = NULL"))
+        ids = [fila.id for fila in originales]
+        db.execute(text("DELETE FROM tarifas WHERE NOT (id = ANY(:ids))"), {"ids": ids})
+        for fila in originales:
+            db.execute(
+                text("UPDATE tarifas SET monto_centimos = :m, vigente_hasta = :h WHERE id = :id"),
+                {"m": fila.monto_centimos, "h": fila.vigente_hasta, "id": fila.id},
+            )
         db.commit()
 
 
@@ -393,10 +398,12 @@ def test_editar_tarifas(client: TestClient, admin: tuple[int, Cabecera]) -> None
     url = f"{ADMIN}/tarifas"
     manana = (hoy_en_lima() + timedelta(days=1)).isoformat()
     assert {
-        t["concepto"]: t["monto_centimos"] for t in client.get(url, headers=cabecera).json()
+        t["concepto"]: t["monto_centimos"]
+        for t in client.get(url, headers=cabecera).json()
+        if t["vigente_hasta"] is None
     } == {
-        "matricula": 3000,
-        "mensual": 17000,
+        "matricula": 3500,
+        "mensual": 17500,
     }
 
     nueva = {"concepto": "mensual", "monto_centimos": 18000, "vigente_desde": manana}
@@ -404,10 +411,11 @@ def test_editar_tarifas(client: TestClient, admin: tuple[int, Cabecera]) -> None
     mensual = [t for t in tarifas if t["concepto"] == "mensual"]
     assert [(t["monto_centimos"], t["vigente_desde"], t["vigente_hasta"]) for t in mensual] == [
         (18000, manana, None),
-        (17000, "2026-12-14", hoy_en_lima().isoformat()),
+        (17500, "2026-12-15", hoy_en_lima().isoformat()),
+        (17000, "2026-12-14", "2026-12-14"),
     ]
     # Hoy sigue el precio anterior.
-    assert client.get(f"{URL}/oferta").json()["tarifas"]["mensual"] == 17000
+    assert client.get(f"{URL}/oferta").json()["tarifas"]["mensual"] == 17500
 
     # El mismo día se corrige el monto; antes de lo programado, no.
     corregida = client.patch(url, json={**nueva, "monto_centimos": 18500}, headers=cabecera)

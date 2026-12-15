@@ -106,11 +106,11 @@ describe('InscripcionPage', () => {
     await completarHastaReservar()
 
     await screen.findByRole('heading', { name: 'Resumen y pago' })
-    expect(screen.getByText('S/ 200.00', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('S/ 210.00', { selector: 'dd' })).toBeInTheDocument()
     expect(screen.getByText(/Cupo reservado: quedan/)).toHaveTextContent(/(29:5\d|30:00)/)
     expect(screen.getByText(/DNI 7•••••12/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pagar S/ 200.00' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pagar S/ 210.00' }))
     await vi.waitFor(() => expect(asignar).toHaveBeenCalledWith('/pago/exito?external_reference=1'))
   })
 
@@ -190,7 +190,7 @@ describe('MisInscripcionesPage', () => {
     expect(await screen.findByRole('heading', { name: 'Luis Pérez' })).toBeInTheDocument()
     expect(screen.getByText(/Falta pagar · reserva hasta/)).toBeInTheDocument()
     expect(screen.getByText(/Cupo reservado: quedan/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Pagar S/ 200.00' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pagar S/ 210.00' })).toBeInTheDocument()
   })
 
   it('indica cuando aún no hay inscripciones', async () => {
