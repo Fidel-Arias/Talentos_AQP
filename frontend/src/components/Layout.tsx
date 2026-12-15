@@ -46,8 +46,8 @@ export default function Layout() {
     <>
       <header className="cabecera">
         <Link to="/" className="marca">
-          {/* El nombre ya está como texto: el logo es decorativo (alt vacío). */}
-          <img src="/logo.svg" alt="" width="36" height="36" />
+          {/* El nombre ya está como texto: el escudo es decorativo (alt vacío). */}
+          <img src="/escudo.png" alt="" width="121" height="168" />
           Talentos AQP
         </Link>
         <nav aria-label="Principal">
