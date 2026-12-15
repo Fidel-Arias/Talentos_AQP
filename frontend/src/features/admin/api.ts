@@ -1,0 +1,124 @@
+// Acceso a /api/v1/inscripciones/admin (VG-11). Solo para el rol admin.
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiArchivo, apiGet, apiPatch, apiPost } from '../../api/client'
+import type { EstadoInscripcion } from '../inscripciones/tipos'
+import type {
+  FiltrosInscripciones,
+  FranjaAdmin,
+  InscripcionAdmin,
+  MedioPago,
+  NuevaTarifa,
+  PagoManual,
+  PaginaInscripciones,
+  Tarifa,
+} from './tipos'
+
+const BASE = '/inscripciones/admin'
+
+function consulta(filtros: FiltrosInscripciones & { incluir_dni?: boolean }): string {
+  const params = new URLSearchParams()
+  for (const [clave, valor] of Object.entries(filtros)) {
+    if (valor !== undefined && valor !== '') params.set(clave, String(valor))
+  }
+  const texto = params.toString()
+  return texto ? `?${texto}` : ''
+}
+
+/** Los tests pueden espiar sus métodos con vi.spyOn. */
+export const adminApi = {
+  listarInscripciones: (filtros: FiltrosInscripciones) =>
+    apiGet<PaginaInscripciones>(`${BASE}/inscripciones${consulta(filtros)}`),
+  exportarCsv: (filtros: FiltrosInscripciones, incluirDni: boolean) =>
+    apiArchivo(
+      `${BASE}/inscripciones.csv${consulta({ ...filtros, pagina: undefined, incluir_dni: incluirDni || undefined })}`,
+    ),
+  registrarPagoManual: (id: number, datos: PagoManual) =>
+    apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/pago-manual`, datos),
+  anular: (id: number, motivo: string) =>
+    apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/anulacion`, { motivo }),
+  asignarHorario: (id: number, horarioId: number, nivelId: number) =>
+    apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/horario`, {
+      horario_id: horarioId,
+      nivel_id: nivelId,
+    }),
+  listarTarifas: () => apiGet<Tarifa[]>(`${BASE}/tarifas`),
+  fijarTarifa: (datos: NuevaTarifa) => apiPatch<Tarifa[]>(`${BASE}/tarifas`, datos),
+  listarFranjas: () => apiGet<FranjaAdmin[]>(`${BASE}/franjas`),
+  cambiarFranja: (id: number, activa: boolean) =>
+    apiPatch<FranjaAdmin>(`${BASE}/franjas/${id}`, { activa }),
+}
+
+const claves = {
+  inscripciones: ['admin', 'inscripciones'] as const,
+  tarifas: ['admin', 'tarifas'] as const,
+  franjas: ['admin', 'franjas'] as const,
+}
+
+export function useInscripcionesAdmin(filtros: FiltrosInscripciones) {
+  return useQuery({
+    queryKey: [...claves.inscripciones, filtros],
+    queryFn: () => adminApi.listarInscripciones(filtros),
+  })
+}
+
+export function useFranjasAdmin() {
+  return useQuery({ queryKey: claves.franjas, queryFn: () => adminApi.listarFranjas() })
+}
+
+export function useTarifas() {
+  return useQuery({ queryKey: claves.tarifas, queryFn: () => adminApi.listarTarifas() })
+}
+
+/** Acciones sobre una inscripción: al terminar, la lista se vuelve a pedir. */
+function useAccionInscripcion<V>(accion: (variables: V) => Promise<InscripcionAdmin>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: accion,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: claves.inscripciones }),
+  })
+}
+
+export const usePagoManual = () =>
+  useAccionInscripcion((v: { id: number; datos: PagoManual }) =>
+    adminApi.registrarPagoManual(v.id, v.datos),
+  )
+
+export const useAnular = () =>
+  useAccionInscripcion((v: { id: number; motivo: string }) => adminApi.anular(v.id, v.motivo))
+
+export const useAsignarHorario = () =>
+  useAccionInscripcion((v: { id: number; horarioId: number; nivelId: number }) =>
+    adminApi.asignarHorario(v.id, v.horarioId, v.nivelId),
+  )
+
+export function useFijarTarifa() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: NuevaTarifa) => adminApi.fijarTarifa(datos),
+    onSuccess: (tarifas) => queryClient.setQueryData(claves.tarifas, tarifas),
+  })
+}
+
+export function useCambiarFranja() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { id: number; activa: boolean }) => adminApi.cambiarFranja(v.id, v.activa),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: claves.franjas }),
+  })
+}
+
+export const ESTADOS: { valor: EstadoInscripcion; texto: string }[] = [
+  { valor: 'pendiente_pago', texto: 'Falta pagar' },
+  { valor: 'pendiente_examen', texto: 'Pagado, falta examen' },
+  { valor: 'matriculada', texto: 'Matriculado' },
+  { valor: 'en_revision', texto: 'En revisión' },
+  { valor: 'vencida', texto: 'Reserva vencida' },
+  { valor: 'anulada', texto: 'Anulada' },
+]
+
+export const TEXTO_MEDIO: Record<MedioPago, string> = {
+  yape_directo: 'Yape directo',
+  transferencia: 'Transferencia',
+  yape_pasarela: 'Yape (Mercado Pago)',
+  tarjeta_pasarela: 'Tarjeta (Mercado Pago)',
+}

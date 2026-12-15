@@ -1,22 +1,11 @@
 import { useState } from 'react'
 import { ErrorApi } from '../../api/client'
+import { guardarArchivo } from '../../lib/archivos'
 import { inscripcionesApi } from './api'
 import type { Inscripcion } from './tipos'
 
 // VG-10: comprobante de matrícula en PDF (reemplaza al carnet digital en la Entrega 1).
 // Se pide con el token de sesión (no basta un enlace) y se guarda como archivo.
-
-function guardarArchivo(archivo: Blob, nombre: string) {
-  const url = URL.createObjectURL(archivo)
-  const enlace = document.createElement('a')
-  enlace.href = url
-  enlace.download = nombre
-  document.body.append(enlace)
-  enlace.click()
-  enlace.remove()
-  // Se libera después: algunos navegadores móviles leen la URL tras el clic.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
 
 export default function BotonComprobante({ inscripcion }: { inscripcion: Inscripcion }) {
   const [descargando, setDescargando] = useState(false)
