@@ -138,7 +138,58 @@ Sin el webhook, las familias pagan pero la matrícula **no** se confirma. Las UR
 
 El correo que pide el formulario de pago lo usa Mercado Pago para enviar su propio comprobante. El sistema todavía no envía correos (VG-27).
 
-## Actualizar a una nueva versión
+## Despliegue automático
+
+Al **mezclar** un PR en `main`, GitHub Actions corre la CI y, si todo pasa, ordena al VPS desplegar ese commit exacto. Abrir un PR no despliega nada.
+
+```mermaid
+flowchart LR
+  PR["PR a main"] --> CI1["CI"] --> M["Revisión y merge"] --> CI2["CI en main"] --> D["GitHub avisa al VPS"] --> V["deploy/desplegar.sh"]
+  V --> R["Respaldo verificado"] --> B["Build y validación"] --> U["Levantar y revisar salud"]
+  U -->|falla| X["Vuelve a la versión anterior"]
+```
+
+Qué hace `deploy/desplegar.sh` en el VPS:
+- Acepta solo un commit que pertenezca a `main`, y nunca dos despliegues a la vez.
+- Respalda la base y verifica el respaldo **antes** de tocar nada.
+- Si falla el build o la validación, el sitio sigue con la versión que tenía.
+- Si falla al levantar, vuelve solo a la versión anterior. **Excepción:** si la base ya cambió de migración, se detiene, porque la versión anterior no arrancaría. El mensaje indica el respaldo que corresponde.
+- Si solo cambian documentos, actualiza el código sin reiniciar.
+
+**Variables nuevas del `.env`:** añádelas en el VPS antes de mezclar el PR que las necesita. El despliegue no toca ese archivo.
+
+### Activarlo (una sola vez)
+
+1. Crea una clave SSH solo para esto, sin contraseña.
+2. En el VPS, añade su parte pública a `~/.ssh/authorized_keys` en una sola línea, limitada al despliegue:
+
+   ```text
+   command="/opt/talentos/deploy/desplegar.sh",restrict ssh-ed25519 AAAA... github-actions-despliegue
+   ```
+
+   Con esa línea, la clave no abre una terminal ni puede leer archivos: solo pide un despliegue.
+3. En GitHub, **Settings > Secrets and variables > Actions**, crea:
+
+   | Secreto | Valor |
+   |---|---|
+   | `VPS_HOST` | IP del VPS |
+   | `VPS_USER` | Usuario del VPS |
+   | `VPS_SSH_KEY` | Clave **privada** completa |
+   | `VPS_KNOWN_HOSTS` | Huella del servidor: la línea `IP ssh-ed25519 AAAA...` de un `known_hosts` de confianza |
+
+4. Borra la copia local de la clave privada.
+
+Mientras falte algún secreto, la CI termina en verde y avisa que no desplegó. Para desactivarlo, borra el secreto `VPS_SSH_KEY` y la línea de `authorized_keys`.
+
+> Cualquier cambio que llegue a `main` se despliega. Protege la rama en GitHub para que exija un PR con aprobación y la CI en verde.
+
+### Si un despliegue falla
+
+1. Lee el trabajo `desplegar` en la pestaña **Actions**. En el VPS queda el registro completo en `/opt/talentos/.git/desplegar.log`.
+2. Para reintentar el mismo commit, usa **Re-run failed jobs**.
+3. Para volver atrás un cambio ya desplegado, revierte el PR en GitHub (**Revert**) y mezcla ese nuevo PR.
+
+## Actualizar a mano
 
 ```bash
 cd /opt/talentos
