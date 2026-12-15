@@ -9,7 +9,7 @@ export function ofertaSimulada(): Oferta {
       nombre: '2027',
       fecha_inicio_clases: '2027-03-01',
       fecha_corte_edad: '2027-03-01',
-      minutos_reserva: 30,
+      minutos_reserva: 2880,
       inscripciones_abiertas: true,
     },
     tarifas: { matricula: 3500, mensual: 17500, semestral: null, anual: null },

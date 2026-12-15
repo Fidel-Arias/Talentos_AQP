@@ -181,7 +181,7 @@ describe('InscripcionPage', () => {
 
     await screen.findByRole('heading', { name: 'Resumen y pago' })
     expect(screen.getByText('S/ 210.00', { selector: 'dd' })).toBeInTheDocument()
-    expect(screen.getByText(/Cupo reservado: quedan/)).toHaveTextContent(/(29:5\d|30:00)/)
+    expect(screen.getByText(/Cupo reservado: quedan/)).toHaveTextContent(/(47:59:5\d|48:00:00)/)
     expect(screen.getByText(/DNI 7•••••12/)).toBeInTheDocument()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pagar S/ 210.00' }))
@@ -192,7 +192,7 @@ describe('InscripcionPage', () => {
     const oferta = ofertaSimulada()
     vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue({
       ...oferta,
-      periodo: { ...oferta.periodo, minutos_reserva: 1440 },
+      periodo: { ...oferta.periodo, minutos_reserva: 2880 },
     })
     renderizar(<InscripcionPage />)
     await completarPasoAlumno()
@@ -200,7 +200,7 @@ describe('InscripcionPage', () => {
     fireEvent.click(await screen.findByLabelText(/Mensual/))
     fireEvent.click(screen.getByLabelText(/Básico/))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText(/separamos su cupo por 24 horas\./)).toBeInTheDocument()
+    expect(await screen.findByText(/separamos su cupo por 48 horas\./)).toBeInTheDocument()
   })
 
   it('sin pago en línea el resumen no ofrece Pagar y muestra los datos manuales abiertos', async () => {

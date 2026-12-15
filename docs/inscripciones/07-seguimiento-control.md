@@ -154,7 +154,7 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | N-3 Despliegue al final | **Mitigado** | Sitio en línea desde la mañana del 15-dic | Pasar VG-9 a producción |
 | **N-5 (nuevo)** Sitio abierto sin forma de pagar | **Mitigado** | Desde el 15-dic, producción muestra los datos de Yape y transferencia | Confirmar el titular con un pago de S/ 1 antes de difundir el enlace |
 | **N-6 (nuevo)** Fecha de inicio equivocada | **Abierto, alto** | La web anuncia el 1-mar-2027; el cliente habla de enero (E-02.4). El PR #29 permite corregirla desde el panel | Confirmar el día (P-25) y cambiarlo antes de matricular |
-| **N-9 (nuevo)** Una familia paga a tiempo por Yape y pierde el cupo porque la academia lo registra tarde | **Mitigado en parte** | Reproducido en la revisión del PR #29 con reservas de 30 minutos | Producción ya usa reservas de 24 horas. Registrar los pagos cada día. El botón de WhatsApp para enviar el voucher está en producción desde las 11:32 |
+| **N-9 (nuevo)** Una familia paga a tiempo por Yape y pierde el cupo porque la academia lo registra tarde | **Mitigado en parte** | Reproducido en la revisión del PR #29 con reservas de 30 minutos | Reservas de 48 horas (PR #54). Registrar los pagos cada día. El botón de WhatsApp para enviar el voucher está en producción desde las 11:32 |
 | **N-10 (nuevo)** Matrícula gratis con una tarjeta de prueba | **Abierto, alto** | Con credenciales de prueba en producción, una tarjeta pública de prueba matricula de verdad. Comprobado el 15-dic | Cerrar las inscripciones mientras duren las pruebas, rechazar pagos de prueba en producción y vaciar `MP_ACCESS_TOKEN` al terminar |
 | **N-8 (nuevo)** Contracargos: la familia desconoce el pago y conserva la matrícula | **Mitigado en parte** | Se muestra en el panel como "Pago por revisar" | La academia decide en cada caso; gestión completa en VG-28 |
 | **N-7 (nuevo)** Pérdida de datos | **Mitigado en parte** | Respaldo diario en el propio VPS desde el 15-dic | Copiarlo fuera del servidor, cifrarlo y probar una restauración |
@@ -163,7 +163,7 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 
 | ID | Riesgo | Probabilidad | Impacto | Respuesta |
 |---|---|---|---|---|
-| R-17a | La familia sube la captura, pero el pago se registra después de que venció la reserva y ya no hay cupo (era N-9) | Media | Alto | Reservas de 24 horas, filtro "Con captura sin registrar" y plazo de revisión acordado con el cliente (P-30) |
+| R-17a | La familia sube la captura, pero el pago se registra después de que venció la reserva y ya no hay cupo (era N-9) | Media | Alto | Reservas de 48 horas, filtro "Con captura sin registrar" y plazo de revisión acordado con el cliente (P-30) |
 | R-17b | Captura editada o reutilizada | Media | Alto | Cotejo con la app de Yape, número de operación único y aviso de imagen repetida |
 | R-17c | Fuga de capturas (datos personales) | Baja | Alto | RNF-10: solo el dueño y los admins, sin caché ni enlaces públicos |
 | Riesgos cerrados por C-17 | Cuenta de Mercado Pago que no llega, N-8 (contracargos) y N-10 (tarjetas de prueba) | — | — | Dejan de aplicar al desactivar Mercado Pago (VG-33) |
