@@ -3,6 +3,7 @@ import { formatoSoles, rangoHoras } from '../../lib/formato'
 import { useDatosPagoManual, useMisInscripciones } from './api'
 import BotonComprobante from './BotonComprobante'
 import ContadorReserva from './ContadorReserva'
+import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { tieneComprobante, textoEstado } from './estados'
 import OpcionesDePago from './OpcionesDePago'
 import type { EstadoInscripcion, Inscripcion } from './tipos'
@@ -24,10 +25,15 @@ function AvisoYaPague({ codigo }: { codigo: string }) {
   const { data } = useDatosPagoManual()
   if (!data || !(data.yape || data.cuenta || data.cci)) return null
   return (
-    <p className="nota">
-      Si ya pagaste, no te inscribas ni pagues otra vez: comunícate con la academia con tu código{' '}
-      {codigo}.
-    </p>
+    <>
+      <p className="nota">
+        Si ya pagaste, no te inscribas ni pagues otra vez: comunícate con la academia con tu código{' '}
+        {codigo}.
+      </p>
+      <EnlaceWhatsapp
+        mensaje={`Hola, mi reserva de la inscripción ${codigo} figura vencida y ya hice el pago. ¿Pueden revisarlo?`}
+      />
+    </>
   )
 }
 

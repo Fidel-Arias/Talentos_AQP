@@ -212,4 +212,9 @@ export const apiSimulada: InscripcionesApi = {
       pago_en_linea: true,
     }
   },
+  async obtenerSitio() {
+    await esperar()
+    // Número ficticio: el real solo vive en el .env de producción.
+    return { whatsapp: '51900000000', pago_en_linea: true, pago_manual: true }
+  },
 }
