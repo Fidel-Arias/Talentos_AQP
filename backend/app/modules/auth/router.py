@@ -5,12 +5,12 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Request, Response, status
 
 from app.core.config import get_settings
-from app.db.session import DbSession
+from app.db.session import DbSession, RutaTransaccional
 from app.modules.auth import service
 from app.modules.auth.dependencies import UsuarioActualDep
 from app.modules.auth.schemas import LoginEntrada, RegistroEntrada, TokenSalida, UsuarioSalida
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["auth"], route_class=RutaTransaccional)
 
 COOKIE_REFRESH = "refresh_token"
 # La cookie solo viaja a las rutas de auth (/refresh y /logout), no al resto de la API.

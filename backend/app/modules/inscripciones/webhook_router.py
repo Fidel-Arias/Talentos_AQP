@@ -6,13 +6,13 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 
-from app.db.session import DbSession
+from app.db.session import DbSession, RutaTransaccional
 from app.modules.inscripciones import pago_service
 from app.modules.inscripciones.pasarela import PasarelaPagos, obtener_pasarela
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/webhooks", tags=["webhooks"])
+router = APIRouter(prefix="/webhooks", tags=["webhooks"], route_class=RutaTransaccional)
 
 
 TOPE_CUERPO_BYTES = 64 * 1024  # una notificación real pesa menos de 1 KB
