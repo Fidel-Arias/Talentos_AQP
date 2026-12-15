@@ -594,6 +594,7 @@ def _guardar_categoria(db: Session, categoria: Categoria, datos: CategoriaEntrad
     categoria.edad_min = datos.edad_min
     categoria.edad_max = datos.edad_max
     categoria.sexo = datos.sexo.value if datos.sexo else None
+    categoria.edad_min_femenino = datos.edad_min_femenino
     try:
         db.flush()
     except IntegrityError as error:

@@ -144,16 +144,23 @@ def test_catalogo_inicial(db: Session) -> None:
 
 def test_categorias_iniciales_con_edades_y_sexo(db: Session) -> None:
     filas = db.execute(
-        select(Categoria.nombre, Categoria.edad_min, Categoria.edad_max, Categoria.sexo)
+        select(
+            Categoria.nombre,
+            Categoria.edad_min,
+            Categoria.edad_max,
+            Categoria.sexo,
+            Categoria.edad_min_femenino,
+        )
     )
     assert {tuple(fila) for fila in filas} == {
-        ("Niños 6–9", 6, 9, None),
-        ("Niños 10–12", 10, 12, None),
-        ("Niños 6–11", 6, 11, None),
-        ("Señoritas 13–17", 13, 17, "F"),
-        ("Señoritas 12–14", 12, 14, "F"),
-        ("Señoritas 15–17", 15, 17, "F"),
-        ("Varones 18+", 18, 99, "M"),
+        ("Niños 6–9", 6, 9, None, None),
+        ("Niños 10–12", 10, 12, None, None),
+        ("Niños 6–11", 6, 11, None, None),
+        ("Señoritas 13–17", 13, 17, "F", None),
+        ("Señoritas 12–14", 12, 14, "F", None),
+        ("Señoritas 15–17", 15, 17, "F", None),
+        # VG-38: varones de toda edad (desde la menor edad mínima) y damas desde 18.
+        ("Varones y damas mayores", 6, 99, None, 18),
     }
 
 
@@ -172,7 +179,7 @@ def test_franjas_iniciales_con_sus_horas(db: Session) -> None:
         ("Niños 6–11", time(13, 30), time(15)),
         ("Señoritas 12–14", time(15), time(16, 30)),
         ("Señoritas 15–17", time(16, 30), time(18)),
-        ("Varones 18+", time(18), time(19, 30)),
+        ("Varones y damas mayores", time(18), time(19, 30)),
     ]
     esperado = {("Don Bosco", *f) for f in manana + don_bosco} | {("Cayma", *f) for f in manana}
     assert {tuple(fila) for fila in filas} == esperado

@@ -990,6 +990,16 @@ small.error {
   text-transform: uppercase;
 }
 
+.info .publico {
+  display: block;
+}
+
+.tarjeta-franja .publico {
+  flex-basis: 100%;
+  font-size: 0.95rem;
+  color: var(--texto-suave);
+}
+
 .tarjeta-franja .cupos-dias {
   display: flex;
   flex-direction: column;
