@@ -69,7 +69,11 @@ export interface Periodo {
 
 export type CambioPeriodo = Pick<
   Periodo,
-  'fecha_inicio_clases' | 'fecha_corte_edad' | 'fecha_fin' | 'inscripciones_abiertas'
+  | 'fecha_inicio_clases'
+  | 'fecha_corte_edad'
+  | 'fecha_fin'
+  | 'minutos_reserva'
+  | 'inscripciones_abiertas'
 >
 
 export interface NuevaTarifa {

@@ -289,3 +289,21 @@ describe('API simulada: contrato de POST /inscripciones/{id}/pagos', () => {
     reiniciarSimulacion()
   })
 })
+
+describe('Resultado del pago: sin pago en línea', () => {
+  it('con reserva vigente no ofrece Pagar y muestra los datos manuales abiertos', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
+      titular: null,
+      yape: '900000000',
+      banco: null,
+      cuenta: null,
+      cci: null,
+      pago_en_linea: false,
+    })
+    lista(inscripcion('pendiente_pago'))
+    renderizar('/pago/error?external_reference=7')
+
+    expect(await screen.findByText('900000000')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Pagar/ })).toBeNull()
+  })
+})

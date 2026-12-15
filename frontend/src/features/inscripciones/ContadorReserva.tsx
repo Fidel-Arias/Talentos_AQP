@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import { relojDeCuenta } from '../../lib/formato'
 
 function restante(expiraEn: string) {
   return Math.max(0, Math.floor((Date.parse(expiraEn) - Date.now()) / 1000))
 }
 
-/** "Cupo reservado: quedan 27:41". Se actualiza cada segundo (P-06, heurística 1). */
+/** "Cupo reservado: quedan 27:41" (con 1 hora o más, "23:59:59"). Se actualiza cada segundo (P-06, heurística 1). */
 export default function ContadorReserva({ expiraEn }: { expiraEn: string }) {
   const [segundos, setSegundos] = useState(() => restante(expiraEn))
 
@@ -20,15 +21,12 @@ export default function ContadorReserva({ expiraEn }: { expiraEn: string }) {
       </p>
     )
   }
-  const mm = String(Math.floor(segundos / 60)).padStart(2, '0')
-  const ss = String(segundos % 60).padStart(2, '0')
+  const { texto, iso } = relojDeCuenta(segundos)
   return (
     <p className="contador">
       Cupo reservado: quedan{' '}
       <strong>
-        <time dateTime={`PT${Math.floor(segundos / 60)}M${segundos % 60}S`}>
-          {mm}:{ss}
-        </time>
+        <time dateTime={iso}>{texto}</time>
       </strong>
     </p>
   )

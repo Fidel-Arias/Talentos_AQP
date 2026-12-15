@@ -24,6 +24,7 @@ from app.modules.inscripciones.pasarela import (
     PagoPasarela,
     PasarelaPagos,
     SolicitudPreferencia,
+    pago_en_linea_disponible,
 )
 
 logger = logging.getLogger(__name__)
@@ -38,8 +39,11 @@ def crear_preferencia(
     """URL de pago de Checkout Pro para una inscripción con la reserva vigente.
 
     No crea ninguna fila en ``pagos``: el medio (Yape o tarjeta) se conoce con el webhook.
-    Limitado a 5 intentos por minuto por usuario, antes de tocar la base o la pasarela.
+    Sin token o sin secreto del webhook responde 503: cobraría sin poder confirmar la
+    inscripción. Limitado a 5 intentos por minuto por usuario, antes de tocar la base o la pasarela.
     """
+    if not pago_en_linea_disponible():
+        raise PagoNoDisponible()
     limitador_pagos.registrar(str(apoderado_id))
     inscripcion = service.obtener_inscripcion(db, apoderado_id, inscripcion_id)
     if inscripcion.estado is EstadoInscripcion.VENCIDA:

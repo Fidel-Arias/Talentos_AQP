@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
+import { formatoDuracion, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useSesion } from '../auth/sesion'
 import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from './api'
 import { categoriasPara, edadAFecha, nombresCategorias } from './categoria'
@@ -9,7 +9,7 @@ import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
 import ContadorReserva from './ContadorReserva'
 import type { Inscripcion, Oferta, Parentesco, Plan, Sexo } from './tipos'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
-import PagoManual from './PagoManual'
+import OpcionesDePago from './OpcionesDePago'
 
 // VG-7 · P-05: asistente de inscripción (RF-03 a RF-09).
 // Requiere sesión: el router lo envuelve con RutaProtegida (VG-25).
@@ -472,7 +472,9 @@ function PasoConsentimiento({
           />
           Declaro ser su representante legal y acepto el tratamiento de sus datos personales.
         </label>
-        <p className="info">Al continuar, separamos su cupo por {minutosReserva} minutos.</p>
+        <p className="info">
+          Al continuar, separamos su cupo por {formatoDuracion(minutosReserva)}.
+        </p>
         <div className="acciones">
           <button type="button" className="boton boton-secundario" onClick={onAtras}>
             Atrás
@@ -541,13 +543,7 @@ function PasoResumen({ inscripcion }: { inscripcion: Inscripcion }) {
     <Paso numero={4} titulo="Resumen y pago">
       <ContadorReserva expiraEn={inscripcion.reserva_expira_en} />
       <ResumenInscripcion inscripcion={inscripcion} />
-      <p className="nota">
-        Pagas con Yape o tarjeta en Mercado Pago. Si la reserva vence sin pago, el cupo se libera.
-      </p>
-      <div className="acciones">
-        <BotonPagar inscripcion={inscripcion} />
-      </div>
-      <PagoManual inscripcion={inscripcion} />
+      <OpcionesDePago inscripcion={inscripcion} enResumen />
       <p>
         <Link to="/mis-inscripciones">Pagar después desde Mis inscripciones</Link>
       </p>

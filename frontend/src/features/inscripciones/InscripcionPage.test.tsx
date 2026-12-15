@@ -8,6 +8,8 @@ import { inscripcionesApi } from './api'
 import InscripcionPage from './InscripcionPage'
 import MisInscripcionesPage from './MisInscripcionesPage'
 import { apiSimulada, reiniciarSimulacion } from './mocks/api'
+import { ofertaSimulada } from './mocks/oferta'
+import type { DatosPagoManual, Inscripcion } from './tipos'
 
 const apoderada: Usuario = {
   id: 1,
@@ -66,6 +68,36 @@ async function completarHastaReservar(dni?: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
 }
 
+const SIN_LINEA: DatosPagoManual = {
+  titular: 'Academia de ejemplo',
+  yape: '900000000',
+  banco: null,
+  cuenta: null,
+  cci: null,
+  pago_en_linea: false,
+}
+
+const VENCIDA: Inscripcion = {
+  id: 9,
+  codigo: 'INS-0009',
+  periodo: '2027',
+  alumno: { nombres: 'Luis', apellidos: 'Pérez', dni_enmascarado: '7•••••99' },
+  sede: 'Don Bosco',
+  categoria: 'Niños 5–9',
+  hora_inicio: '08:00',
+  hora_fin: '09:30',
+  plan: 'mensual',
+  estado: 'vencida',
+  nivel: null,
+  dias: null,
+  monto_matricula_centimos: 3500,
+  monto_plan_centimos: 17500,
+  monto_total_centimos: 21000,
+  fecha_inicio: '2027-03-01',
+  reserva_expira_en: '2027-02-01T10:00:00Z',
+  motivo_anulacion: null,
+}
+
 describe('InscripcionPage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -112,6 +144,32 @@ describe('InscripcionPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pagar S/ 210.00' }))
     await vi.waitFor(() => expect(asignar).toHaveBeenCalledWith('/pago/exito?external_reference=1'))
+  })
+
+  it('dice la duración de la reserva en horas cuando es larga', async () => {
+    const oferta = ofertaSimulada()
+    vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue({
+      ...oferta,
+      periodo: { ...oferta.periodo, minutos_reserva: 1440 },
+    })
+    renderizar(<InscripcionPage />)
+    await completarPasoAlumno()
+    await screen.findByRole('heading', { name: 'Horario y plan' })
+    fireEvent.click(await screen.findByLabelText(/Mensual/))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByText(/separamos su cupo por 24 horas\./)).toBeInTheDocument()
+  })
+
+  it('sin pago en línea el resumen no ofrece Pagar y muestra los datos manuales abiertos', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(SIN_LINEA)
+    renderizar(<InscripcionPage />)
+
+    await completarHastaReservar()
+
+    await screen.findByRole('heading', { name: 'Resumen y pago' })
+    expect(await screen.findByText('900000000')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Mercado Pago/)).not.toBeInTheDocument()
   })
 
   it('ante CUPO_AGOTADO vuelve al paso de horario con un mensaje claro', async () => {
@@ -196,5 +254,47 @@ describe('MisInscripcionesPage', () => {
   it('indica cuando aún no hay inscripciones', async () => {
     renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
     expect(await screen.findByText(/Todavía no has inscrito/)).toBeInTheDocument()
+  })
+
+  it('vencida con pago manual configurado avisa que no se inscriba ni pague otra vez', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(SIN_LINEA)
+    vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([VENCIDA])
+    renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
+
+    const aviso = await screen.findByText(/Si ya pagaste/)
+    expect(aviso).toHaveTextContent(/no te inscribas ni pagues otra vez/i)
+    expect(aviso).toHaveTextContent(/comunícate con la academia/i)
+    expect(aviso).toHaveTextContent('INS-0009')
+    const enlace = screen.getByRole('link', { name: 'Volver a inscribir' })
+    expect(aviso.compareDocumentPosition(enlace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('vencida sin pago manual configurado no cambia', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
+      ...SIN_LINEA,
+      yape: null,
+      titular: null,
+    })
+    const pedir = vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([VENCIDA])
+    renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
+
+    expect(await screen.findByRole('link', { name: 'Volver a inscribir' })).toBeInTheDocument()
+    await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
+    expect(screen.queryByText(/Si ya pagaste/)).not.toBeInTheDocument()
+  })
+
+  it('pendiente sin pago en línea no ofrece Pagar y muestra los datos manuales', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(SIN_LINEA)
+    vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([
+      {
+        ...VENCIDA,
+        estado: 'pendiente_pago',
+        reserva_expira_en: new Date(Date.now() + 6e5).toISOString(),
+      },
+    ])
+    renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
+
+    expect(await screen.findByText('900000000')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
   })
 })
