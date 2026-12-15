@@ -198,6 +198,7 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
         "monto_total_centimos": 21000,
         "fecha_inicio": "2027-03-01",
         "motivo_anulacion": None,
+        "capturas": [],
     }
 
     # El cupo queda reservado y el consentimiento guarda la huella del texto aceptado.

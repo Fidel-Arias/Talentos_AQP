@@ -164,6 +164,14 @@ export const apiPost = <T>(ruta: string, cuerpo?: unknown) =>
 export const apiPatch = <T>(ruta: string, cuerpo: unknown) =>
   api<T>(ruta, { method: 'PATCH', body: JSON.stringify(cuerpo) })
 
+/** POST de un archivo como cuerpo crudo (la captura del pago, cambio C-17). */
+export const apiSubir = <T>(ruta: string, archivo: Blob) =>
+  api<T>(ruta, {
+    method: 'POST',
+    body: archivo,
+    headers: { 'Content-Type': archivo.type || 'application/octet-stream' },
+  })
+
 /** GET de un archivo (por ejemplo, un PDF) con la sesión del usuario. */
 export async function apiArchivo(ruta: string): Promise<Blob> {
   const respuesta = await enviar(ruta, {}, true)

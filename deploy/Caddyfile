@@ -23,8 +23,14 @@ www.{$DOMINIO} {
 
 	# API (FastAPI). Caddy envía la IP real del cliente en X-Forwarded-For.
 	handle /api/* {
-		# Tope al cuerpo de las peticiones: los JSON de la API pesan unos pocos KB.
-		request_body {
+		# Tope al cuerpo de las peticiones: los JSON de la API pesan unos pocos KB. La captura
+		# del pago (cambio C-17) es la excepción: la API la corta en 5 MB y aquí se da margen.
+		@captura path_regexp ^/api/v1/inscripciones/[0-9]+/capturas$
+		@resto not path_regexp ^/api/v1/inscripciones/[0-9]+/capturas$
+		request_body @captura {
+			max_size 6MB
+		}
+		request_body @resto {
 			max_size 1MB
 		}
 		reverse_proxy api:8000

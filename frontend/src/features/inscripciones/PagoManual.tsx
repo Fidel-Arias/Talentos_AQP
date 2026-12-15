@@ -1,29 +1,120 @@
+import { useEffect, useState, type FormEvent } from 'react'
 import Copiable from '../../components/Copiable'
 import { formatoFechaHora, formatoSoles } from '../../lib/formato'
-import { useDatosPagoManual, useSitio } from './api'
+import { comprimirImagen } from '../../lib/imagen'
+import { useDatosPagoManual, useSitio, useSubirCaptura } from './api'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
-import type { Inscripcion } from './tipos'
+import { errorInscripcion } from './errores'
+import type { CapturaPago, Inscripcion } from './tipos'
 
-// RF-11 · P-06 "Yapear directo o transferir": alternativa a Mercado Pago. La academia
-// revisa el voucher y registra el pago en el panel; entonces la inscripción pasa a pagada.
-// El pago cuenta cuando la academia lo registra, no cuando la familia paga.
+// RF-10 y RF-11 · P-06 "Yapear directo o transferir". La familia paga y sube la captura aquí
+// mismo (cambio C-17: antes la enviaba por WhatsApp). La academia la ve en el panel y registra
+// el pago; entonces la inscripción pasa a pagada. El pago cuenta cuando la academia lo
+// registra, no cuando la familia paga.
 // Los datos salen de la configuración del servidor: si no hay ninguno, no se muestra nada.
 
-/** Voucher por WhatsApp. El enlace no puede adjuntar la captura: se le recuerda a la familia.
- * El mensaje lleva solo el código y el monto, nunca el nombre ni el DNI del menor. */
-function EnviarVoucher({ inscripcion }: { inscripcion: Inscripcion }) {
+const MAXIMO_CAPTURAS = 3
+const TIPOS = 'image/jpeg,image/png,image/webp'
+
+/** URL local para ver la foto antes de enviarla. Sin soporte (o en pruebas), sin vista previa. */
+function vistaPrevia(archivo: File): string | null {
+  try {
+    return URL.createObjectURL(archivo)
+  } catch {
+    return null
+  }
+}
+
+/** Elegir la captura (cámara o galería), verla y enviarla. */
+function SubirCaptura({ inscripcion }: { inscripcion: Inscripcion }) {
+  const subir = useSubirCaptura()
+  const [archivo, setArchivo] = useState<File | null>(null)
+  const [vista, setVista] = useState<string | null>(null)
+  // Lo que confirmó el servidor en esta visita; si no, lo que ya traía la inscripción.
+  const [confirmadas, setConfirmadas] = useState<CapturaPago[] | null>(null)
+
+  useEffect(
+    () => () => {
+      if (vista) URL.revokeObjectURL(vista)
+    },
+    [vista],
+  )
+
+  const capturas = confirmadas ?? inscripcion.capturas ?? []
+  const ultima = capturas.at(-1)
+  const puedeSubir = capturas.length < MAXIMO_CAPTURAS
+
+  function elegir(elegido: File | null) {
+    subir.reset()
+    setArchivo(elegido)
+    setVista(elegido ? vistaPrevia(elegido) : null)
+  }
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    if (!archivo) return
+    const reducida = await comprimirImagen(archivo)
+    subir.mutate(
+      { id: inscripcion.id, archivo: reducida },
+      {
+        onSuccess: (actualizada) => {
+          setConfirmadas(actualizada.capturas)
+          elegir(null)
+        },
+      },
+    )
+  }
+
+  return (
+    <section className="subir-captura" aria-label="Captura del pago">
+      <h4>¿Ya pagaste? Sube la captura</h4>
+      {ultima && (
+        <p className="nota exito" role="status">
+          ✔ Captura enviada el {formatoFechaHora(ultima.subida_en)}. La academia confirmará tu pago
+          y verás tu matrícula en Mis inscripciones.
+        </p>
+      )}
+      {puedeSubir && (
+        <form onSubmit={(e) => void enviar(e)}>
+          <label className="boton boton-secundario boton-archivo">
+            {ultima ? 'Subir otra captura' : 'Elegir captura'}
+            <input
+              type="file"
+              accept={TIPOS}
+              className="entrada-archivo"
+              onChange={(e) => elegir(e.target.files?.[0] ?? null)}
+            />
+          </label>
+          {archivo && (
+            <>
+              {vista && (
+                <img src={vista} alt="Vista previa de la captura" className="captura-vista" />
+              )}
+              <button type="submit" className="boton" disabled={subir.isPending}>
+                {subir.isPending ? 'Enviando…' : 'Enviar captura'}
+              </button>
+            </>
+          )}
+        </form>
+      )}
+      {subir.isError && (
+        <p role="alert" className="error">
+          {errorInscripcion(subir.error).mensaje}
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** Para dudas con el pago. El mensaje lleva solo el código, nunca el nombre ni el DNI. */
+function Dudas({ inscripcion }: { inscripcion: Inscripcion }) {
   const { data } = useSitio()
   if (!data?.whatsapp) return null
   return (
-    <>
-      <p className="nota">
-        Adjunta la captura del pago en el chat de WhatsApp: el enlace no puede hacerlo por ti.
-      </p>
-      <EnlaceWhatsapp
-        etiqueta="Enviar voucher por WhatsApp"
-        mensaje={`Hola, envío el voucher de pago de la inscripción ${inscripcion.codigo} por ${formatoSoles(inscripcion.monto_total_centimos)}. Te adjunto la captura a continuación.`}
-      />
-    </>
+    <EnlaceWhatsapp
+      etiqueta="¿Dudas con tu pago? Escríbenos por WhatsApp"
+      mensaje={`Hola, tengo una consulta sobre el pago de la inscripción ${inscripcion.codigo}.`}
+    />
   )
 }
 
@@ -83,12 +174,13 @@ export default function PagoManual({
       </dl>
       <p className="nota">
         Escribe el código {inscripcion.codigo} en el mensaje del Yape o en el concepto de la
-        transferencia, guarda la captura y envía el voucher a la academia. Tu pago cuenta cuando la
-        academia lo registra, no cuando tú pagas: paga lo antes posible. La reserva termina el{' '}
+        transferencia y sube aquí la captura del pago. Tu pago cuenta cuando la academia lo
+        registra, no cuando tú pagas: paga lo antes posible. La reserva termina el{' '}
         {formatoFechaHora(inscripcion.reserva_expira_en)}; si el pago no se registra antes, podrías
         perder el cupo.
       </p>
-      <EnviarVoucher inscripcion={inscripcion} />
+      <SubirCaptura inscripcion={inscripcion} />
+      <Dudas inscripcion={inscripcion} />
     </details>
   )
 }

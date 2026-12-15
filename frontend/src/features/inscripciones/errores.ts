@@ -33,6 +33,14 @@ const MENSAJES: Record<string, ErrorInscripcion> = {
     mensaje: 'No pudimos registrar este DNI. Comunícate con la academia.',
     accion: 'contactar',
   },
+  CAPTURA_INVALIDA: {
+    mensaje: 'Sube una foto JPG, PNG o WebP de hasta 5 MB.',
+    accion: 'reintentar',
+  },
+  LIMITE_CAPTURAS: {
+    mensaje: 'Ya subiste 3 capturas para esta inscripción. Escríbenos por WhatsApp.',
+    accion: 'contactar',
+  },
   RESERVA_VENCIDA: {
     mensaje: 'Tu reserva venció. Puedes volver a reservar si aún hay cupo.',
     accion: 'volver_horario',

@@ -148,6 +148,15 @@ class AlumnoInscripcion(BaseModel):
     dni_enmascarado: str  # "7•••••12": el DNI completo no sale en los listados
 
 
+class CapturaResumen(BaseModel):
+    """Captura del pago subida por el apoderado (cambio C-17), sin la imagen."""
+
+    id: int
+    subida_en: datetime
+    # Solo para el admin: la misma imagen está en otra inscripción.
+    repetida: bool = False
+
+
 class InscripcionRespuesta(BaseModel):
     id: int
     codigo: str  # "INS-0123", para el mensaje del Yape directo
@@ -167,6 +176,7 @@ class InscripcionRespuesta(BaseModel):
     fecha_inicio: date  # primer día; para alumnos nuevos, el del examen
     reserva_expira_en: datetime
     motivo_anulacion: str | None
+    capturas: list[CapturaResumen] = []
 
 
 # --- Panel admin (VG-11) ----------------------------------------------------------------

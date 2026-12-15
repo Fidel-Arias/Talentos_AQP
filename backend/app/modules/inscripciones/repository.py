@@ -5,14 +5,26 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, DateTime, Select, and_, delete, func, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    DateTime,
+    Select,
+    and_,
+    delete,
+    exists,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as insertar_pg
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session, aliased, undefer
 
 from app.modules.auth.models import Usuario
 from app.modules.inscripciones.models import (
     Alumno,
     Cancha,
+    CapturaPago,
     Categoria,
     Consentimiento,
     Franja,
@@ -304,6 +316,8 @@ class FiltroInscripciones:
     sede_id: int | None = None
     franja_id: int | None = None
     estado: EstadoInscripcion | None = None
+    # Panel: con captura subida y sin pago registrado (cambio C-17).
+    con_captura: bool = False
 
 
 def _condicion_estado(estado: EstadoInscripcion) -> ColumnElement[bool]:
@@ -336,6 +350,11 @@ def _filtrar[S: Select[*tuple[Any, ...]]](consulta: S, filtro: FiltroInscripcion
         consulta = consulta.where(Inscripcion.franja_id == filtro.franja_id)
     if filtro.estado is not None:
         consulta = consulta.where(_condicion_estado(filtro.estado))
+    if filtro.con_captura:
+        consulta = consulta.where(
+            Inscripcion.estado.in_((EstadoInscripcion.PENDIENTE_PAGO, EstadoInscripcion.VENCIDA)),
+            exists().where(CapturaPago.inscripcion_id == Inscripcion.id),
+        )
     return consulta
 
 
@@ -634,3 +653,63 @@ def marcar_evento_procesado(db: Session, evento_id: str) -> None:
         .where(WebhookEvento.proveedor == "mercadopago", WebhookEvento.evento_id == evento_id)
         .values(procesado_en=func.now())
     )
+
+
+# --- Capturas del pago (cambio C-17) ------------------------------------------------------
+
+
+def es_del_apoderado(db: Session, inscripcion_id: int, apoderado_id: int) -> bool:
+    return (
+        db.scalar(
+            select(Inscripcion.id)
+            .join(Alumno, Alumno.id == Inscripcion.alumno_id)
+            .where(Inscripcion.id == inscripcion_id, Alumno.apoderado_id == apoderado_id)
+        )
+        is not None
+    )
+
+
+def contar_capturas(db: Session, inscripcion_id: int) -> int:
+    return (
+        db.scalar(
+            select(func.count())
+            .select_from(CapturaPago)
+            .where(CapturaPago.inscripcion_id == inscripcion_id)
+        )
+        or 0
+    )
+
+
+def captura(db: Session, inscripcion_id: int, captura_id: int) -> CapturaPago | None:
+    return db.scalars(
+        select(CapturaPago)
+        .options(undefer(CapturaPago.contenido))
+        .where(CapturaPago.id == captura_id, CapturaPago.inscripcion_id == inscripcion_id)
+    ).first()
+
+
+def capturas_de(db: Session, inscripcion_ids: Sequence[int]) -> list[CapturaPago]:
+    """Sin la imagen (columna diferida), de la más vieja a la más nueva."""
+    if not inscripcion_ids:
+        return []
+    return list(
+        db.scalars(
+            select(CapturaPago)
+            .where(CapturaPago.inscripcion_id.in_(inscripcion_ids))
+            .order_by(CapturaPago.id)
+        )
+    )
+
+
+def sha256_en_otras_inscripciones(db: Session, capturas: Sequence[CapturaPago]) -> set[str]:
+    """Huellas de estas capturas que también aparecen en otra inscripción."""
+    otras = aliased(CapturaPago)
+    filas = db.execute(
+        select(otras.sha256, otras.inscripcion_id).where(
+            otras.sha256.in_({c.sha256 for c in capturas})
+        )
+    )
+    inscripciones_por_huella: dict[str, set[int]] = {}
+    for huella, inscripcion_id in filas:
+        inscripciones_por_huella.setdefault(huella, set()).add(inscripcion_id)
+    return {h for h, ids in inscripciones_por_huella.items() if len(ids) > 1}
