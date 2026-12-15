@@ -1,0 +1,31 @@
+import { formatoFecha } from '../../lib/formato'
+import type { Inscripcion } from './tipos'
+
+/** Texto del estado tal como lo ve el apoderado (diseño de interfaces §6). */
+export function textoEstado(i: Inscripcion): string {
+  const reservaHasta = new Intl.DateTimeFormat('es-PE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Lima',
+  }).format(new Date(i.reserva_expira_en))
+
+  switch (i.estado) {
+    case 'pendiente_pago':
+      return `Falta pagar · reserva hasta ${reservaHasta}`
+    case 'pendiente_examen':
+      return `Pagado · Examen el ${formatoFecha(i.fecha_inicio)}, ${i.hora_inicio}`
+    case 'matriculada':
+      return ['Matriculado', i.nivel, i.dias].filter(Boolean).join(' · ')
+    case 'vencida':
+      return 'Reserva vencida'
+    case 'en_revision':
+      return 'Pagado · La academia te asignará un horario'
+    case 'anulada':
+      return i.motivo_anulacion ? `Anulada: ${i.motivo_anulacion}` : 'Anulada'
+  }
+}
+
+/** Comprobante en PDF (VG-10): las reservas vencidas y las anuladas no lo tienen. */
+export function tieneComprobante(inscripcion: Inscripcion): boolean {
+  return inscripcion.estado !== 'vencida' && inscripcion.estado !== 'anulada'
+}

@@ -1,0 +1,102 @@
+// Datos simulados para desarrollar sin el backend de VG-8.
+// Siguen la carga inicial del diseño de datos (§8.1): 2 sedes, 3 categorías,
+// 3 niveles y las franjas de la mañana. Los cupos son de ejemplo.
+import type { Oferta } from '../tipos'
+
+export function ofertaSimulada(): Oferta {
+  return {
+    periodo: {
+      nombre: '2027',
+      fecha_inicio_clases: '2027-03-01',
+      fecha_corte_edad: '2027-03-01',
+      minutos_reserva: 30,
+      inscripciones_abiertas: true,
+    },
+    tarifas: { matricula: 3000, mensual: 17000, semestral: null, anual: null },
+    sedes: [
+      { id: 1, nombre: 'Don Bosco', direccion: null },
+      { id: 2, nombre: 'Cayma', direccion: null },
+    ],
+    categorias: [
+      { id: 1, nombre: 'Señoritas 13–17', edad_min: 13, edad_max: 17, sexo: 'F' },
+      { id: 2, nombre: 'Niños 5–9', edad_min: 5, edad_max: 9, sexo: null },
+      { id: 3, nombre: 'Niños 10–12', edad_min: 10, edad_max: 12, sexo: null },
+    ],
+    niveles: [
+      {
+        id: 1,
+        nombre: 'Básico',
+        orden: 1,
+        dias: { codigo: 'MJS', nombre: 'Martes, jueves y sábado' },
+      },
+      {
+        id: 2,
+        nombre: 'Intermedio',
+        orden: 2,
+        dias: { codigo: 'MJS', nombre: 'Martes, jueves y sábado' },
+      },
+      {
+        id: 3,
+        nombre: 'Avanzado',
+        orden: 3,
+        dias: { codigo: 'LMV', nombre: 'Lunes, miércoles y viernes' },
+      },
+    ],
+    franjas: [
+      {
+        id: 1,
+        sede_id: 1,
+        categoria_id: 1,
+        hora_inicio: '08:00',
+        hora_fin: '09:30',
+        turno: 'manana',
+        cupos_libres: 12,
+      },
+      {
+        id: 2,
+        sede_id: 1,
+        categoria_id: 2,
+        hora_inicio: '09:30',
+        hora_fin: '11:00',
+        turno: 'manana',
+        cupos_libres: 0,
+      },
+      {
+        id: 3,
+        sede_id: 1,
+        categoria_id: 3,
+        hora_inicio: '11:00',
+        hora_fin: '11:30',
+        turno: 'manana',
+        cupos_libres: 25,
+      },
+      {
+        id: 4,
+        sede_id: 2,
+        categoria_id: 1,
+        hora_inicio: '08:00',
+        hora_fin: '09:30',
+        turno: 'manana',
+        cupos_libres: 3,
+      },
+      {
+        id: 5,
+        sede_id: 2,
+        categoria_id: 2,
+        hora_inicio: '09:30',
+        hora_fin: '11:00',
+        turno: 'manana',
+        cupos_libres: 40,
+      },
+      {
+        id: 6,
+        sede_id: 2,
+        categoria_id: 3,
+        hora_inicio: '11:00',
+        hora_fin: '11:30',
+        turno: 'manana',
+        cupos_libres: 18,
+      },
+    ],
+  }
+}

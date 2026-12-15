@@ -1,0 +1,196 @@
+// API de inscripciones simulada (VITE_USAR_MOCKS=true), para trabajar sin el backend.
+// Aplica las mismas reglas y errores que el contrato para poder probar el asistente:
+// - DNI 00000000 → ALUMNO_YA_REGISTRADO.
+// - Un DNI con inscripción activa → MATRICULA_DUPLICADA.
+// - Franja sin cupos → CUPO_AGOTADO. Franja de otra categoría → CATEGORIA_INCOMPATIBLE.
+// - "Pagar" vuelve a /pago/exito como si Checkout Pro hubiera aprobado el pago.
+// - "Descargar comprobante" pide al backend el PDF de ejemplo (solo existe en desarrollo).
+// El estado se guarda en sessionStorage para sobrevivir a la redirección del pago.
+import { apiArchivo, ErrorApi } from '../../../api/client'
+import { categoriaPara, edadAFecha } from '../categoria'
+import type { Inscripcion, Oferta, Plan } from '../tipos'
+import type { InscripcionesApi } from '../api'
+import { ofertaSimulada } from './oferta'
+
+// Campos internos que la API real no expone.
+type Interna = Inscripcion & { dni: string; franja_id: number }
+
+interface Estado {
+  oferta: Oferta
+  inscripciones: Interna[]
+}
+
+const CLAVE = 'talentos:simulacion-inscripciones'
+const ACTIVAS = new Set(['pendiente_pago', 'pendiente_examen', 'matriculada', 'en_revision'])
+let estado: Estado | null = null
+
+function leer(): Estado {
+  if (estado) return estado
+  try {
+    const guardado = sessionStorage.getItem(CLAVE)
+    if (guardado) estado = JSON.parse(guardado) as Estado
+  } catch {
+    // Sin almacenamiento: se empieza de cero.
+  }
+  estado ??= { oferta: ofertaSimulada(), inscripciones: [] }
+  return estado
+}
+
+function guardar() {
+  try {
+    sessionStorage.setItem(CLAVE, JSON.stringify(estado))
+  } catch {
+    // Sin almacenamiento: el estado vive solo en memoria.
+  }
+}
+
+/** Para los tests. */
+export function reiniciarSimulacion() {
+  estado = null
+  try {
+    sessionStorage.removeItem(CLAVE)
+  } catch {
+    // ignorar
+  }
+}
+
+const esperar = () =>
+  new Promise((resolver) => setTimeout(resolver, import.meta.env.MODE === 'test' ? 0 : 300))
+
+const error = (status: number, codigo: string, mensaje: string) =>
+  new ErrorApi(status, { codigo, mensaje })
+
+function vencerReservas(e: Estado) {
+  const ahora = Date.now()
+  for (const i of e.inscripciones) {
+    if (i.estado === 'pendiente_pago' && Date.parse(i.reserva_expira_en) <= ahora) {
+      i.estado = 'vencida'
+      const franja = e.oferta.franjas.find((f) => f.id === i.franja_id)
+      if (franja) franja.cupos_libres += 1
+    }
+  }
+}
+
+const publica = ({ dni: _dni, franja_id: _franja, ...inscripcion }: Interna): Inscripcion =>
+  inscripcion
+
+export const apiSimulada: InscripcionesApi = {
+  async obtenerOferta() {
+    await esperar()
+    const e = leer()
+    vencerReservas(e)
+    return structuredClone(e.oferta)
+  },
+
+  async obtenerSugerencias(fechaNacimiento, sexo) {
+    await esperar()
+    const { oferta } = leer()
+    const edad = edadAFecha(fechaNacimiento, oferta.periodo.fecha_corte_edad)
+    const categoria = categoriaPara(oferta.categorias, edad, sexo)
+    const franjas = categoria
+      ? oferta.franjas.filter((f) => f.categoria_id === categoria.id && f.cupos_libres > 0)
+      : []
+    return structuredClone({ edad, categoria, franjas })
+  },
+
+  async crearInscripcion(datos) {
+    await esperar()
+    const e = leer()
+    vencerReservas(e)
+    const { oferta } = e
+    const { alumno } = datos
+
+    if (alumno.dni === '00000000') {
+      throw error(
+        409,
+        'ALUMNO_YA_REGISTRADO',
+        'No pudimos registrar este DNI. Comunícate con la academia.',
+      )
+    }
+    if (e.inscripciones.some((i) => i.dni === alumno.dni && ACTIVAS.has(i.estado))) {
+      throw error(
+        409,
+        'MATRICULA_DUPLICADA',
+        'El alumno ya tiene una matrícula vigente en este periodo.',
+      )
+    }
+    const franja = oferta.franjas.find((f) => f.id === datos.franja_id)
+    const edad = edadAFecha(alumno.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
+    const categoria = categoriaPara(oferta.categorias, edad, alumno.sexo)
+    if (!franja || !categoria || franja.categoria_id !== categoria.id) {
+      throw error(
+        422,
+        'CATEGORIA_INCOMPATIBLE',
+        'La franja elegida no corresponde a la categoría del alumno.',
+      )
+    }
+    if (franja.cupos_libres <= 0) {
+      throw error(409, 'CUPO_AGOTADO', 'La franja ya no tiene cupos disponibles.')
+    }
+    const montoPlan = oferta.tarifas[datos.plan as Plan]
+    if (montoPlan === null) {
+      throw error(422, 'PLAN_SIN_PRECIO', 'El plan elegido aún no tiene precio.')
+    }
+
+    franja.cupos_libres -= 1
+    const id = e.inscripciones.length + 1
+    const inscripcion = {
+      id,
+      dni: alumno.dni,
+      franja_id: franja.id,
+      codigo: `INS-${String(id).padStart(4, '0')}`,
+      periodo: oferta.periodo.nombre,
+      alumno: {
+        nombres: alumno.nombres,
+        apellidos: alumno.apellidos,
+        dni_enmascarado: `${alumno.dni[0]}•••••${alumno.dni.slice(-2)}`,
+      },
+      sede: oferta.sedes.find((s) => s.id === franja.sede_id)?.nombre ?? '',
+      categoria: categoria.nombre,
+      hora_inicio: franja.hora_inicio,
+      hora_fin: franja.hora_fin,
+      plan: datos.plan,
+      estado: 'pendiente_pago' as const,
+      nivel: null,
+      dias: null,
+      monto_matricula_centimos: oferta.tarifas.matricula,
+      monto_plan_centimos: montoPlan,
+      monto_total_centimos: oferta.tarifas.matricula + montoPlan,
+      fecha_inicio: oferta.periodo.fecha_inicio_clases,
+      reserva_expira_en: new Date(
+        Date.now() + oferta.periodo.minutos_reserva * 60_000,
+      ).toISOString(),
+      motivo_anulacion: null,
+    }
+    e.inscripciones.push(inscripcion)
+    guardar()
+    return structuredClone(publica(inscripcion))
+  },
+
+  async listarInscripciones() {
+    await esperar()
+    const e = leer()
+    vencerReservas(e)
+    return e.inscripciones.map((i) => structuredClone(publica(i))).reverse()
+  },
+
+  async iniciarPago(id) {
+    await esperar()
+    const e = leer()
+    vencerReservas(e)
+    const inscripcion = e.inscripciones.find((i) => i.id === id)
+    if (!inscripcion) throw error(404, 'NO_ENCONTRADO', 'La inscripción no existe.')
+    if (inscripcion.estado === 'vencida') {
+      throw error(410, 'RESERVA_VENCIDA', 'La reserva de cupo venció. Vuelve a inscribirte.')
+    }
+    // Simula que Mercado Pago aprobó el pago y notificó por webhook.
+    inscripcion.estado = 'pendiente_examen'
+    guardar()
+    return { init_point: `/pago/exito?external_reference=${id}` }
+  },
+
+  descargarComprobante() {
+    // Con datos de ejemplo: el backend real arma el PDF desde la inscripción.
+    return apiArchivo('/inscripciones/comprobante/ejemplo')
+  },
+}

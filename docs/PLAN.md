@@ -13,7 +13,7 @@ Sistema web para la academia de vóley Talentos AQP (Arequipa, Perú): registro,
 | Base de datos | **PostgreSQL 16** | Transacciones fuertes (pagos), JSONB para payloads de webhooks |
 | Frontend | **React** + Vite + TypeScript | Experiencia del equipo, build rápido |
 | UI de datos | TanStack Query + React Router | Cache de peticiones y rutas protegidas |
-| Pagos | **Mercado Pago** (Checkout Bricks: Card Payment Brick) + SDK `mercadopago` para Python | Único proveedor. Acepta Visa, Mastercard, etc. y Yape |
+| Pagos | **Mercado Pago**: **Checkout Pro** en la Entrega 1 (Checkout Bricks en la versión 2, VG-15) + SDK `mercadopago` para Python | Único proveedor. Acepta Visa, Mastercard, etc. y Yape |
 | Auth | OAuth 2.0 / OpenID Connect con **Google** + correo y contraseña (Argon2) | Requisito del cliente |
 | Infra local | Docker Compose (api, web, db) | Entorno igual para todo el equipo |
 | CI | GitHub Actions (lint + tests en cada PR) | Calidad antes de merge |
@@ -65,6 +65,8 @@ flowchart LR
 
 ## 4. Pagos con Mercado Pago
 
+> **Entrega 1 (decisión del equipo, 14-dic):** se usa **Checkout Pro**. El backend crea una preferencia con el monto del servidor y `external_reference` = id de la inscripción; el apoderado paga en la página de Mercado Pago (Yape o tarjeta) y vuelve por las `back_urls`. El pago se confirma por webhook. También se registra el pago manual (Yape directo o transferencia). Lo que sigue describe la **versión 2** con Bricks (VG-15).
+
 - El formulario de tarjeta es el **Card Payment Brick**: los campos viven en un iframe de Mercado Pago, el navegador recibe un **token** y el backend cobra con ese token. El servidor **nunca** ve ni guarda el número de tarjeta (PCI SAQ-A).
 - **Tarjetas guardadas**: cada apoderado se crea como *Customer* en Mercado Pago (`usuarios.mp_customer_id`). El Brick muestra sus tarjetas y solo pide CVV.
 - **Yape** también disponible desde el Brick / Payment Brick.
@@ -75,6 +77,8 @@ flowchart LR
 Docs: https://www.mercadopago.com/developers/en/docs/checkout-bricks/payment-brick/introduction · https://www.mercadopago.com.ar/developers/es/docs/checkout-bricks/payment-brick/advanced-features/customers-cards
 
 ## 5. Modelo de datos preliminar
+
+> **Modelo vigente:** [`docs/inscripciones/03-diseno-datos.md`](inscripciones/03-diseno-datos.md) (v0.2), implementado en VG-5. La tabla de abajo es el esbozo inicial.
 
 | Tabla | Campos clave |
 |---|---|
@@ -102,7 +106,7 @@ Docs: https://www.mercadopago.com/developers/en/docs/checkout-bricks/payment-bri
 1. **Base (avance 14-dic):** este documento + esqueleto del repo (`backend/`, `frontend/`, `docker-compose.yml`, `.env.example`, CI). Rama `develop` creada.
 2. **Autenticación:** registro/login con correo, login con Google, refresh con sesiones en BD, roles, pantallas de login/registro.
 3. **Horarios:** CRUD de categorías y horarios (admin), inscripción de alumnos con control de cupo, vista de horarios para apoderados.
-4. **Pagos:** planes/cuotas, Card Payment Brick con tarjetas guardadas y Yape, webhooks, historial de pagos y panel admin.
+4. **Pagos:** Entrega 1 con Checkout Pro (Yape y tarjeta), webhook y pago manual; versión 2 con Card Payment Brick, tarjetas guardadas y suscripciones (VG-15).
 
 ## 8. Pendiente con la academia
 
