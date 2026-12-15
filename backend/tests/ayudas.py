@@ -49,6 +49,13 @@ def franja_id(sede: str = "Don Bosco", categoria: str = "Señoritas 13–17") ->
     return int(franja_id)
 
 
+def nivel_id(nombre: str = "Básico") -> int:
+    with SessionLocal() as db:
+        valor = db.scalar(text("SELECT id FROM niveles WHERE nombre = :n"), {"n": nombre})
+    assert valor is not None
+    return int(valor)
+
+
 def llenar(periodo_id: int, franja_id: int, n: int, estado: str, minutos: int = 30) -> None:
     """Inserta ``n`` inscripciones de otros alumnos en la franja (``minutos`` < 0: vencidas)."""
     with SessionLocal() as db:
@@ -105,6 +112,7 @@ def cuerpo(**cambios: Any) -> dict[str, Any]:
     cuerpo: dict[str, Any] = {
         "alumno": alumno,
         "franja_id": franja_id(),
+        "nivel_id": nivel_id(),
         "plan": "mensual",
         "consentimiento": {
             "parentesco": "madre",

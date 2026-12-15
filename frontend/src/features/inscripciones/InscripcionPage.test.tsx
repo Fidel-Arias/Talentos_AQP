@@ -59,6 +59,7 @@ async function completarHastaReservar(dni?: string) {
   await screen.findByRole('heading', { name: 'Horario y plan' })
   // La franja 1 llega preseleccionada desde la oferta (?franja=1).
   expect(await screen.findByLabelText(/08:00–09:30/)).toBeChecked()
+  fireEvent.click(screen.getByLabelText(/Básico/))
   fireEvent.click(screen.getByLabelText(/Mensual/))
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
   await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
@@ -156,6 +157,7 @@ describe('InscripcionPage', () => {
     await completarPasoAlumno()
     await screen.findByRole('heading', { name: 'Horario y plan' })
     fireEvent.click(await screen.findByLabelText(/Mensual/))
+    fireEvent.click(screen.getByLabelText(/Básico/))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByText(/separamos su cupo por 24 horas\./)).toBeInTheDocument()
   })
@@ -172,6 +174,24 @@ describe('InscripcionPage', () => {
     expect(screen.queryByText(/Mercado Pago/)).not.toBeInTheDocument()
   })
 
+  it('pide el nivel y muestra los cupos de sus días', async () => {
+    const crear = vi.spyOn(inscripcionesApi, 'crearInscripcion')
+    renderizar(<InscripcionPage />)
+    await completarPasoAlumno()
+    await screen.findByRole('heading', { name: 'Horario y plan' })
+    fireEvent.click(await screen.findByLabelText(/Mensual/))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige el nivel del alumno.')
+
+    fireEvent.click(screen.getByLabelText(/Avanzado/))
+    expect(screen.getByText(/Entrena lunes, miércoles y viernes/)).toBeInTheDocument()
+    // Franja 1 de la simulación: 12 cupos, 6 por grupo de días.
+    expect(screen.getByLabelText(/08:00–09:30/)).toHaveAccessibleName(/6 cupos/)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
+    expect(crear).not.toHaveBeenCalled()
+  })
+
   it('ante CUPO_AGOTADO vuelve al paso de horario con un mensaje claro', async () => {
     vi.spyOn(inscripcionesApi, 'crearInscripcion').mockRejectedValue(
       new ErrorApi(409, { codigo: 'CUPO_AGOTADO', mensaje: 'La franja ya no tiene cupos.' }),
@@ -181,7 +201,7 @@ describe('InscripcionPage', () => {
     await completarHastaReservar()
 
     expect(await screen.findByRole('heading', { name: 'Horario y plan' })).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Esta franja se llenó hace un momento')
+    expect(screen.getByRole('alert')).toHaveTextContent('Esta franja se llenó para ese nivel')
     expect(screen.getByLabelText(/08:00–09:30/)).not.toBeChecked()
   })
 
@@ -208,6 +228,7 @@ describe('InscripcionPage', () => {
         sexo: 'F',
       },
       franja_id: 4,
+      nivel_id: 1,
       plan: 'mensual',
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     })
@@ -240,6 +261,7 @@ describe('MisInscripcionesPage', () => {
         sexo: 'M',
       },
       franja_id: 5,
+      nivel_id: 1,
       plan: 'mensual',
       consentimiento: { parentesco: 'padre', declara_representacion: true, version: '2027-01' },
     })

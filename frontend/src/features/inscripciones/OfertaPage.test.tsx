@@ -23,17 +23,21 @@ describe('OfertaPage', () => {
   it('muestra las franjas de la sede elegida con sus cupos', async () => {
     renderizar()
     await screen.findByRole('heading', { name: 'Horarios y cupos' })
-    // Don Bosco (primera sede): 12 cupos, sin cupos y 25 cupos.
+    // Don Bosco (primera sede). Los cupos se muestran por grupo de días: la franja de
+    // 12 cupos de la simulación tiene 6 en Lun-Mié-Vie y 6 en Mar-Jue-Sáb.
     expect(screen.getByRole('button', { name: 'Don Bosco' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
-    expect(screen.getByText('12 cupos libres')).toBeInTheDocument()
+    expect(screen.getAllByText('6 cupos libres')).toHaveLength(2)
+    expect(screen.getAllByText('Lun-Mié-Vie:').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Mar-Jue-Sáb:').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Sin cupos').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Cayma' }))
-    expect(screen.getByText('Últimos 3 cupos')).toBeInTheDocument()
-    expect(screen.queryByText('12 cupos libres')).not.toBeInTheDocument()
+    expect(screen.getByText('Últimos 2 cupos')).toBeInTheDocument()
+    expect(screen.getByText('Último cupo')).toBeInTheDocument()
+    expect(screen.queryByText('6 cupos libres')).not.toBeInTheDocument()
   })
 
   it('muestra la tarde solo en Don Bosco (niños de 6 a 11 años)', async () => {

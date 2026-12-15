@@ -148,6 +148,36 @@ def capacidad_por_franja(db: Session, franja_ids: Sequence[int]) -> dict[int, in
     return {franja_id: int(total) for franja_id, total in filas}
 
 
+def capacidad_por_horario(db: Session, horario_ids: Sequence[int]) -> dict[int, int]:
+    """Capacidad de las canchas activas de cada horario (p. ej., 2 canchas × 15 = 30)."""
+    filas = db.execute(
+        select(HorarioCancha.horario_id, func.sum(Cancha.capacidad))
+        .join(Cancha, Cancha.id == HorarioCancha.cancha_id)
+        .where(HorarioCancha.horario_id.in_(horario_ids), Cancha.activa)
+        .group_by(HorarioCancha.horario_id)
+    )
+    return {horario_id: int(total) for horario_id, total in filas}
+
+
+def ocupacion_por_horario(
+    db: Session, periodo_id: int, horario_ids: Sequence[int]
+) -> dict[int, int]:
+    filas = db.execute(
+        select(Inscripcion.horario_id, func.count())
+        .where(
+            Inscripcion.periodo_id == periodo_id,
+            Inscripcion.horario_id.in_(horario_ids),
+            _ocupa_cupo(),
+        )
+        .group_by(Inscripcion.horario_id)
+    )
+    return {horario_id: total for horario_id, total in filas if horario_id is not None}
+
+
+def horarios_activos(db: Session, franja_ids: Sequence[int]) -> list[tuple[Horario, GrupoDias]]:
+    return [(h, g) for h, g in horarios_de_franjas(db, franja_ids) if h.activo]
+
+
 def ocupacion_por_franja(db: Session, periodo_id: int, franja_ids: Sequence[int]) -> dict[int, int]:
     filas = db.execute(
         select(Inscripcion.franja_id, func.count())

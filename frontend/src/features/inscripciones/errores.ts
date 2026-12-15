@@ -9,7 +9,7 @@ export interface ErrorInscripcion {
 
 const MENSAJES: Record<string, ErrorInscripcion> = {
   CUPO_AGOTADO: {
-    mensaje: 'Esta franja se llenó hace un momento. Elige otra franja.',
+    mensaje: 'Esta franja se llenó para ese nivel hace un momento. Elige otra franja.',
     accion: 'volver_horario',
   },
   MATRICULA_DUPLICADA: {
@@ -18,6 +18,10 @@ const MENSAJES: Record<string, ErrorInscripcion> = {
   },
   CATEGORIA_INCOMPATIBLE: {
     mensaje: 'Esta franja no corresponde a la edad del alumno. Elige otra franja.',
+    accion: 'volver_horario',
+  },
+  NIVEL_SIN_HORARIO: {
+    mensaje: 'Ese nivel no entrena en la franja elegida. Elige otro nivel u otra franja.',
     accion: 'volver_horario',
   },
   ALUMNO_YA_REGISTRADO: {

@@ -129,7 +129,11 @@ function AsignarHorarioForm({
   const dias = horarios.find((h) => h.id === horarioId)?.dias
   const niveles = oferta?.niveles.filter((n) => n.dias.codigo === dias?.codigo) ?? []
   const [nivelId, setNivelId] = useState(0)
-  const nivelElegido = niveles.some((n) => n.id === nivelId) ? nivelId : (niveles[0]?.id ?? 0)
+  // Por defecto, el nivel que eligió el apoderado al matricular (el examen puede cambiarlo).
+  const nivelInicial = niveles.find((n) => n.nombre === inscripcion.nivel)?.id
+  const nivelElegido = niveles.some((n) => n.id === nivelId)
+    ? nivelId
+    : (nivelInicial ?? niveles[0]?.id ?? 0)
 
   function enviar(e: FormEvent) {
     e.preventDefault()

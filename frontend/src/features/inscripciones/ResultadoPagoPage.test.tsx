@@ -276,6 +276,7 @@ describe('API simulada: contrato de POST /inscripciones/{id}/pagos', () => {
         sexo: categoria.sexo ?? 'F',
       },
       franja_id: franja.id,
+      nivel_id: 3,
       plan: 'mensual',
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     })

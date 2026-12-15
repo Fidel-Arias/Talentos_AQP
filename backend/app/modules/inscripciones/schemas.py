@@ -22,7 +22,7 @@ from app.modules.inscripciones.models.enums import (
 )
 
 Hora = Annotated[str, StringConstraints(pattern=r"^\d{2}:\d{2}$")]  # "08:00", hora de Lima
-Turno = Literal["manana", "tarde"]
+Turno = Literal["manana", "tarde", "noche"]
 
 # --- Oferta (público) -------------------------------------------------------------------
 
@@ -70,6 +70,14 @@ class NivelOferta(BaseModel):
     dias: DiasNivel
 
 
+class HorarioOferta(BaseModel):
+    """Grupo de días de una franja. El nivel que elige el apoderado decide cuál le toca."""
+
+    id: int
+    dias: DiasNivel
+    cupos_libres: int
+
+
 class FranjaOferta(BaseModel):
     id: int
     sede_id: int
@@ -77,7 +85,8 @@ class FranjaOferta(BaseModel):
     hora_inicio: Hora
     hora_fin: Hora
     turno: Turno
-    cupos_libres: int
+    cupos_libres: int  # de toda la franja (suma de sus horarios)
+    horarios: list[HorarioOferta]
 
 
 class Oferta(BaseModel):
@@ -125,6 +134,9 @@ class NuevaInscripcion(BaseModel):
 
     alumno: AlumnoNuevo
     franja_id: int
+    # El apoderado elige el nivel; sus días deciden el horario y el cupo que se reserva.
+    # El examen del primer día puede corregirlo (el admin reasigna en el panel).
+    nivel_id: int
     plan: Plan
     consentimiento: ConsentimientoEntrada
 

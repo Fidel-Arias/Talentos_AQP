@@ -4,7 +4,7 @@
 import type { Oferta } from '../tipos'
 
 export function ofertaSimulada(): Oferta {
-  return {
+  const oferta: Oferta = {
     periodo: {
       nombre: '2027',
       fecha_inicio_clases: '2027-03-01',
@@ -52,6 +52,7 @@ export function ofertaSimulada(): Oferta {
         hora_fin: '09:30',
         turno: 'manana',
         cupos_libres: 12,
+        horarios: [],
       },
       {
         id: 2,
@@ -61,6 +62,7 @@ export function ofertaSimulada(): Oferta {
         hora_fin: '11:00',
         turno: 'manana',
         cupos_libres: 0,
+        horarios: [],
       },
       {
         id: 3,
@@ -70,6 +72,7 @@ export function ofertaSimulada(): Oferta {
         hora_fin: '11:30',
         turno: 'manana',
         cupos_libres: 25,
+        horarios: [],
       },
       {
         id: 4,
@@ -79,6 +82,7 @@ export function ofertaSimulada(): Oferta {
         hora_fin: '09:30',
         turno: 'manana',
         cupos_libres: 3,
+        horarios: [],
       },
       {
         id: 5,
@@ -88,6 +92,7 @@ export function ofertaSimulada(): Oferta {
         hora_fin: '11:00',
         turno: 'manana',
         cupos_libres: 40,
+        horarios: [],
       },
       {
         id: 6,
@@ -97,6 +102,7 @@ export function ofertaSimulada(): Oferta {
         hora_fin: '11:30',
         turno: 'manana',
         cupos_libres: 18,
+        horarios: [],
       },
       {
         id: 7,
@@ -106,7 +112,24 @@ export function ofertaSimulada(): Oferta {
         hora_fin: '15:00',
         turno: 'tarde',
         cupos_libres: 120,
+        horarios: [],
       },
     ],
   }
+  // Cada franja con sus dos grupos de días; el cupo de ejemplo se reparte entre ambos.
+  for (const f of oferta.franjas) {
+    f.horarios = [
+      {
+        id: f.id * 10 + 1,
+        dias: { codigo: 'LMV', nombre: 'Lunes, miércoles y viernes' },
+        cupos_libres: Math.ceil(f.cupos_libres / 2),
+      },
+      {
+        id: f.id * 10 + 2,
+        dias: { codigo: 'MJS', nombre: 'Martes, jueves y sábado' },
+        cupos_libres: Math.floor(f.cupos_libres / 2),
+      },
+    ]
+  }
+  return oferta
 }

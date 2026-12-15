@@ -14,7 +14,7 @@ import type { InscripcionesApi } from '../api'
 import { ofertaSimulada } from './oferta'
 
 // Campos internos que la API real no expone.
-type Interna = Inscripcion & { dni: string; franja_id: number }
+type Interna = Inscripcion & { dni: string; franja_id: number; horario_id: number }
 
 interface Estado {
   oferta: Oferta
@@ -68,12 +68,18 @@ function vencerReservas(e: Estado) {
       i.estado = 'vencida'
       const franja = e.oferta.franjas.find((f) => f.id === i.franja_id)
       if (franja) franja.cupos_libres += 1
+      const horario = franja?.horarios.find((h) => h.id === i.horario_id)
+      if (horario) horario.cupos_libres += 1
     }
   }
 }
 
-const publica = ({ dni: _dni, franja_id: _franja, ...inscripcion }: Interna): Inscripcion =>
-  inscripcion
+const publica = ({
+  dni: _dni,
+  franja_id: _franja,
+  horario_id: _horario,
+  ...inscripcion
+}: Interna): Inscripcion => inscripcion
 
 export const apiSimulada: InscripcionesApi = {
   async obtenerOferta() {
@@ -126,8 +132,17 @@ export const apiSimulada: InscripcionesApi = {
         'La franja elegida no corresponde a la categoría del alumno.',
       )
     }
-    if (franja.cupos_libres <= 0) {
-      throw error(409, 'CUPO_AGOTADO', 'La franja ya no tiene cupos disponibles.')
+    const nivel = oferta.niveles.find((n) => n.id === datos.nivel_id)
+    const horario = franja.horarios.find((h) => h.dias.codigo === nivel?.dias.codigo)
+    if (!nivel || !horario) {
+      throw error(
+        422,
+        'NIVEL_SIN_HORARIO',
+        'Ese nivel no entrena en la franja elegida. Elige otro nivel u otra franja.',
+      )
+    }
+    if (franja.cupos_libres <= 0 || horario.cupos_libres <= 0) {
+      throw error(409, 'CUPO_AGOTADO', 'Ya no hay cupos para ese nivel en la franja elegida.')
     }
     const montoPlan = oferta.tarifas[datos.plan as Plan]
     if (montoPlan === null) {
@@ -135,11 +150,13 @@ export const apiSimulada: InscripcionesApi = {
     }
 
     franja.cupos_libres -= 1
+    horario.cupos_libres -= 1
     const id = e.inscripciones.length + 1
     const inscripcion = {
       id,
       dni: alumno.dni,
       franja_id: franja.id,
+      horario_id: horario.id,
       codigo: `INS-${String(id).padStart(4, '0')}`,
       periodo: oferta.periodo.nombre,
       alumno: {
@@ -153,8 +170,8 @@ export const apiSimulada: InscripcionesApi = {
       hora_fin: franja.hora_fin,
       plan: datos.plan,
       estado: 'pendiente_pago' as const,
-      nivel: null,
-      dias: null,
+      nivel: nivel.nombre,
+      dias: nivel.dias.nombre,
       monto_matricula_centimos: oferta.tarifas.matricula,
       monto_plan_centimos: montoPlan,
       monto_total_centimos: oferta.tarifas.matricula + montoPlan,
