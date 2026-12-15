@@ -31,8 +31,9 @@ describe('rutas', () => {
       ),
     )
     renderRuta('/')
-    expect(await screen.findByText('API conectada')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Talentos AQP')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Talentos AQP')
+    // El estado técnico de la API no se muestra a las familias
+    expect(screen.queryByText(/API conectada/)).not.toBeInTheDocument()
   })
 
   it('pide iniciar sesión para matricular', async () => {

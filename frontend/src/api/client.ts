@@ -51,8 +51,28 @@ let tokenAcceso: string | null = null
 type Oyente = (sesion: RespuestaToken | null) => void
 const oyentes = new Set<Oyente>()
 
+// Marca (sin datos ni tokens) de que este navegador inició sesión. La cookie de refresh es
+// httpOnly y JavaScript no puede verla: sin esta marca, cada visita anónima pediría un
+// refresh que el backend rechaza con 401 y el navegador lo anota en la consola.
+const MARCA_SESION = 'talentos.hay-sesion'
+
+/** ¿Vale la pena pedir un refresh al cargar la página? */
+export function puedeHaberSesion(): boolean {
+  try {
+    return localStorage.getItem(MARCA_SESION) === '1'
+  } catch {
+    return true // almacenamiento bloqueado: se intenta igual, como antes
+  }
+}
+
 export function fijarSesion(sesion: RespuestaToken | null) {
   tokenAcceso = sesion?.access_token ?? null
+  try {
+    if (sesion) localStorage.setItem(MARCA_SESION, '1')
+    else localStorage.removeItem(MARCA_SESION)
+  } catch {
+    // Modo privado o almacenamiento bloqueado: la sesión funciona igual
+  }
   oyentes.forEach((oyente) => oyente(sesion))
 }
 

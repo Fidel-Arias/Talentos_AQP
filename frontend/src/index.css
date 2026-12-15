@@ -1,8 +1,9 @@
 /*
- * Sistema visual de Talentos AQP (VG-31): plano y sencillo.
- * Blanco de fondo, azul para el texto y amarillo solo para la acción principal.
- * Sin sombras ni degradados; las secciones se separan con espacio y líneas finas.
- * Pensado primero para celular (RNF-07: desde 360 px). Colores y fuentes: styles/marca.css.
+ * Sistema visual de Talentos AQP (VG-31).
+ * Idea: la camiseta del club. Bloques azules de lado a lado, títulos grandes y condensados,
+ * amarillo solo para la acción principal y la malla de una red de vóley como único adorno.
+ * Plano: sin sombras ni degradados de color. Pensado primero para celular (RNF-07: desde 360 px).
+ * Colores y fuentes: styles/marca.css.
  */
 @import './styles/marca.css';
 
@@ -29,8 +30,16 @@
   --e-6: 2.5rem;
   --e-7: 4rem;
 
+  --ancho: 1080px;
+  /* Margen lateral que alinea los bloques de lado a lado con el contenido centrado */
+  --borde-pagina: max(var(--e-4), calc(50vw - var(--ancho) / 2 + var(--e-4)));
   --radio: 6px;
   --alto-tactil: 44px;
+
+  /* Malla de una red de vóley: el único adorno del sitio */
+  --malla:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 7%) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 7%) 0 1px, transparent 1px 22px);
 
   font-family: var(--fuente);
   line-height: 1.55;
@@ -49,6 +58,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 #root {
@@ -62,26 +72,26 @@ h2,
 h3 {
   font-family: var(--fuente-titulos);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1;
   color: var(--azul);
   text-transform: uppercase;
-  letter-spacing: 0.01em;
 }
 
 h1 {
-  font-size: clamp(2.4rem, 9vw, 4rem);
+  font-size: clamp(2.6rem, 10vw, 5rem);
   margin: 0 0 var(--e-4);
 }
 
 h2 {
-  font-size: clamp(1.6rem, 5vw, 2rem);
-  margin: 0 0 var(--e-4);
+  font-size: clamp(1.8rem, 6vw, 2.5rem);
+  margin: 0 0 var(--e-5);
 }
 
 h3 {
   font-size: 1.2rem;
   margin: var(--e-5) 0 var(--e-2);
   color: var(--texto-suave);
+  letter-spacing: 0.04em;
 }
 
 a {
@@ -90,8 +100,15 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--celeste);
+  outline: 3px solid var(--azul);
   outline-offset: 2px;
+}
+
+/* Sobre fondos azules el foco pasa a amarillo */
+.cabecera :focus-visible,
+.portada :focus-visible,
+.pie :focus-visible {
+  outline-color: var(--amarillo);
 }
 
 /* Títulos que reciben el foco por código al cambiar de paso: sin marco */
@@ -105,19 +122,24 @@ img {
 }
 
 /* ── 3. Cabecera, contenido y pie ─────────────────────────────────────── */
+
+/* Cabecera fija: escudo y nombre, menú y "Matricular" siempre a mano */
 .cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--e-2) var(--e-4);
-  padding: var(--e-2) var(--e-4);
-  border-bottom: 1px solid var(--linea);
-  background: #fff;
+  gap: var(--e-2) var(--e-3);
+  min-height: 64px;
+  padding: var(--e-2) var(--borde-pagina);
+  border-bottom: 4px solid var(--amarillo);
+  background: var(--azul);
 }
 
 .cabecera a {
-  color: var(--texto);
+  color: #fff;
   text-decoration: none;
   font-weight: 600;
 }
@@ -126,36 +148,24 @@ img {
   display: inline-flex;
   align-items: center;
   gap: var(--e-2);
+  margin-right: auto;
   font-family: var(--fuente-titulos);
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   font-weight: 700;
+  line-height: 1;
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
 
-.cabecera .marca {
-  color: var(--azul);
-}
-
 .marca img {
-  width: auto;
-  height: 48px;
-}
-
-.cabecera nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-1) var(--e-4);
-}
-
-.cabecera nav a:not(.boton):hover {
-  color: var(--azul);
-  text-decoration: underline;
-}
-
-.usuario {
-  color: var(--texto-suave);
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border: 2px solid var(--amarillo);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+  box-shadow: 0 2px 8px rgb(35 33 94 / 24%);
 }
 
 .cabecera .boton {
@@ -163,41 +173,253 @@ img {
   padding: var(--e-1) var(--e-4);
 }
 
-@media (max-width: 480px) {
-  .usuario {
+/* Botón de menú (solo celular): tres rayas que pasan a una X */
+.boton-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alto-tactil);
+  height: var(--alto-tactil);
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-radius: var(--radio);
+  background: none;
+  cursor: pointer;
+}
+
+.icono-menu,
+.icono-menu::before,
+.icono-menu::after {
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.icono-menu {
+  position: relative;
+}
+
+.icono-menu::before,
+.icono-menu::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+
+.icono-menu::before {
+  top: -6px;
+}
+
+.icono-menu::after {
+  top: 6px;
+}
+
+.cabecera[data-abierto='true'] .icono-menu {
+  background: transparent;
+}
+
+.cabecera[data-abierto='true'] .icono-menu::before {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.cabecera[data-abierto='true'] .icono-menu::after {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Menú: en celular, panel desplegable a lo ancho */
+.cabecera nav {
+  display: none;
+  flex-basis: 100%;
+  flex-direction: column;
+  padding: var(--e-2) 0 var(--e-3);
+  border-top: 1px solid rgb(255 255 255 / 20%);
+}
+
+.cabecera[data-abierto='true'] nav {
+  display: flex;
+}
+
+.cabecera nav a,
+.cabecera nav .enlace,
+.cabecera nav .usuario {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+}
+
+.cabecera nav a {
+  border-bottom: 3px solid transparent;
+}
+
+.cabecera nav a[aria-current='page'] {
+  border-bottom-color: var(--amarillo);
+}
+
+.cabecera nav a:hover {
+  color: var(--amarillo);
+}
+
+.usuario {
+  gap: var(--e-2);
+  color: var(--sobre-azul);
+}
+
+.inicial {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--amarillo);
+  color: var(--azul-oscuro);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.cabecera .enlace {
+  color: #fff;
+  text-decoration: none;
+}
+
+.cabecera .enlace:hover {
+  color: var(--amarillo);
+}
+
+/* En PC el menú va en línea, entre el nombre y "Matricular" */
+@media (min-width: 768px) {
+  .boton-menu {
     display: none;
   }
 
+  .cabecera nav,
+  .cabecera[data-abierto='true'] nav {
+    display: flex;
+    flex-basis: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--e-5);
+    order: 1;
+    padding: 0;
+    border: 0;
+  }
+
+  .cabecera .boton-matricular {
+    order: 2;
+    margin-left: var(--e-3);
+  }
+
+  .cabecera nav a {
+    min-height: 40px;
+  }
+
+  .cabecera nav .usuario {
+    padding-left: var(--e-5);
+    border-left: 1px solid rgb(255 255 255 / 25%);
+  }
+}
+
+@media (max-width: 400px) {
+  .marca {
+    font-size: 1.3rem;
+  }
+
   .marca img {
-    height: 40px;
+    width: 38px;
+    height: 38px;
   }
 }
 
 .contenido {
   flex: 1;
   width: 100%;
-  max-width: 1080px;
+  max-width: var(--ancho);
   margin: 0 auto;
-  padding: var(--e-5) var(--e-4) var(--e-7);
+  padding: var(--e-6) var(--e-4) var(--e-7);
+}
+
+/* La landing empieza pegada a la cabecera */
+.contenido:has(> .oferta) {
+  padding-top: 0;
 }
 
 .pie {
+  border-top: 6px solid var(--amarillo);
+  background: var(--azul-oscuro);
+  color: var(--sobre-azul);
+}
+
+.pie-columnas {
+  display: grid;
+  gap: var(--e-5);
+  max-width: var(--ancho);
+  margin: 0 auto;
+  padding: var(--e-6) var(--e-4) var(--e-5);
+}
+
+@media (min-width: 768px) {
+  .pie-columnas {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+
+.pie-marca {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--e-2);
-  padding: var(--e-5) var(--e-4);
-  background: var(--azul);
+  align-items: center;
+  gap: var(--e-4);
+}
+
+.pie-marca img {
+  width: 56px;
+  flex-shrink: 0;
+}
+
+.pie-marca strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
   color: #fff;
-  font-size: 0.9rem;
+  text-transform: uppercase;
 }
 
 .pie p {
   margin: 0;
 }
 
-.estado-api {
-  color: #cfe3f5;
+.pie h2 {
+  margin: 0 0 var(--e-2);
+  font-size: 1.1rem;
+  color: var(--amarillo);
+  letter-spacing: 0.06em;
+}
+
+.pie ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pie li {
+  padding: var(--e-1) 0;
+}
+
+.pie a {
+  color: #fff;
+}
+
+.pie-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--e-2);
+  max-width: var(--ancho);
+  margin: 0 auto;
+  padding: var(--e-4);
+  border-top: 1px solid rgb(255 255 255 / 15%);
+}
+
+.pie small {
+  color: var(--sobre-azul);
 }
 
 /* ── 4. Componentes base ──────────────────────────────────────────────── */
@@ -255,9 +477,9 @@ button.boton:disabled {
 
 .cabecera .boton:hover,
 .portada .boton:hover {
-  border-color: var(--azul);
-  background: var(--azul);
-  color: #fff;
+  border-color: #fff;
+  background: #fff;
+  color: var(--azul);
 }
 
 .boton-peligro,
@@ -317,7 +539,7 @@ small.error {
   color: var(--peligro);
 }
 
-/* Avisos: texto con una barra de color a la izquierda, sin cajas */
+/* Avisos: barra de color a la izquierda */
 .info,
 .aviso,
 .alerta-error,
@@ -403,42 +625,52 @@ small.error {
 }
 
 /* ── 5. Landing (VG-6, P-01) ──────────────────────────────────────────── */
-.oferta > section + section {
-  margin-top: var(--e-6);
-  padding-top: var(--e-6);
-  border-top: 1px solid var(--linea);
+.oferta {
+  counter-reset: seccion;
 }
 
+.oferta > section:not(.portada) {
+  margin-top: var(--e-7);
+}
+
+/* Títulos de sección numerados: 01, 02, 03 */
+.oferta > section:not(.portada) > h2::before {
+  counter-increment: seccion;
+  content: counter(seccion, decimal-leading-zero);
+  display: block;
+  margin-bottom: var(--e-1);
+  font-size: 1rem;
+  color: var(--celeste-texto);
+  letter-spacing: 0.1em;
+}
+
+/* Portada: bloque azul de lado a lado con la malla de la red */
 .portada {
   display: grid;
   gap: var(--e-5);
   align-items: center;
-}
-
-/* Escudo grande solo en pantallas anchas; en celular ya está en la cabecera */
-.escudo-portada {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .escudo-portada {
-    display: block;
-    justify-self: center;
-    width: auto;
-    max-height: 360px;
-  }
+  margin-inline: calc(50% - 50vw);
+  padding: var(--e-6) var(--borde-pagina) var(--e-7);
+  border-bottom: 6px solid var(--amarillo);
+  background: var(--malla), var(--azul);
+  color: #fff;
 }
 
 .portada h1 {
-  margin-bottom: var(--e-3);
+  color: #fff;
 }
 
-/* "Inscripciones abiertas" con un punto amarillo, sin caja */
+.portada h1 span {
+  display: block;
+  color: var(--amarillo);
+  white-space: nowrap;
+}
+
 .estado-inscripciones {
   display: flex;
   align-items: center;
   gap: var(--e-2);
-  margin: 0 0 var(--e-3);
+  margin: 0 0 var(--e-4);
   font-weight: 700;
   color: var(--azul);
 }
@@ -455,62 +687,97 @@ small.error {
   max-width: 34rem;
   margin: 0 0 var(--e-4);
   font-size: 1.1rem;
+  color: var(--sobre-azul);
+}
+
+.portada .estado-inscripciones {
+  color: #fff;
 }
 
 .portada .boton {
   padding-inline: var(--e-6);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
 }
 
 .destacados {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--e-1) var(--e-4);
-  margin: 0 0 var(--e-5);
-  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e-3) var(--e-4);
+  max-width: 34rem;
+  margin: var(--e-2) 0 var(--e-5);
+  padding: var(--e-4) 0 0;
+  border-top: 1px solid rgb(255 255 255 / 20%);
   list-style: none;
   font-weight: 600;
-  color: var(--texto-suave);
+  color: #fff;
+}
+
+@media (max-width: 480px) {
+  .destacados {
+    grid-template-columns: 1fr;
+  }
 }
 
 .destacados li {
-  display: flex;
-  align-items: center;
-  gap: var(--e-2);
+  padding-left: var(--e-3);
+  border-left: 3px solid var(--celeste);
+  line-height: 1.3;
 }
 
-.destacados li::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  background: var(--celeste);
+.escudo-portada {
+  display: none;
+}
+
+.contenedor-escudo {
+  display: none;
 }
 
 @media (min-width: 768px) {
   .portada {
-    grid-template-columns: 1.1fr 1fr;
-    gap: var(--e-6);
-    padding: var(--e-5) 0;
+    grid-template-columns: 1.3fr 1fr;
+    padding-block: var(--e-7);
+  }
+
+  .contenedor-escudo {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 340px;
+    height: 340px;
+    padding: 14px;
+    border: 7px solid var(--amarillo);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 96%);
+    box-shadow:
+      0 18px 38px rgb(35 33 94 / 28%),
+      0 0 0 12px rgb(255 255 255 / 10%);
+  }
+
+  .escudo-portada {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 10px rgb(35 33 94 / 18%));
   }
 }
 
 .selector-sede {
   display: flex;
-  gap: var(--e-5);
+  gap: var(--e-2);
   margin-bottom: var(--e-2);
-  border-bottom: 1px solid var(--linea);
 }
 
 .selector-sede button {
   min-height: var(--alto-tactil);
-  margin-bottom: -1px;
-  padding: var(--e-2) 0;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
-  color: var(--texto-suave);
+  padding: var(--e-1) var(--e-5);
+  border: 2px solid var(--azul);
+  border-bottom-width: 5px;
+  border-radius: var(--radio);
+  background: #fff;
+  color: var(--azul);
   font-family: var(--fuente-titulos);
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
@@ -518,14 +785,16 @@ small.error {
 
 .selector-sede button[aria-pressed='true'] {
   border-bottom-color: var(--amarillo);
-  color: var(--azul);
+  background: var(--azul);
+  color: #fff;
 }
 
-/* Franjas: filas de una lista, no tarjetas */
+/* Franjas: filas de una lista */
 .lista-franjas {
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 2px solid var(--azul);
 }
 
 .tarjeta-franja {
@@ -544,6 +813,13 @@ small.error {
   gap: 0 var(--e-3);
 }
 
+.tarjeta-franja strong {
+  font-family: var(--fuente-titulos);
+  font-size: 1.35rem;
+  color: var(--azul);
+  text-transform: uppercase;
+}
+
 .tarjeta-franja .cupos {
   grid-column: 1;
 }
@@ -556,6 +832,7 @@ small.error {
 
 .horas {
   font-variant-numeric: tabular-nums;
+  font-weight: 600;
   color: var(--texto-suave);
 }
 
@@ -577,8 +854,9 @@ small.error {
 }
 
 @media (min-width: 768px) {
+  /* Columna fija para el botón: las filas sin cupos quedan alineadas con las demás */
   .tarjeta-franja {
-    grid-template-columns: 1fr 12rem auto;
+    grid-template-columns: 1fr 12rem 8rem;
   }
 
   .tarjeta-franja .cupos,
@@ -588,38 +866,82 @@ small.error {
   }
 }
 
+/* Niveles: tres bloques con el nombre grande */
 .lista-simple {
+  display: grid;
+  gap: var(--e-3);
   margin: 0 0 var(--e-4);
   padding: 0;
   list-style: none;
 }
 
+@media (min-width: 768px) {
+  .lista-simple {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .lista-simple li {
-  padding: var(--e-3) 0;
-  border-bottom: 1px solid var(--linea);
+  padding: var(--e-4);
+  border-top: 4px solid var(--celeste);
+  background: var(--gris-fondo);
+}
+
+.lista-simple strong {
+  display: block;
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+  color: var(--azul);
+  text-transform: uppercase;
+}
+
+/* Precios: bloque amarillo, como el balón */
+.oferta > section:has(.tabla-precios) {
+  padding: var(--e-6) var(--e-5);
+  border-radius: var(--radio);
+  background: var(--amarillo);
+}
+
+.oferta > section:has(.tabla-precios) h2,
+.oferta > section:has(.tabla-precios) h2::before {
+  color: var(--azul-oscuro);
 }
 
 .tabla-precios {
-  max-width: 480px;
+  max-width: 560px;
+}
+
+.tabla-precios th,
+.tabla-precios td {
+  border-bottom-color: rgb(35 33 94 / 25%);
+  color: var(--azul-oscuro);
 }
 
 .tabla-precios td {
   text-align: right;
+  white-space: nowrap;
   font-family: var(--fuente-titulos);
-  font-size: 1.35rem;
+  font-size: clamp(1.25rem, 5vw, 1.6rem);
   font-weight: 700;
-  color: var(--azul);
   font-variant-numeric: tabular-nums;
 }
 
 .oferta .aviso {
   margin: var(--e-5) 0 0;
+  border-color: var(--azul);
+  background: #fff;
 }
 
 /* ── 6. Acceso: login y registro (VG-25) ──────────────────────────────── */
 .formulario {
   max-width: 420px;
-  margin: var(--e-4) auto 0;
+  margin: 0 auto;
+}
+
+.formulario h1,
+.asistente h1,
+.contenido > h1 {
+  font-size: clamp(2.2rem, 8vw, 3rem);
 }
 
 .formulario form {
@@ -662,7 +984,7 @@ small.error {
 
 .progreso progress {
   flex: 1;
-  height: 6px;
+  height: 8px;
   accent-color: var(--amarillo);
 }
 
@@ -683,7 +1005,7 @@ small.error {
 .formulario-paso fieldset {
   display: flex;
   flex-direction: column;
-  gap: var(--e-1);
+  gap: var(--e-2);
   margin: 0;
   padding: 0;
   border: 0;
@@ -701,7 +1023,7 @@ small.error {
   gap: var(--e-3);
   min-height: var(--alto-tactil);
   padding: 0 var(--e-3);
-  border: 1px solid var(--linea);
+  border: 1px solid var(--linea-fuerte);
   border-radius: var(--radio);
   cursor: pointer;
 }
@@ -709,6 +1031,8 @@ small.error {
 .opcion:has(input:checked) {
   border-color: var(--azul);
   background: var(--celeste-suave);
+  font-weight: 600;
+  box-shadow: inset 4px 0 0 var(--azul);
 }
 
 .opcion input {
@@ -773,7 +1097,7 @@ small.error {
 .resumen .total {
   border-bottom: 0;
   font-family: var(--fuente-titulos);
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   font-weight: 700;
   color: var(--azul);
   text-transform: uppercase;
@@ -784,6 +1108,7 @@ small.error {
   flex-direction: column;
   padding: 0;
   list-style: none;
+  border-top: 2px solid var(--azul);
 }
 
 .tarjeta-inscripcion {
@@ -796,7 +1121,7 @@ small.error {
 
 .tarjeta-inscripcion h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.6rem;
 }
 
 .tarjeta-inscripcion p {
@@ -844,11 +1169,13 @@ small.error {
   margin-bottom: -1px;
   padding: var(--e-2) 0;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 4px solid transparent;
   background: none;
   color: var(--texto-suave);
-  font: inherit;
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
   font-weight: 700;
+  text-transform: uppercase;
   cursor: pointer;
 }
 
@@ -863,6 +1190,8 @@ small.error {
   align-items: end;
   gap: var(--e-4);
   margin-bottom: var(--e-5);
+  padding: var(--e-4);
+  background: var(--gris-fondo);
 }
 
 .filtros label,
@@ -913,6 +1242,15 @@ label.casilla {
   background: var(--celeste-suave);
 }
 
+/* En celular la tabla se desplaza de lado en vez de romper la página */
+@media (max-width: 767px) {
+  .tabla-admin {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
 .paginacion {
   display: flex;
   align-items: center;
@@ -924,7 +1262,7 @@ label.casilla {
 .detalle-admin {
   margin-top: var(--e-6);
   padding-top: var(--e-5);
-  border-top: 2px solid var(--azul);
+  border-top: 4px solid var(--azul);
 }
 
 .acciones-admin {
@@ -951,4 +1289,25 @@ label.casilla {
 .formulario-admin.peligro {
   padding-left: var(--e-4);
   border-left: 4px solid var(--peligro);
+}
+
+/* ── 9. Página no encontrada ──────────────────────────────────────────── */
+.no-encontrado {
+  max-width: 34rem;
+  margin: var(--e-6) auto;
+  text-align: center;
+}
+
+.codigo-error {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: clamp(5rem, 25vw, 9rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--azul);
+  text-shadow: 6px 6px 0 var(--amarillo);
+}
+
+.no-encontrado p {
+  color: var(--texto-suave);
 }
