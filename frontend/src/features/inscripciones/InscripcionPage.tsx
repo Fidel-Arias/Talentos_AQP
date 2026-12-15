@@ -24,7 +24,6 @@ import OpcionesDePago from './OpcionesDePago'
 
 const TOTAL_PASOS = 4
 const NOMBRES_PASOS = ['Alumno', 'Horario', 'Consentimiento', 'Pago'] as const
-const EDAD_MINIMA = 5
 const EDAD_MAXIMA = 17
 const PATRON_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/
 
@@ -125,6 +124,11 @@ function Paso({
 
 // --- Paso 1: alumno --------------------------------------------------------------
 
+/** La edad más chica que acepta la academia: la de su categoría más chica (la editan en el panel). */
+function edadMinima(oferta: Oferta): number {
+  return Math.min(...oferta.categorias.map((c) => c.edad_min))
+}
+
 function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, string> {
   const errores: Record<string, string> = {}
   for (const campo of ['nombres', 'apellidos'] as const) {
@@ -139,8 +143,9 @@ function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, strin
     errores.fecha_nacimiento = 'Este dato es obligatorio.'
   } else {
     const edad = edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
-    if (edad < EDAD_MINIMA || edad > EDAD_MAXIMA) {
-      errores.fecha_nacimiento = `La academia recibe alumnos de ${EDAD_MINIMA} a ${EDAD_MAXIMA} años.`
+    const minima = edadMinima(oferta)
+    if (edad < minima || edad > EDAD_MAXIMA) {
+      errores.fecha_nacimiento = `La academia recibe alumnos de ${minima} a ${EDAD_MAXIMA} años.`
     } else if (datos.sexo && categoriasPara(oferta.categorias, edad, datos.sexo).length === 0) {
       errores.sexo = 'No hay categoría disponible para esta edad.'
     }
@@ -201,8 +206,12 @@ function PasoAlumno({
   const edad = datos.fecha_nacimiento
     ? edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
     : null
+  // Los adultos (categoría "Varones 18+") aún no se inscriben por la web: no se les promete.
+  const esAdulto = edad !== null && edad > EDAD_MAXIMA
   const categorias =
-    edad !== null && datos.sexo ? categoriasPara(oferta.categorias, edad, datos.sexo) : []
+    edad !== null && datos.sexo && !esAdulto
+      ? categoriasPara(oferta.categorias, edad, datos.sexo)
+      : []
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -249,6 +258,13 @@ function PasoAlumno({
           error={errores.fecha_nacimiento}
           onChange={cambiar('fecha_nacimiento')}
         />
+        {esAdulto && (
+          <p className="info">
+            Si el alumno tiene 18 años o más, comunícate con la academia para inscribirlo.
+            {/* Mensaje genérico: no lleva el DNI ni ningún dato del alumno. */}
+            <EnlaceWhatsapp mensaje="Hola, quiero inscribir en la academia a un alumno de 18 años o más. ¿Cómo lo hago?" />
+          </p>
+        )}
         <fieldset aria-invalid={Boolean(errores.sexo)}>
           <legend>Sexo</legend>
           {(

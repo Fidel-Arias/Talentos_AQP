@@ -2,6 +2,7 @@
 // Aplica las mismas reglas y errores que el contrato para poder probar el asistente:
 // - DNI 00000000 → ALUMNO_YA_REGISTRADO.
 // - Un DNI con inscripción activa → MATRICULA_DUPLICADA.
+// - Alumno de 18 años o más → MAYOR_DE_EDAD (y sin sugerencias): los adultos aún no se inscriben.
 // - Franja sin cupos → CUPO_AGOTADO. Franja de otra categoría → CATEGORIA_INCOMPATIBLE.
 // - "Pagar" (POST /inscripciones/{id}/pagos) vuelve a /pago/exito?external_reference=<id> como
 //   si Checkout Pro hubiera aprobado el pago. Pagar dos veces → ESTADO_NO_PERMITE.
@@ -21,6 +22,7 @@ interface Estado {
   inscripciones: Interna[]
 }
 
+const MAYORIA_DE_EDAD = 18
 const CLAVE = 'talentos:simulacion-inscripciones'
 const ACTIVAS = new Set(['pendiente_pago', 'pendiente_examen', 'matriculada', 'en_revision'])
 let estado: Estado | null = null
@@ -93,6 +95,7 @@ export const apiSimulada: InscripcionesApi = {
     await esperar()
     const { oferta } = leer()
     const edad = edadAFecha(fechaNacimiento, oferta.periodo.fecha_corte_edad)
+    if (edad >= MAYORIA_DE_EDAD) return { edad, categorias: [], franjas: [] }
     const categorias = categoriasPara(oferta.categorias, edad, sexo)
     const ids = new Set(categorias.map((c) => c.id))
     const franjas = oferta.franjas.filter((f) => ids.has(f.categoria_id) && f.cupos_libres > 0)
@@ -106,6 +109,13 @@ export const apiSimulada: InscripcionesApi = {
     const { oferta } = e
     const { alumno } = datos
 
+    if (edadAFecha(alumno.fecha_nacimiento, oferta.periodo.fecha_corte_edad) >= MAYORIA_DE_EDAD) {
+      throw error(
+        422,
+        'MAYOR_DE_EDAD',
+        'Por ahora las inscripciones por la web son solo para menores de 18 años.',
+      )
+    }
     if (alumno.dni === '00000000') {
       throw error(
         409,

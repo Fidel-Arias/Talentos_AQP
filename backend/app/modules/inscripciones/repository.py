@@ -113,6 +113,32 @@ def franja_ofertada(db: Session, franja_id: int) -> Franja | None:
     ).first()
 
 
+def bloquear_sede(db: Session, sede_id: int) -> None:
+    """Primer paso del orden sede → franja → horario → inscripción: el de los cambios del panel.
+
+    Serializa los cambios de canchas y horas de una misma sede, para que dos cambios
+    simultáneos no dejen una cancha en dos franjas a la vez (cada uno solo vería lo ya
+    confirmado). Las inscripciones no toman este candado: siguen con franja → horario →
+    inscripción. Toda transacción que toma varios candados los toma en ese orden, así que no
+    se forman ciclos. ``FOR NO KEY UPDATE`` no estorba a quien solo referencia la sede.
+    """
+    db.execute(select(Sede.id).where(Sede.id == sede_id).with_for_update(key_share=True))
+
+
+def sede_de_franja(db: Session, franja_id: int) -> int | None:
+    return db.scalar(select(Franja.sede_id).where(Franja.id == franja_id))
+
+
+def franja_y_sede_de_horario(db: Session, horario_id: int) -> tuple[int, int] | None:
+    """(franja, sede) de un horario, sin bloquear: sirve para elegir qué bloquear primero."""
+    fila = db.execute(
+        select(Horario.franja_id, Franja.sede_id)
+        .join(Franja, Franja.id == Horario.franja_id)
+        .where(Horario.id == horario_id)
+    ).first()
+    return (fila[0], fila[1]) if fila else None
+
+
 def bloquear_franja(db: Session, franja_id: int) -> None:
     """``SELECT ... FOR UPDATE``: primer paso del orden franja → horario → inscripción (§4.4).
 
@@ -465,6 +491,62 @@ def fijar_canchas(db: Session, horario_id: int, cancha_ids: Sequence[int]) -> No
     db.execute(delete(HorarioCancha).where(HorarioCancha.horario_id == horario_id))
     db.add_all(HorarioCancha(horario_id=horario_id, cancha_id=c) for c in cancha_ids)
     db.flush()
+
+
+class ChoqueDeCancha(NamedTuple):
+    cancha: str
+    dias: str  # "Lunes, miércoles y viernes"
+    categoria: str  # de la otra franja
+    hora_inicio: time  # de la otra franja
+    hora_fin: time
+
+
+def choque_de_cancha(db: Session, franja_id: int) -> ChoqueDeCancha | None:
+    """Una cancha de la franja que otra franja ya usa en los mismos días y a horas que se cruzan.
+
+    Solo cuentan franjas y horarios activos, de ambos lados. Las horas se cruzan cuando cada
+    una empieza antes de que termine la otra: terminar a las 09:30 y empezar a las 09:30 no
+    es cruzarse. Ve los cambios ya enviados con ``flush`` de esta transacción.
+    """
+    otra = aliased(Franja)
+    horario_otra = aliased(Horario)
+    cancha_otra = aliased(HorarioCancha)
+    fila = db.execute(
+        select(Cancha.nombre, GrupoDias.nombre, Categoria.nombre, otra.hora_inicio, otra.hora_fin)
+        .select_from(Franja)
+        .join(Horario, Horario.franja_id == Franja.id)
+        .join(HorarioCancha, HorarioCancha.horario_id == Horario.id)
+        .join(
+            horario_otra,
+            and_(
+                horario_otra.grupo_dias_id == Horario.grupo_dias_id,
+                horario_otra.franja_id != Franja.id,
+            ),
+        )
+        .join(
+            cancha_otra,
+            and_(
+                cancha_otra.horario_id == horario_otra.id,
+                cancha_otra.cancha_id == HorarioCancha.cancha_id,
+            ),
+        )
+        .join(otra, otra.id == horario_otra.franja_id)
+        .join(Cancha, Cancha.id == HorarioCancha.cancha_id)
+        .join(GrupoDias, GrupoDias.id == Horario.grupo_dias_id)
+        .join(Categoria, Categoria.id == otra.categoria_id)
+        .where(
+            Franja.id == franja_id,
+            Franja.activa,
+            Horario.activo,
+            horario_otra.activo,
+            otra.activa,
+            Franja.hora_inicio < otra.hora_fin,
+            otra.hora_inicio < Franja.hora_fin,
+        )
+        .order_by(Cancha.nombre, GrupoDias.codigo, otra.hora_inicio)
+        .limit(1)
+    ).first()
+    return ChoqueDeCancha._make(fila) if fila else None
 
 
 def grupos_dias(db: Session) -> Sequence[GrupoDias]:

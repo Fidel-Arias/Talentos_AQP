@@ -18,6 +18,7 @@ from app.core.errors import (
     CupoAgotado,
     InscripcionesCerradas,
     MatriculaDuplicada,
+    MayorDeEdad,
     NivelSinHorario,
     NoEncontrado,
     PlanSinPrecio,
@@ -54,6 +55,9 @@ ZONA_LIMA = ZoneInfo("America/Lima")
 MEDIODIA = time(12, 0)
 # Desde esta hora la franja es del turno noche (Don Bosco).
 INICIO_NOCHE = time(18, 0)
+# Los adultos no se inscriben por la web: el consentimiento exige a un padre, madre o tutor
+# que declare representar a un menor. Pendiente con el cliente.
+MAYORIA_DE_EDAD = 18
 DOMINGO = 7  # isoweekday: las clases son de lunes a sábado (LMV y MJS)
 
 
@@ -196,6 +200,9 @@ def obtener_oferta(db: Session) -> Oferta:
 def obtener_sugerencias(db: Session, fecha_nacimiento: date, sexo: Sexo) -> Sugerencias:
     periodo = _periodo(db)
     edad = edad_a_fecha(fecha_nacimiento, periodo.fecha_corte_edad)
+    if edad >= MAYORIA_DE_EDAD:
+        # Coherente con crear_inscripcion, que lo rechaza: no se sugiere lo que no se reserva.
+        return Sugerencias(edad=edad, categorias=[], franjas=[])
     # Las categorías pueden superponerse en edad (mañana y tarde): se ofrecen todas.
     categorias = [c for c in repository.categorias(db) if admite(c, edad, sexo)]
     if not categorias:
@@ -252,6 +259,11 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     if datos.consentimiento.version != consentimiento.VERSION_VIGENTE or huella is None:
         raise ConsentimientoDesactualizado()
 
+    # Antes de crear nada: un adulto no se inscribe aunque alguien active su franja en el panel.
+    edad = edad_a_fecha(datos.alumno.fecha_nacimiento, periodo.fecha_corte_edad)
+    if edad >= MAYORIA_DE_EDAD:
+        raise MayorDeEdad()
+
     # Precio calculado por el servidor y guardado como foto (no cambia si cambia la tarifa).
     tarifas = repository.tarifas_vigentes(db, hoy_en_lima())
     monto_matricula = tarifas.get(Concepto.MATRICULA)
@@ -277,7 +289,6 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     if horario is None:
         raise NivelSinHorario()
     categoria = db.get_one(Categoria, franja.categoria_id)
-    edad = edad_a_fecha(datos.alumno.fecha_nacimiento, periodo.fecha_corte_edad)
     if not admite(categoria, edad, datos.alumno.sexo):
         raise CategoriaIncompatible()
 
