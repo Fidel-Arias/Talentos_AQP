@@ -49,8 +49,9 @@ describe('OfertaPage', () => {
     const precios = await screen.findByRole('table')
     expect(within(precios).getByText('S/ 30.00')).toBeInTheDocument()
     expect(within(precios).getByText('S/ 170.00')).toBeInTheDocument()
-    expect(within(precios).getAllByText('Por confirmar')).toHaveLength(2)
-    expect(screen.getByText(/Avanzado:/).parentElement).toHaveTextContent(
+    // Los planes sin precio no se publican
+    expect(within(precios).queryByText(/Plan semestral|Plan anual/)).not.toBeInTheDocument()
+    expect(screen.getByText('Avanzado').parentElement).toHaveTextContent(
       'Lunes, miércoles y viernes',
     )
     expect(screen.getByRole('note')).toHaveTextContent('No hay devoluciones')
