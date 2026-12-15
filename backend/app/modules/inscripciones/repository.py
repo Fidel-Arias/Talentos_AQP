@@ -1,0 +1,404 @@
+"""Consultas de inscripciones. Solo acceso a datos: las reglas están en service.py."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, datetime, time
+from typing import Any, NamedTuple
+
+from sqlalchemy import ColumnElement, DateTime, Select, and_, func, or_, select, update
+from sqlalchemy.orm import Session, aliased
+
+from app.modules.auth.models import Usuario
+from app.modules.inscripciones.models import (
+    Alumno,
+    Cancha,
+    Categoria,
+    Consentimiento,
+    Franja,
+    GrupoDias,
+    Horario,
+    HorarioCancha,
+    Inscripcion,
+    Nivel,
+    Pago,
+    Periodo,
+    Sede,
+    Tarifa,
+)
+from app.modules.inscripciones.models.enums import (
+    ESTADOS_ACTIVOS,
+    ESTADOS_PAGADOS,
+    EstadoInscripcion,
+    EstadoPago,
+)
+
+# --- Periodo, catálogo y tarifas ----------------------------------------------------------
+
+
+def periodo_vigente(db: Session) -> Periodo | None:
+    """El periodo con inscripciones abiertas; si no hay, el más reciente (para la landing)."""
+    return db.scalars(
+        select(Periodo)
+        .order_by(Periodo.inscripciones_abiertas.desc(), Periodo.fecha_inicio_clases.desc())
+        .limit(1)
+    ).first()
+
+
+def tarifas_vigentes(db: Session, hoy: date) -> dict[str, int]:
+    filas = db.execute(
+        select(Tarifa.concepto, Tarifa.monto_centimos).where(
+            Tarifa.vigente_desde <= hoy,
+            or_(Tarifa.vigente_hasta.is_(None), Tarifa.vigente_hasta >= hoy),
+        )
+    )
+    return {concepto: monto for concepto, monto in filas}
+
+
+def sedes_activas(db: Session) -> Sequence[Sede]:
+    return db.scalars(select(Sede).where(Sede.activa).order_by(Sede.id)).all()
+
+
+def categorias(db: Session) -> Sequence[Categoria]:
+    return db.scalars(select(Categoria).order_by(Categoria.edad_min, Categoria.id)).all()
+
+
+def niveles_con_dias(db: Session) -> list[tuple[Nivel, GrupoDias]]:
+    filas = db.execute(
+        select(Nivel, GrupoDias)
+        .join(GrupoDias, GrupoDias.id == Nivel.grupo_dias_id)
+        .order_by(Nivel.orden)
+    )
+    return [(nivel, grupo) for nivel, grupo in filas]
+
+
+def franjas_ofertadas(db: Session, categoria_id: int | None = None) -> Sequence[Franja]:
+    """Franjas activas de sedes activas."""
+    consulta = (
+        select(Franja)
+        .join(Sede, Sede.id == Franja.sede_id)
+        .where(Franja.activa, Sede.activa)
+        .order_by(Franja.sede_id, Franja.hora_inicio, Franja.id)
+    )
+    if categoria_id is not None:
+        consulta = consulta.where(Franja.categoria_id == categoria_id)
+    return db.scalars(consulta).all()
+
+
+def franja_ofertada(db: Session, franja_id: int) -> Franja | None:
+    return db.scalars(
+        select(Franja)
+        .join(Sede, Sede.id == Franja.sede_id)
+        .where(Franja.id == franja_id, Franja.activa, Sede.activa)
+    ).first()
+
+
+def bloquear_franja(db: Session, franja_id: int) -> None:
+    """``SELECT ... FOR UPDATE``: primer paso del orden franja → horario → inscripción (§4.4).
+
+    Serializa las inscripciones de la misma franja hasta el COMMIT. Con READ COMMITTED,
+    el conteo posterior ve las inscripciones que otras transacciones ya confirmaron.
+    """
+    db.execute(select(Franja.id).where(Franja.id == franja_id).with_for_update())
+
+
+# --- Cupos (§4.5) -------------------------------------------------------------------------
+
+
+def _ocupa_cupo() -> ColumnElement[bool]:
+    """Pagadas, o pendientes de pago con la reserva aún vigente. Las vencidas no ocupan."""
+    return or_(
+        Inscripcion.estado.in_(ESTADOS_PAGADOS),
+        and_(
+            Inscripcion.estado == EstadoInscripcion.PENDIENTE_PAGO,
+            Inscripcion.reserva_expira_en > func.now(),
+        ),
+    )
+
+
+def capacidad_por_franja(db: Session, franja_ids: Sequence[int]) -> dict[int, int]:
+    """Suma de la capacidad de las canchas activas de los horarios activos de cada franja."""
+    filas = db.execute(
+        select(Horario.franja_id, func.sum(Cancha.capacidad))
+        .join(HorarioCancha, HorarioCancha.horario_id == Horario.id)
+        .join(Cancha, Cancha.id == HorarioCancha.cancha_id)
+        .where(Horario.franja_id.in_(franja_ids), Horario.activo, Cancha.activa)
+        .group_by(Horario.franja_id)
+    )
+    return {franja_id: int(total) for franja_id, total in filas}
+
+
+def ocupacion_por_franja(db: Session, periodo_id: int, franja_ids: Sequence[int]) -> dict[int, int]:
+    filas = db.execute(
+        select(Inscripcion.franja_id, func.count())
+        .where(
+            Inscripcion.periodo_id == periodo_id,
+            Inscripcion.franja_id.in_(franja_ids),
+            _ocupa_cupo(),
+        )
+        .group_by(Inscripcion.franja_id)
+    )
+    return {franja_id: total for franja_id, total in filas}
+
+
+# --- Alumnos e inscripciones --------------------------------------------------------------
+
+
+def alumno_por_dni(db: Session, dni: str) -> Alumno | None:
+    return db.scalars(select(Alumno).where(Alumno.dni == dni)).first()
+
+
+def vencer_reservas_del_alumno(db: Session, alumno_id: int, periodo_id: int) -> None:
+    """Paso 1 del §4.4: una reserva vencida que la limpieza aún no marcó no bloquea el reintento."""
+    db.execute(
+        update(Inscripcion)
+        .where(
+            Inscripcion.alumno_id == alumno_id,
+            Inscripcion.periodo_id == periodo_id,
+            Inscripcion.estado == EstadoInscripcion.PENDIENTE_PAGO,
+            Inscripcion.reserva_expira_en <= func.now(),
+        )
+        .values(estado=EstadoInscripcion.VENCIDA)
+    )
+
+
+def tiene_inscripcion_activa(
+    db: Session, alumno_id: int, periodo_id: int, excluir_id: int | None = None
+) -> bool:
+    consulta = select(Inscripcion.id).where(
+        Inscripcion.alumno_id == alumno_id,
+        Inscripcion.periodo_id == periodo_id,
+        Inscripcion.estado.in_(ESTADOS_ACTIVOS),
+    )
+    if excluir_id is not None:
+        consulta = consulta.where(Inscripcion.id != excluir_id)
+    return db.scalar(consulta.limit(1)) is not None
+
+
+def agregar(db: Session, *objetos: Alumno | Consentimiento | Inscripcion) -> None:
+    db.add_all(objetos)
+    db.flush()
+
+
+def ahora(db: Session) -> datetime:
+    """Hora de la base (inicio de la transacción), la misma que usan las consultas de cupo."""
+    valor = db.scalar(select(func.now(type_=DateTime(timezone=True))))
+    assert isinstance(valor, datetime)
+    return valor
+
+
+class DetalleInscripcion(NamedTuple):
+    inscripcion: Inscripcion
+    alumno: Alumno
+    apoderado: Usuario
+    periodo: str
+    sede: str
+    categoria: str
+    hora_inicio: time
+    hora_fin: time
+    nivel: str | None
+    dias: str | None
+
+
+@dataclass(frozen=True)
+class FiltroInscripciones:
+    """Filtros de la consulta de inscripciones. ``apoderado_id``: solo las de ese dueño."""
+
+    apoderado_id: int | None = None
+    inscripcion_id: int | None = None
+    periodo_id: int | None = None
+    sede_id: int | None = None
+    franja_id: int | None = None
+    estado: EstadoInscripcion | None = None
+
+
+def _condicion_estado(estado: EstadoInscripcion) -> ColumnElement[bool]:
+    """Estado como lo ve el usuario: una reserva expirada que la limpieza aún no marcó
+    ya es ``vencida`` (no ocupa cupo), aunque en la tabla siga en ``pendiente_pago``."""
+    expirada = and_(
+        Inscripcion.estado == EstadoInscripcion.PENDIENTE_PAGO,
+        Inscripcion.reserva_expira_en <= func.now(),
+    )
+    if estado is EstadoInscripcion.VENCIDA:
+        return or_(Inscripcion.estado == EstadoInscripcion.VENCIDA, expirada)
+    if estado is EstadoInscripcion.PENDIENTE_PAGO:
+        return and_(
+            Inscripcion.estado == EstadoInscripcion.PENDIENTE_PAGO,
+            Inscripcion.reserva_expira_en > func.now(),
+        )
+    return Inscripcion.estado == estado
+
+
+def _filtrar[S: Select[*tuple[Any, ...]]](consulta: S, filtro: FiltroInscripciones) -> S:
+    if filtro.apoderado_id is not None:
+        consulta = consulta.where(Alumno.apoderado_id == filtro.apoderado_id)
+    if filtro.inscripcion_id is not None:
+        consulta = consulta.where(Inscripcion.id == filtro.inscripcion_id)
+    if filtro.periodo_id is not None:
+        consulta = consulta.where(Inscripcion.periodo_id == filtro.periodo_id)
+    if filtro.sede_id is not None:
+        consulta = consulta.where(Franja.sede_id == filtro.sede_id)
+    if filtro.franja_id is not None:
+        consulta = consulta.where(Inscripcion.franja_id == filtro.franja_id)
+    if filtro.estado is not None:
+        consulta = consulta.where(_condicion_estado(filtro.estado))
+    return consulta
+
+
+def buscar_inscripciones(
+    db: Session,
+    filtro: FiltroInscripciones,
+    limite: int | None = None,
+    desplazamiento: int = 0,
+) -> list[DetalleInscripcion]:
+    """Inscripciones con sus datos para mostrar, de la más nueva a la más vieja.
+
+    La usan el apoderado (filtro por dueño, diseño de datos §13) y el panel admin.
+    """
+    grupo = aliased(GrupoDias)
+    consulta = (
+        select(
+            Inscripcion,
+            Alumno,
+            Usuario,
+            Periodo.nombre,
+            Sede.nombre,
+            Categoria.nombre,
+            Franja.hora_inicio,
+            Franja.hora_fin,
+            Nivel.nombre,
+            grupo.nombre,
+        )
+        .join(Alumno, Alumno.id == Inscripcion.alumno_id)
+        .join(Usuario, Usuario.id == Alumno.apoderado_id)
+        .join(Periodo, Periodo.id == Inscripcion.periodo_id)
+        .join(Franja, Franja.id == Inscripcion.franja_id)
+        .join(Sede, Sede.id == Franja.sede_id)
+        .join(Categoria, Categoria.id == Franja.categoria_id)
+        .outerjoin(Nivel, Nivel.id == Inscripcion.nivel_id)
+        .outerjoin(Horario, Horario.id == Inscripcion.horario_id)
+        .outerjoin(grupo, grupo.id == Horario.grupo_dias_id)
+        .order_by(Inscripcion.id.desc())
+        .offset(desplazamiento)
+        .limit(limite)
+    )
+    return [DetalleInscripcion._make(fila) for fila in db.execute(_filtrar(consulta, filtro))]
+
+
+def contar_inscripciones(db: Session, filtro: FiltroInscripciones) -> int:
+    consulta = (
+        select(func.count())
+        .select_from(Inscripcion)
+        .join(Alumno, Alumno.id == Inscripcion.alumno_id)
+        .join(Franja, Franja.id == Inscripcion.franja_id)
+    )
+    return db.scalar(_filtrar(consulta, filtro)) or 0
+
+
+# --- Panel admin (VG-11) ------------------------------------------------------------------
+
+
+def bloquear_inscripcion(db: Session, inscripcion_id: int) -> Inscripcion | None:
+    """Último paso del orden franja → horario → inscripción (§4.4)."""
+    return db.scalars(
+        select(Inscripcion).where(Inscripcion.id == inscripcion_id).with_for_update()
+    ).first()
+
+
+def bloquear_horario(db: Session, horario_id: int) -> Horario | None:
+    return db.scalars(select(Horario).where(Horario.id == horario_id).with_for_update()).first()
+
+
+def capacidad_de_horario(db: Session, horario_id: int) -> int:
+    total = db.scalar(
+        select(func.coalesce(func.sum(Cancha.capacidad), 0))
+        .select_from(HorarioCancha)
+        .join(Cancha, Cancha.id == HorarioCancha.cancha_id)
+        .where(HorarioCancha.horario_id == horario_id, Cancha.activa)
+    )
+    return int(total or 0)
+
+
+def ocupacion_de_horario(
+    db: Session, periodo_id: int, horario_id: int, excluir_inscripcion_id: int
+) -> int:
+    total = db.scalar(
+        select(func.count()).where(
+            Inscripcion.periodo_id == periodo_id,
+            Inscripcion.horario_id == horario_id,
+            Inscripcion.id != excluir_inscripcion_id,
+            _ocupa_cupo(),
+        )
+    )
+    return total or 0
+
+
+def existe_operacion(db: Session, medio: str, numero_operacion: str) -> bool:
+    return (
+        db.scalar(
+            select(Pago.id).where(Pago.medio == medio, Pago.numero_operacion == numero_operacion)
+        )
+        is not None
+    )
+
+
+def pagos_por_inscripcion(db: Session, inscripcion_ids: Sequence[int]) -> dict[int, Pago]:
+    """El pago que se muestra de cada inscripción: el aprobado o, si no hay, el más reciente."""
+    pagos = db.scalars(
+        select(Pago)
+        .where(Pago.inscripcion_id.in_(inscripcion_ids))
+        .order_by((Pago.estado == EstadoPago.APROBADO).desc(), Pago.id.desc())
+    )
+    resultado: dict[int, Pago] = {}
+    for pago in pagos:
+        resultado.setdefault(pago.inscripcion_id, pago)
+    return resultado
+
+
+def agregar_pago(db: Session, pago: Pago) -> None:
+    db.add(pago)
+    db.flush()
+
+
+def tarifas(db: Session) -> Sequence[Tarifa]:
+    return db.scalars(select(Tarifa).order_by(Tarifa.concepto, Tarifa.vigente_desde.desc())).all()
+
+
+def tarifa_abierta(db: Session, concepto: str) -> Tarifa | None:
+    """La tarifa sin fecha de fin del concepto (la vigente o la programada más nueva)."""
+    return db.scalars(
+        select(Tarifa)
+        .where(Tarifa.concepto == concepto, Tarifa.vigente_hasta.is_(None))
+        .with_for_update()
+    ).first()
+
+
+def agregar_tarifa(db: Session, tarifa: Tarifa) -> None:
+    db.add(tarifa)
+    db.flush()
+
+
+class FranjaAdmin(NamedTuple):
+    franja: Franja
+    sede: str
+    categoria: str
+
+
+def franjas_admin(db: Session) -> list[FranjaAdmin]:
+    """Todas las franjas, también las inactivas."""
+    filas = db.execute(
+        select(Franja, Sede.nombre, Categoria.nombre)
+        .join(Sede, Sede.id == Franja.sede_id)
+        .join(Categoria, Categoria.id == Franja.categoria_id)
+        .order_by(Sede.id, Franja.hora_inicio, Franja.id)
+    )
+    return [FranjaAdmin._make(fila) for fila in filas]
+
+
+def horarios_de_franjas(db: Session, franja_ids: Sequence[int]) -> list[tuple[Horario, GrupoDias]]:
+    filas = db.execute(
+        select(Horario, GrupoDias)
+        .join(GrupoDias, GrupoDias.id == Horario.grupo_dias_id)
+        .where(Horario.franja_id.in_(franja_ids))
+        .order_by(Horario.franja_id, GrupoDias.codigo)
+    )
+    return [(horario, grupo) for horario, grupo in filas]

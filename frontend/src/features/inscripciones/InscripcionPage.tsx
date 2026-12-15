@@ -1,0 +1,657 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
+import { useSesion } from '../auth/sesion'
+import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from './api'
+import { categoriaPara, edadAFecha } from './categoria'
+import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
+import ContadorReserva from './ContadorReserva'
+import type { Inscripcion, Oferta, Parentesco, Plan, Sexo } from './tipos'
+import { errorInscripcion, type ErrorInscripcion } from './errores'
+
+// VG-7 · P-05: asistente de inscripción (RF-03 a RF-09).
+// Requiere sesión: el router lo envuelve con RutaProtegida (VG-25).
+
+const TOTAL_PASOS = 4
+const EDAD_MINIMA = 5
+const EDAD_MAXIMA = 17
+const PATRON_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/
+
+interface DatosAlumno {
+  nombres: string
+  apellidos: string
+  dni: string
+  fecha_nacimiento: string
+  sexo: Sexo | ''
+}
+
+interface Eleccion {
+  sedeId: number | null
+  franjaId: number | null
+  plan: Plan | null
+}
+
+const ALUMNO_VACIO: DatosAlumno = {
+  nombres: '',
+  apellidos: '',
+  dni: '',
+  fecha_nacimiento: '',
+  sexo: '',
+}
+
+const PLANES: { plan: Plan; nombre: string }[] = [
+  { plan: 'mensual', nombre: 'Mensual' },
+  { plan: 'semestral', nombre: 'Semestral' },
+  { plan: 'anual', nombre: 'Anual' },
+]
+
+function AvisoError({ error }: { error: ErrorInscripcion | null }) {
+  if (!error) return null
+  return (
+    <div role="alert" className="alerta-error">
+      <p>{error.mensaje}</p>
+      {error.accion === 'mis_inscripciones' && (
+        <Link to="/mis-inscripciones">Ver mis inscripciones</Link>
+      )}
+    </div>
+  )
+}
+
+function Paso({
+  numero,
+  titulo,
+  children,
+}: {
+  numero: number
+  titulo: string
+  children: ReactNode
+}) {
+  const encabezado = useRef<HTMLHeadingElement>(null)
+  // Al cambiar de paso, el foco va al título (lectores de pantalla y teclado).
+  useEffect(() => encabezado.current?.focus(), [numero])
+  return (
+    <section className="paso" aria-labelledby="titulo-paso">
+      <p className="progreso">
+        Paso {numero} de {TOTAL_PASOS}
+        <progress value={numero} max={TOTAL_PASOS} aria-hidden="true" />
+      </p>
+      <h2 id="titulo-paso" ref={encabezado} tabIndex={-1}>
+        {titulo}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+// --- Paso 1: alumno --------------------------------------------------------------
+
+function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, string> {
+  const errores: Record<string, string> = {}
+  for (const campo of ['nombres', 'apellidos'] as const) {
+    const valor = datos[campo].trim()
+    if (!valor) errores[campo] = 'Este dato es obligatorio.'
+    else if (valor.length > 100) errores[campo] = 'Máximo 100 caracteres.'
+    else if (!PATRON_NOMBRE.test(valor)) errores[campo] = 'Usa solo letras, espacios y tildes.'
+  }
+  if (!/^[0-9]{8}$/.test(datos.dni)) errores.dni = 'El DNI tiene 8 dígitos.'
+  if (!datos.sexo) errores.sexo = 'Elige una opción.'
+  if (!datos.fecha_nacimiento) {
+    errores.fecha_nacimiento = 'Este dato es obligatorio.'
+  } else {
+    const edad = edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
+    if (edad < EDAD_MINIMA || edad > EDAD_MAXIMA) {
+      errores.fecha_nacimiento = `La academia recibe alumnos de ${EDAD_MINIMA} a ${EDAD_MAXIMA} años.`
+    } else if (datos.sexo && !categoriaPara(oferta.categorias, edad, datos.sexo)) {
+      errores.sexo = 'No hay categoría disponible para esta edad.'
+    }
+  }
+  return errores
+}
+
+function CampoTexto(props: {
+  nombre: keyof DatosAlumno
+  etiqueta: string
+  valor: string
+  error?: string
+  onChange: (valor: string) => void
+  inputMode?: 'numeric'
+  maxLength?: number
+  autoComplete?: string
+  tipo?: string
+}) {
+  const idError = `error-${props.nombre}`
+  return (
+    <div className="campo">
+      <label htmlFor={`campo-${props.nombre}`}>{props.etiqueta}</label>
+      <input
+        id={`campo-${props.nombre}`}
+        name={props.nombre}
+        type={props.tipo ?? 'text'}
+        value={props.valor}
+        inputMode={props.inputMode}
+        maxLength={props.maxLength}
+        autoComplete={props.autoComplete ?? 'off'}
+        aria-invalid={Boolean(props.error)}
+        aria-describedby={props.error ? idError : undefined}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+      {props.error && (
+        <small id={idError} className="error">
+          {props.error}
+        </small>
+      )}
+    </div>
+  )
+}
+
+function PasoAlumno({
+  oferta,
+  inicial,
+  onContinuar,
+}: {
+  oferta: Oferta
+  inicial: DatosAlumno
+  onContinuar: (datos: DatosAlumno) => void
+}) {
+  const [datos, setDatos] = useState(inicial)
+  const [errores, setErrores] = useState<Record<string, string>>({})
+  const cambiar = (campo: keyof DatosAlumno) => (valor: string) =>
+    setDatos((d) => ({ ...d, [campo]: campo === 'dni' ? valor.replace(/\D/g, '') : valor }))
+
+  const edad = datos.fecha_nacimiento
+    ? edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
+    : null
+  const categoria =
+    edad !== null && datos.sexo ? categoriaPara(oferta.categorias, edad, datos.sexo) : null
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    const encontrados = validarAlumno(datos, oferta)
+    setErrores(encontrados)
+    if (Object.keys(encontrados).length === 0) {
+      onContinuar({ ...datos, nombres: datos.nombres.trim(), apellidos: datos.apellidos.trim() })
+    }
+  }
+
+  return (
+    <Paso numero={1} titulo="Datos del alumno">
+      <form className="formulario-paso" onSubmit={enviar} noValidate>
+        <CampoTexto
+          nombre="nombres"
+          etiqueta="Nombres"
+          valor={datos.nombres}
+          error={errores.nombres}
+          onChange={cambiar('nombres')}
+          maxLength={100}
+        />
+        <CampoTexto
+          nombre="apellidos"
+          etiqueta="Apellidos"
+          valor={datos.apellidos}
+          error={errores.apellidos}
+          onChange={cambiar('apellidos')}
+          maxLength={100}
+        />
+        <CampoTexto
+          nombre="dni"
+          etiqueta="DNI"
+          valor={datos.dni}
+          error={errores.dni}
+          onChange={cambiar('dni')}
+          inputMode="numeric"
+          maxLength={8}
+        />
+        <CampoTexto
+          nombre="fecha_nacimiento"
+          etiqueta="Fecha de nacimiento"
+          tipo="date"
+          valor={datos.fecha_nacimiento}
+          error={errores.fecha_nacimiento}
+          onChange={cambiar('fecha_nacimiento')}
+        />
+        <fieldset aria-invalid={Boolean(errores.sexo)}>
+          <legend>Sexo</legend>
+          {(
+            [
+              ['F', 'Mujer'],
+              ['M', 'Hombre'],
+            ] as const
+          ).map(([valor, texto]) => (
+            <label key={valor} className="opcion">
+              <input
+                type="radio"
+                name="sexo"
+                value={valor}
+                checked={datos.sexo === valor}
+                onChange={() => cambiar('sexo')(valor)}
+              />
+              {texto}
+            </label>
+          ))}
+          {errores.sexo && <small className="error">{errores.sexo}</small>}
+        </fieldset>
+
+        {categoria && edad !== null && (
+          <p className="info" role="status">
+            Le corresponde: <strong>{categoria.nombre}</strong> (edad al{' '}
+            {formatoFecha(oferta.periodo.fecha_corte_edad)}: {edad} años)
+          </p>
+        )}
+
+        <div className="acciones">
+          <button type="submit" className="boton">
+            Continuar
+          </button>
+        </div>
+      </form>
+    </Paso>
+  )
+}
+
+// --- Paso 2: horario y plan ------------------------------------------------------
+
+function PasoHorario({
+  oferta,
+  alumno,
+  inicial,
+  error,
+  onAtras,
+  onContinuar,
+}: {
+  oferta: Oferta
+  alumno: DatosAlumno
+  inicial: Eleccion
+  error: ErrorInscripcion | null
+  onAtras: () => void
+  onContinuar: (eleccion: Eleccion) => void
+}) {
+  const sugerencias = useSugerencias(alumno.fecha_nacimiento, alumno.sexo)
+  const [eleccion, setEleccion] = useState(inicial)
+  const [sedeElegida, setSedeElegida] = useState<number | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+
+  const franjas = sugerencias.data?.franjas ?? []
+  const franjaElegida = franjas.find((f) => f.id === eleccion.franjaId)
+  const sedeId = sedeElegida ?? franjaElegida?.sede_id ?? eleccion.sedeId
+  const sedes = oferta.sedes.filter((s) => franjas.some((f) => f.sede_id === s.id))
+  const franjasSede = franjas
+    .filter((f) => f.sede_id === sedeId)
+    .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    if (!franjaElegida) return setAviso('Elige una sede y una franja.')
+    if (!eleccion.plan) return setAviso('Elige un plan.')
+    onContinuar({ ...eleccion, sedeId: franjaElegida.sede_id })
+  }
+
+  return (
+    <Paso numero={2} titulo="Horario y plan">
+      <AvisoError error={error} />
+      {sugerencias.isPending && <p role="status">Buscando franjas con cupo…</p>}
+      {sugerencias.isError && (
+        <div role="alert" className="alerta-error">
+          <p>No pudimos cargar los horarios.</p>
+          <button type="button" className="boton" onClick={() => void sugerencias.refetch()}>
+            Reintentar
+          </button>
+        </div>
+      )}
+      {sugerencias.data && (
+        <form className="formulario-paso" onSubmit={enviar} noValidate>
+          <p className="info">
+            Categoría: <strong>{sugerencias.data.categoria?.nombre ?? 'sin categoría'}</strong>
+          </p>
+          {franjas.length === 0 ? (
+            <p className="alerta-error" role="alert">
+              Por ahora no hay cupos para esta categoría. Vuelve a intentarlo más adelante o
+              comunícate con la academia.
+            </p>
+          ) : (
+            <>
+              <fieldset>
+                <legend>Sede</legend>
+                {sedes.map((sede) => (
+                  <label key={sede.id} className="opcion">
+                    <input
+                      type="radio"
+                      name="sede"
+                      checked={sede.id === sedeId}
+                      onChange={() => {
+                        setSedeElegida(sede.id)
+                        setEleccion((e) => ({ ...e, franjaId: null }))
+                      }}
+                    />
+                    {sede.nombre}
+                  </label>
+                ))}
+              </fieldset>
+              {sedeId !== null && (
+                <fieldset>
+                  <legend>Franja</legend>
+                  {franjasSede.map((franja) => (
+                    <label key={franja.id} className="opcion">
+                      <input
+                        type="radio"
+                        name="franja"
+                        checked={franja.id === eleccion.franjaId}
+                        onChange={() => setEleccion((e) => ({ ...e, franjaId: franja.id }))}
+                      />
+                      {rangoHoras(franja.hora_inicio, franja.hora_fin)} ·{' '}
+                      {franja.cupos_libres === 1 ? '1 cupo' : `${franja.cupos_libres} cupos`}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              <p className="nota">
+                Los días (lunes-miércoles-viernes o martes-jueves-sábado) se definen con el examen
+                de rendimiento del primer día de clases.
+              </p>
+            </>
+          )}
+
+          <fieldset>
+            <legend>Plan</legend>
+            {/* Solo se ofrecen los planes que ya tienen precio */}
+            {PLANES.map(({ plan, nombre }) => {
+              const monto = oferta.tarifas[plan]
+              if (monto === null) return null
+              return (
+                <label key={plan} className="opcion">
+                  <input
+                    type="radio"
+                    name="plan"
+                    checked={eleccion.plan === plan}
+                    onChange={() => setEleccion((e) => ({ ...e, plan }))}
+                  />
+                  {nombre} · {formatoSoles(monto)}
+                </label>
+              )
+            })}
+            <small>Además, la matrícula anual de {formatoSoles(oferta.tarifas.matricula)}.</small>
+          </fieldset>
+
+          {aviso && (
+            <p role="alert" className="error">
+              {aviso}
+            </p>
+          )}
+          <div className="acciones">
+            <button type="button" className="boton boton-secundario" onClick={onAtras}>
+              Atrás
+            </button>
+            <button type="submit" className="boton" disabled={franjas.length === 0}>
+              Continuar
+            </button>
+          </div>
+        </form>
+      )}
+    </Paso>
+  )
+}
+
+// --- Paso 3: consentimiento ------------------------------------------------------
+
+function PasoConsentimiento({
+  minutosReserva,
+  error,
+  enviando,
+  onAtras,
+  onReservar,
+}: {
+  minutosReserva: number
+  error: ErrorInscripcion | null
+  enviando: boolean
+  onAtras: () => void
+  onReservar: (parentesco: Parentesco) => void
+}) {
+  const { usuario } = useSesion()
+  const [parentesco, setParentesco] = useState<Parentesco | ''>('')
+  const [acepta, setAcepta] = useState(false)
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    if (parentesco && acepta) onReservar(parentesco)
+  }
+
+  return (
+    <Paso numero={3} titulo="Consentimiento de datos personales">
+      <AvisoError error={error} />
+      <form className="formulario-paso" onSubmit={enviar}>
+        {usuario && (
+          // Los datos del apoderado salen de su cuenta: no se pide su DNI.
+          <div className="info">
+            <strong>Apoderado:</strong> {usuario.nombres} {usuario.apellidos}
+            <br />
+            {usuario.correo}
+            {usuario.telefono && ` · ${usuario.telefono}`}
+          </div>
+        )}
+        <label>
+          Soy su
+          <select
+            name="parentesco"
+            value={parentesco}
+            required
+            onChange={(e) => setParentesco(e.target.value as Parentesco)}
+          >
+            <option value="" disabled>
+              Elige una opción
+            </option>
+            <option value="madre">Madre</option>
+            <option value="padre">Padre</option>
+            <option value="tutor">Tutor o tutora legal</option>
+          </select>
+        </label>
+        <details>
+          <summary>Leer el tratamiento de datos personales (Ley 29733)</summary>
+          <div className="texto-consentimiento">
+            {TEXTO_CONSENTIMIENTO.split('\n\n').map((parrafo) => (
+              <p key={parrafo}>{parrafo}</p>
+            ))}
+            <small>Versión {VERSION_CONSENTIMIENTO}</small>
+          </div>
+        </details>
+        <label className="opcion">
+          <input
+            type="checkbox"
+            name="consentimiento"
+            checked={acepta}
+            required
+            onChange={(e) => setAcepta(e.target.checked)}
+          />
+          Declaro ser su representante legal y acepto el tratamiento de sus datos personales.
+        </label>
+        <p className="info">Al continuar, separamos su cupo por {minutosReserva} minutos.</p>
+        <div className="acciones">
+          <button type="button" className="boton boton-secundario" onClick={onAtras}>
+            Atrás
+          </button>
+          <button type="submit" className="boton" disabled={!parentesco || !acepta || enviando}>
+            {enviando ? 'Reservando…' : 'Reservar cupo'}
+          </button>
+        </div>
+      </form>
+    </Paso>
+  )
+}
+
+// --- Paso 4: resumen y pago ------------------------------------------------------
+
+export function ResumenInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
+  const plan = PLANES.find((p) => p.plan === inscripcion.plan)?.nombre ?? inscripcion.plan
+  return (
+    <dl className="resumen">
+      <dt>Alumno</dt>
+      <dd>
+        {inscripcion.alumno.nombres} {inscripcion.alumno.apellidos} · DNI{' '}
+        {inscripcion.alumno.dni_enmascarado}
+      </dd>
+      <dt>Horario</dt>
+      <dd>
+        {inscripcion.sede} · {inscripcion.categoria} ·{' '}
+        {rangoHoras(inscripcion.hora_inicio, inscripcion.hora_fin)}
+      </dd>
+      <dt>Primer día</dt>
+      <dd>
+        {formatoFecha(inscripcion.fecha_inicio)}, {inscripcion.hora_inicio} (examen de rendimiento)
+      </dd>
+      <dt>Matrícula anual</dt>
+      <dd>{formatoSoles(inscripcion.monto_matricula_centimos)}</dd>
+      <dt>Plan {plan.toLowerCase()}</dt>
+      <dd>{formatoSoles(inscripcion.monto_plan_centimos)}</dd>
+      <dt className="total">Total a pagar</dt>
+      <dd className="total">{formatoSoles(inscripcion.monto_total_centimos)}</dd>
+    </dl>
+  )
+}
+
+export function BotonPagar({ inscripcion }: { inscripcion: Inscripcion }) {
+  const pago = useIniciarPago()
+  const error = pago.isError ? errorInscripcion(pago.error) : null
+  return (
+    <>
+      <AvisoError error={error} />
+      <button
+        type="button"
+        className="boton"
+        disabled={pago.isPending || pago.isSuccess}
+        onClick={() => pago.mutate(inscripcion.id)}
+      >
+        {pago.isPending || pago.isSuccess
+          ? 'Abriendo Mercado Pago…'
+          : `Pagar ${formatoSoles(inscripcion.monto_total_centimos)}`}
+      </button>
+    </>
+  )
+}
+
+function PasoResumen({ inscripcion }: { inscripcion: Inscripcion }) {
+  return (
+    <Paso numero={4} titulo="Resumen y pago">
+      <ContadorReserva expiraEn={inscripcion.reserva_expira_en} />
+      <ResumenInscripcion inscripcion={inscripcion} />
+      <p className="nota">
+        Pagas con Yape o tarjeta en Mercado Pago. Si la reserva vence sin pago, el cupo se libera.
+      </p>
+      <div className="acciones">
+        <BotonPagar inscripcion={inscripcion} />
+      </div>
+      <p>
+        <Link to="/mis-inscripciones">Pagar después desde Mis inscripciones</Link>
+      </p>
+    </Paso>
+  )
+}
+
+// --- Asistente -------------------------------------------------------------------
+
+export default function InscripcionPage() {
+  const [params] = useSearchParams()
+  const franjaDeLaOferta = Number(params.get('franja')) || null
+  const queryClient = useQueryClient()
+
+  const oferta = useOferta()
+  const [paso, setPaso] = useState(1)
+  const [alumno, setAlumno] = useState<DatosAlumno>(ALUMNO_VACIO)
+  const [eleccion, setEleccion] = useState<Eleccion>({
+    sedeId: null,
+    franjaId: franjaDeLaOferta,
+    plan: null,
+  })
+  const [error, setError] = useState<ErrorInscripcion | null>(null)
+
+  const crear = useCrearInscripcion()
+
+  function reservar(parentesco: Parentesco) {
+    setError(null)
+    crear.mutate(
+      {
+        alumno: { ...alumno, sexo: alumno.sexo as Sexo },
+        franja_id: eleccion.franjaId!,
+        plan: eleccion.plan!,
+        consentimiento: {
+          parentesco,
+          declara_representacion: true,
+          version: VERSION_CONSENTIMIENTO,
+        },
+      },
+      {
+        onSuccess: () => setPaso(4),
+        onError: (e) => {
+          const traducido = errorInscripcion(e)
+          setError(traducido)
+          if (traducido.accion === 'volver_horario') {
+            // Vuelve al paso 2 con las franjas actualizadas.
+            void queryClient.invalidateQueries({ queryKey: ['sugerencias'] })
+            // Se conserva la sede y el plan; solo se pide otra franja.
+            setEleccion((el) => ({ ...el, franjaId: null }))
+            setPaso(2)
+          }
+        },
+      },
+    )
+  }
+
+  if (oferta.isPending) return <p role="status">Cargando…</p>
+  if (oferta.isError) {
+    return (
+      <div role="alert" className="alerta-error">
+        <p>No pudimos conectar. Revisa tu internet e inténtalo de nuevo.</p>
+        <button type="button" className="boton" onClick={() => void oferta.refetch()}>
+          Reintentar
+        </button>
+      </div>
+    )
+  }
+  if (!oferta.data.periodo.inscripciones_abiertas) {
+    return (
+      <section>
+        <h1>Inscripción</h1>
+        <p>Las inscripciones {oferta.data.periodo.nombre} aún no están abiertas.</p>
+      </section>
+    )
+  }
+
+  return (
+    <div className="asistente">
+      <h1>Inscripción {oferta.data.periodo.nombre}</h1>
+      {paso === 1 && (
+        <PasoAlumno
+          oferta={oferta.data}
+          inicial={alumno}
+          onContinuar={(datos) => {
+            setAlumno(datos)
+            setError(null)
+            setPaso(2)
+          }}
+        />
+      )}
+      {paso === 2 && (
+        <PasoHorario
+          oferta={oferta.data}
+          alumno={alumno}
+          inicial={eleccion}
+          error={error}
+          onAtras={() => setPaso(1)}
+          onContinuar={(nueva) => {
+            setEleccion(nueva)
+            setError(null)
+            setPaso(3)
+          }}
+        />
+      )}
+      {paso === 3 && (
+        <PasoConsentimiento
+          minutosReserva={oferta.data.periodo.minutos_reserva}
+          error={error}
+          enviando={crear.isPending}
+          onAtras={() => setPaso(2)}
+          onReservar={reservar}
+        />
+      )}
+      {paso === 4 && crear.data && <PasoResumen inscripcion={crear.data} />}
+    </div>
+  )
+}

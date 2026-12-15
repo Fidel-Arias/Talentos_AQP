@@ -13,6 +13,7 @@ venv/
 .ruff_cache/
 .coverage
 htmlcov/
+*.egg-info/
 
 # Node
 node_modules/
@@ -29,3 +30,4 @@ Thumbs.db
 
 # Claude Code local
 .claude/settings.local.json
+backups/

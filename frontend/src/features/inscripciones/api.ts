@@ -1,0 +1,93 @@
+// Acceso a /api/v1/inscripciones (contrato: docs/inscripciones/02-diseno-solucion.md §5).
+//
+// Por defecto llama al backend (VG-8). Con VITE_USAR_MOCKS=true usa una API simulada en
+// el navegador con el mismo contrato (mocks/), para trabajar sin backend. Solo funciona en
+// desarrollo: el build de producción siempre llama al backend real y no incluye los mocks.
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiArchivo, apiGet, apiPost } from '../../api/client'
+import { apiSimulada } from './mocks/api'
+import type {
+  Inscripcion,
+  NuevaInscripcion,
+  Oferta,
+  PreferenciaPago,
+  Sexo,
+  Sugerencias,
+} from './tipos'
+
+export interface InscripcionesApi {
+  obtenerOferta(): Promise<Oferta>
+  obtenerSugerencias(fechaNacimiento: string, sexo: Sexo): Promise<Sugerencias>
+  crearInscripcion(datos: NuevaInscripcion): Promise<Inscripcion>
+  listarInscripciones(): Promise<Inscripcion[]>
+  /** Crea la preferencia de Checkout Pro y devuelve la URL a la que se redirige (VG-9). */
+  iniciarPago(id: number): Promise<PreferenciaPago>
+  /** Comprobante de matrícula en PDF (VG-10). Solo el dueño de la inscripción o un admin. */
+  descargarComprobante(id: number): Promise<Blob>
+}
+
+/** Implementación que llama al backend. Exportada para los tests. */
+export const apiReal: InscripcionesApi = {
+  obtenerOferta: () => apiGet<Oferta>('/inscripciones/oferta'),
+  obtenerSugerencias: (fechaNacimiento, sexo) =>
+    apiGet<Sugerencias>(
+      `/inscripciones/oferta/sugerencias?${new URLSearchParams({ fecha_nacimiento: fechaNacimiento, sexo })}`,
+    ),
+  crearInscripcion: (datos) => apiPost<Inscripcion>('/inscripciones', datos),
+  listarInscripciones: () => apiGet<Inscripcion[]>('/inscripciones'),
+  iniciarPago: (id) => apiPost<PreferenciaPago>(`/inscripciones/${id}/checkout`, {}),
+  descargarComprobante: (id) => apiArchivo(`/inscripciones/${id}/comprobante`),
+}
+
+export const usaMocks = import.meta.env.DEV && import.meta.env.VITE_USAR_MOCKS === 'true'
+
+/** Implementación activa. Los tests pueden espiar sus métodos con vi.spyOn. */
+export const inscripcionesApi: InscripcionesApi = usaMocks ? apiSimulada : apiReal
+
+// --- Hooks de TanStack Query --------------------------------------------------------
+
+export const claves = {
+  oferta: ['oferta'] as const,
+  sugerencias: (fechaNacimiento: string, sexo: Sexo) =>
+    ['sugerencias', fechaNacimiento, sexo] as const,
+  inscripciones: ['inscripciones'] as const,
+}
+
+export function useOferta() {
+  return useQuery({ queryKey: claves.oferta, queryFn: () => inscripcionesApi.obtenerOferta() })
+}
+
+export function useSugerencias(fechaNacimiento: string, sexo: Sexo | '') {
+  return useQuery({
+    queryKey: claves.sugerencias(fechaNacimiento, sexo as Sexo),
+    queryFn: () => inscripcionesApi.obtenerSugerencias(fechaNacimiento, sexo as Sexo),
+    enabled: Boolean(fechaNacimiento && sexo),
+    staleTime: 0, // los cupos cambian: siempre datos frescos
+  })
+}
+
+export function useCrearInscripcion() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: NuevaInscripcion) => inscripcionesApi.crearInscripcion(datos),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: claves.inscripciones })
+      void queryClient.invalidateQueries({ queryKey: claves.oferta })
+    },
+  })
+}
+
+export function useMisInscripciones() {
+  return useQuery({
+    queryKey: claves.inscripciones,
+    queryFn: () => inscripcionesApi.listarInscripciones(),
+  })
+}
+
+export function useIniciarPago() {
+  return useMutation({
+    mutationFn: (id: number) => inscripcionesApi.iniciarPago(id),
+    // Checkout Pro de Mercado Pago (VG-9): se sale de la aplicación para pagar.
+    onSuccess: ({ init_point }) => window.location.assign(init_point),
+  })
+}

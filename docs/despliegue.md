@@ -1,0 +1,132 @@
+# Despliegue en producción (VPS) — talentosaqp.pe
+
+Todo corre con Docker Compose en un solo VPS (2 núcleos / 4 GB alcanza):
+
+| Servicio | Imagen | Qué hace | Puertos públicos |
+|---|---|---|---|
+| `web` | `frontend/Dockerfile.prod` (Caddy) | Sirve el frontend compilado, hace proxy de `/api/*` a la API y saca el certificado HTTPS de Let's Encrypt solo | 80, 443 |
+| `api` | `backend/Dockerfile.prod` (FastAPI + uvicorn) | Aplica migraciones al arrancar y atiende la API | ninguno |
+| `db` | `postgres:16-alpine` | Base de datos (volumen `db_data`) | ninguno |
+
+Archivos: `docker-compose.prod.yml`, `deploy/Caddyfile`, `docker.env.example`, `deploy/instalar.sh`, `deploy/backup.sh`.
+
+## Vía rápida
+
+Con el DNS ya apuntando al VPS y el proyecto en `/opt/talentos`:
+
+```bash
+cd /opt/talentos && sh deploy/instalar.sh
+```
+
+El script instala Docker, abre el firewall, crea `.env` con la contraseña de BD y `JWT_SECRET` aleatorios (solo pide el correo para Let's Encrypt), revisa el DNS y levanta todo. Luego completa las claves de Mercado Pago en `.env` y crea el admin (paso 6). Los pasos manuales equivalentes están abajo.
+
+## 1. DNS (en el panel donde compraste el dominio)
+
+Crea dos registros **A** apuntando a la IP pública del VPS:
+
+- `talentosaqp.pe` → IP del VPS
+- `www.talentosaqp.pe` → IP del VPS
+
+Verifica con `dig +short talentosaqp.pe` antes de seguir: Let's Encrypt falla si el DNS aún no apunta al VPS.
+
+## 2. Preparar el VPS (Ubuntu/Debian, una sola vez)
+
+```bash
+# Docker + Compose
+curl -fsSL https://get.docker.com | sh
+
+# Firewall: SSH, HTTP y HTTPS
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp && ufw enable
+```
+
+## 3. Subir el proyecto
+
+Con Git (recomendado, para actualizar después con `git pull`):
+
+```bash
+git clone -b main git@github.com:Fidel-Arias/Talentos_AQP.git /opt/talentos
+```
+
+O sube el zip desde tu PC y descomprímelo:
+
+```bash
+# En tu PC
+scp talentos-aqp-produccion.zip root@IP_DEL_VPS:/opt/
+# En el VPS
+apt-get update && apt-get install -y unzip
+cd /opt && unzip talentos-aqp-produccion.zip   # crea /opt/talentos
+```
+
+## 4. Configurar `.env`
+
+```bash
+cd /opt/talentos
+cp docker.env.example .env
+nano .env
+```
+
+Completa como mínimo:
+
+- `ACME_EMAIL`: correo para avisos de Let's Encrypt.
+- `POSTGRES_PASSWORD`: `openssl rand -hex 24` (solo letras y números).
+- `JWT_SECRET`: `openssl rand -base64 48`.
+- `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET`: credenciales de producción de Mercado Pago.
+
+`chmod 600 .env` para que solo root lo lea.
+
+## 5. Levantar
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml ps        # api y db deben salir "healthy"
+docker compose -f docker-compose.prod.yml logs -f web   # ver cómo Caddy obtiene el certificado
+```
+
+Prueba: `https://talentosaqp.pe` abre la web y `https://talentosaqp.pe/api/v1/health` responde `{"estado":"ok"}`.
+
+## 6. Crear el primer admin
+
+```bash
+docker compose -f docker-compose.prod.yml exec api \
+  python -m app.modules.auth.crear_admin --correo admin@talentosaqp.pe --nombres "Nombre" --apellidos "Apellido"
+```
+
+La contraseña se pide por consola.
+
+## Actualizar a una nueva versión
+
+```bash
+cd /opt/talentos
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+docker image prune -f
+```
+
+Las migraciones de Alembic se aplican solas al arrancar la API.
+
+## Respaldos
+
+```bash
+sh deploy/backup.sh          # deja backups/talentos-AAAAMMDD-HHMMSS.sql.gz
+```
+
+Programa uno diario con `crontab -e`:
+
+```
+0 3 * * * cd /opt/talentos && sh deploy/backup.sh >> /var/log/talentos-backup.log 2>&1
+```
+
+Copia los respaldos fuera del VPS con regularidad. Para restaurar uno:
+
+```bash
+gunzip -c backups/ARCHIVO.sql.gz | docker compose -f docker-compose.prod.yml exec -T db \
+  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+## Notas
+
+- **No borres el volumen `caddy_data`**: guarda los certificados. Si se pierde, Caddy los pide de nuevo, pero Let's Encrypt limita cuántos se emiten por semana.
+- `docker compose down -v` borra también la base de datos. Usa `down` sin `-v`.
+- La API corre en un solo proceso a propósito: el limitador de intentos de login vive en memoria.
+- La documentación interactiva (`/api/docs`) está apagada en producción.
+- Logs: `docker compose -f docker-compose.prod.yml logs --tail 100 api` (rotan solos, 5 archivos de 10 MB por servicio).
