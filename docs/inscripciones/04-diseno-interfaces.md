@@ -26,7 +26,7 @@
 | **Accesibilidad básica (WCAG 2.1 AA)** | Contraste suficiente; botones de al menos 44 × 44 px; cada campo con etiqueta visible; los estados se indican con texto además del color | ISO/IEC 25010 (usabilidad) |
 
 **Formatos:**
-- Montos: `S/ 200.00`.
+- Montos: `S/ 210.00`.
 - Fechas: `lun 1 mar 2027` o `01/03/2027`.
 - Horas: `08:00` en hora de Lima.
 - DNI: 8 dígitos con teclado numérico.
@@ -255,7 +255,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │ Matrícula anual     S/  35.00    │
 │ Plan mensual        S/ 175.00    │
 │ ─────────────────────────────    │
-│ Total a pagar       S/ 200.00    │
+│ Total a pagar       S/ 210.00    │
 │                                  │
 │ Soy su  [ madre ▾ ]              │
 │ [ ] Declaro ser su representante │
@@ -276,7 +276,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │ Pagar inscripción                │
 │ Cupo reservado: quedan 27:41 ⏱   │
 ├──────────────────────────────────┤
-│ Total: S/ 200.00                 │
+│ Total: S/ 210.00                 │
 │ Ana Pérez · Don Bosco 08:00      │
 │                                  │
 │ ┌ Formulario de Mercado Pago ──┐ │
@@ -285,7 +285,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │ │ Código de aprobación         │ │
 │ │ [______] (6 dígitos, desde   │ │
 │ │ tu app Yape)                 │ │
-│ │ [ Pagar S/ 200.00 ]          │ │
+│ │ [ Pagar S/ 210.00 ]          │ │
 │ └──────────────────────────────┘ │
 │ ▸ Pagar con tarjeta              │
 │                                  │
@@ -331,7 +331,7 @@ Aprobado                              En proceso                         Rechaza
 │ └──────────────────────────────┘ │
 │ ┌ Luis Pérez ──────────────────┐ │
 │ │ [Falta pagar · vence 10:45]  │ │
-│ │ [ Pagar S/ 200.00 ]          │ │
+│ │ [ Pagar S/ 210.00 ]          │ │
 │ └──────────────────────────────┘ │
 │                                  │
 │ Mis alumnos                      │
@@ -403,7 +403,7 @@ por horario, con [Sugerir cambio]       propietario".
 │ Don Bosco 09:30          55            3           0       60  █████████ │
 │ Cayma 08:00              18            1           1       60  ███░░░░░  │
 │ ...                                                                      │
-│ Hoy: 7 inscripciones · 5 pagos aprobados · S/ 1,000.00                   │
+│ Hoy: 7 inscripciones · 5 pagos aprobados · S/ 1,050.00                   │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -423,13 +423,13 @@ por horario, con [Sugerir cambio]       propietario".
 P-14 Detalle (Luis Pérez)
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ Luis Pérez · DNI 7xxxxxxx · Apoderada: María Pérez · 987 654 321         │
-│ Estado: Falta pagar · Total S/ 200.00 · Reserva vence 10:45              │
+│ Estado: Falta pagar · Total S/ 210.00 · Reserva vence 10:45              │
 │                                                                          │
 │ [ Registrar Yape directo ]  [ Asignar horario ]*  [ Anular ]             │
 │   *solo si está en revisión                                              │
 │                                                                          │
 │ Registrar Yape directo                                                   │
-│ N.º de operación [__________]  Fecha [dd/mm/aaaa]  Monto S/ [200.00]     │
+│ N.º de operación [__________]  Fecha [dd/mm/aaaa]  Monto S/ [210.00]     │
 │ [ Confirmar pago ]                                                       │
 │                                                                          │
 │ Historial: 10:15 creada (María) · 10:20 pago rechazado (código vencido)  │
@@ -593,7 +593,7 @@ Las validaciones del frontend son una **ayuda** al usuario. El backend repite to
 | `RESERVA_VENCIDA` | "Tu reserva venció. Puedes volver a reservar si aún hay cupo." | Volver a reservar |
 | `PAGO_RECHAZADO` | "El pago no se realizó: {motivo de Mercado Pago}." | Reintentar o yapear directo |
 | `OPERACION_YAPE_DUPLICADA` | "Ese número de operación ya se usó en otro pago." | — |
-| `MONTO_NO_COINCIDE` | "El monto no coincide con el total (S/ 200.00)." | — |
+| `MONTO_NO_COINCIDE` | "El monto no coincide con el total (S/ 210.00)." | — |
 | `DATOS_INVALIDOS` | Mensaje junto a cada campo | Foco en el primer campo con error |
 | Sin conexión | "No pudimos conectar. Revisa tu internet e inténtalo de nuevo." | Reintentar |
 
