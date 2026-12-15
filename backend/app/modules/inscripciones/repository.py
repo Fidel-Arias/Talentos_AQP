@@ -200,6 +200,24 @@ def ocupacion_por_horario(
     return {horario_id: total for horario_id, total in filas if horario_id is not None}
 
 
+def sin_horario_por_franja(
+    db: Session, periodo_id: int, franja_ids: Sequence[int]
+) -> dict[int, int]:
+    """Inscripciones que ocupan cupo en la franja sin días asignados (hechas antes de elegir
+    nivel). No se sabe en qué grupo de días entrenarán: cuentan en todos."""
+    filas = db.execute(
+        select(Inscripcion.franja_id, func.count())
+        .where(
+            Inscripcion.periodo_id == periodo_id,
+            Inscripcion.franja_id.in_(franja_ids),
+            Inscripcion.horario_id.is_(None),
+            _ocupa_cupo(),
+        )
+        .group_by(Inscripcion.franja_id)
+    )
+    return {franja_id: total for franja_id, total in filas}
+
+
 def horarios_activos(db: Session, franja_ids: Sequence[int]) -> list[tuple[Horario, GrupoDias]]:
     return [(h, g) for h, g in horarios_de_franjas(db, franja_ids) if h.activo]
 

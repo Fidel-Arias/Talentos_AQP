@@ -12,7 +12,7 @@ from typing import Any
 
 import ayudas as h
 import pytest
-from ayudas import CAPACIDAD, URL
+from ayudas import CAPACIDAD, CAPACIDAD_DIAS, URL
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
@@ -224,19 +224,7 @@ def test_cupo_agotado(
 
 def _ocupar_horario(periodo: int, franja: int, dias: str, n: int) -> None:
     """``n`` inscripciones pagadas de otros alumnos en el horario de esos días."""
-    h.llenar(periodo, franja, n, "pendiente_examen")
-    with SessionLocal() as db:
-        db.execute(
-            text(
-                "UPDATE inscripciones i SET horario_id = ho.id,"
-                " nivel_id = (SELECT n.id FROM niveles n WHERE n.grupo_dias_id = g.id LIMIT 1)"
-                " FROM horarios ho JOIN grupos_dias g ON g.id = ho.grupo_dias_id"
-                " WHERE ho.franja_id = :franja AND g.codigo = :dias"
-                " AND i.franja_id = :franja AND i.horario_id IS NULL"
-            ),
-            {"franja": franja, "dias": dias},
-        )
-        db.commit()
+    h.llenar(periodo, franja, n, "pendiente_examen", dias=dias)
 
 
 def test_el_cupo_es_por_grupo_de_dias(
@@ -259,6 +247,25 @@ def test_el_cupo_es_por_grupo_de_dias(
     )
     assert avanzado.status_code == 201, avanzado.json()
     assert avanzado.json()["dias"] == "Lunes, miércoles y viernes"
+
+
+def test_sin_dias_asignados_resta_de_los_dos_grupos(
+    client: TestClient, periodo: int, apoderado: tuple[int, dict[str, str]]
+) -> None:
+    """Una inscripción anterior al nivel (sin horario) puede terminar en L-M-V o en M-J-S."""
+    franja = h.franja_id()
+    h.llenar(periodo, franja, 1, "pendiente_examen")  # sin horario (dias=None)
+    oferta = client.get(f"{URL}/oferta").json()
+    publica = next(f for f in oferta["franjas"] if f["id"] == franja)
+    assert publica["cupos_libres"] == 59
+    assert {x["dias"]["codigo"]: x["cupos_libres"] for x in publica["horarios"]} == {
+        "LMV": 29,
+        "MJS": 29,
+    }
+    # Con 29 de M-J-S ocupados, esa inscripción sin días completa el grupo.
+    _ocupar_horario(periodo, franja, "MJS", 29)
+    basico = client.post(URL, json=h.cuerpo(), headers=apoderado[1])
+    assert basico.status_code == 409
 
 
 def _activar_horario_lmv(activo: bool) -> None:
@@ -297,7 +304,8 @@ def test_nivel_inexistente(client: TestClient, apoderado: tuple[int, dict[str, s
 def test_las_reservas_vencidas_no_ocupan_cupo(
     client: TestClient, periodo: int, apoderado: tuple[int, dict[str, str]]
 ) -> None:
-    h.llenar(periodo, h.franja_id(), CAPACIDAD - 1, "pendiente_examen")
+    # Básico entrena M-J-S: queda un cupo en ese grupo de días.
+    h.llenar(periodo, h.franja_id(), CAPACIDAD_DIAS - 1, "pendiente_examen", dias="MJS")
     h.llenar(periodo, h.franja_id(), 5, "pendiente_pago", minutos=-1)
     respuesta = client.post(URL, json=h.cuerpo(), headers=apoderado[1])
     assert respuesta.status_code == 201
@@ -561,7 +569,7 @@ def test_reserva_vencida_se_muestra_vencida(
 
 def test_concurrencia_20_inscripciones_por_el_ultimo_cupo(periodo: int) -> None:
     franja_id = h.franja_id()
-    h.llenar(periodo, franja_id, CAPACIDAD - 1, "pendiente_examen")
+    h.llenar(periodo, franja_id, CAPACIDAD_DIAS - 1, "pendiente_examen", dias="MJS")
     cabeceras = [h.usuario()[1] for _ in range(20)]
     app = create_app()
     barrera = threading.Barrier(len(cabeceras))
