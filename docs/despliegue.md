@@ -93,7 +93,7 @@ Sin periodo, la web muestra "No pudimos cargar los horarios" (la API responde 40
 docker compose -f docker-compose.prod.yml exec api python -m app.modules.inscripciones.cargar_periodo
 ```
 
-Crea el periodo 2027 (4-ene, inicio de las clases de verano, a 20-dic, con inscripciones abiertas). Si el periodo ya existe no lo modifica: las fechas y la apertura de inscripciones se corrigen desde el **panel admin, pestaña Periodo**, sin SQL. Al cambiar el inicio de clases, las inscripciones activas pasan al nuevo primer día.
+Crea el periodo 2027 (4-ene, inicio de las clases de verano, a 20-dic, con inscripciones abiertas). Si el periodo ya existe no lo modifica: las fechas, la apertura de inscripciones y la duración de la reserva se corrigen desde el **panel admin, pestaña Periodo**, sin SQL. **Mientras se cobre por Yape o transferencia, pon la reserva en 1440 minutos (24 horas):** el pago cuenta cuando la academia lo registra. Al cambiar el inicio de clases, las inscripciones activas pasan al nuevo primer día.
 
 ## 7. Crear el primer admin
 
@@ -106,7 +106,7 @@ La contraseña se pide por consola.
 
 ## 8. Activar el pago en línea (Mercado Pago)
 
-Mientras `MP_ACCESS_TOKEN` esté vacío, el botón "Pagar" responde que el pago en línea no está disponible y el resto del sitio funciona igual.
+El pago en línea se activa solo cuando `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` están completos. Mientras falte alguno, la web oculta el botón "Pagar" y muestra los datos de Yape y transferencia.
 
 1. En [Tus integraciones](https://www.mercadopago.com.pe/developers/panel/app), con la cuenta **de la academia** (no la de un integrante), abre o crea la aplicación de Checkout Pro.
 2. En **Webhooks > Configurar notificaciones**, modo productivo, registra esta URL y marca solo el evento **Pagos**:

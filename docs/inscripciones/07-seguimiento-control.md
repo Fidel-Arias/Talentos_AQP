@@ -43,7 +43,7 @@
 | Corte | Planificado | Real | Desviación | Acción correctiva |
 |---|---|---|---|---|
 | 1 — cierre del día 1 (14-dic) | 25 pts (50 %) | 21 pts (**42 %**) | **−4 pts (−8 pp)** | Ver sección 5: redistribuir las historias de André y fijar la ruta crítica del día 2 |
-| 2 parcial — mañana del día 2 (15-dic) | — | 34 pts (**68 %**) completos; 16 pts avanzados sin cerrar | — | Ver el detalle del corte 2 |
+| 2 parcial — mañana del día 2 (15-dic) | — | 37 pts (**74 %**) completos; 13 pts avanzados sin cerrar | — | Ver el detalle del corte 2 |
 | 2 — entrega (15-dic) | 50 pts (100 %) | | | |
 
 **Detalle del corte 1**
@@ -77,7 +77,7 @@ Falta el **58 % en un solo día**, y es lo más pesado: la API con control de cu
 
 **Detalle del corte 2 parcial (15-dic, mañana)**
 
-Jira suma 37 puntos finalizados (74 %) porque incluye VG-10. Aquí se cuentan 34 (68 %): el comprobante todavía no se puede descargar.
+Son 37 puntos completos (74 %), igual que en Jira. VG-10 se cerró de verdad con el PR #28, que añadió la descarga del comprobante.
 
 | Historia | Responsable | Puntos | Estado real | Qué falta |
 |---|---|---|---|---|
@@ -85,7 +85,7 @@ Jira suma 37 puntos finalizados (74 %) porque incluye VG-10. Aquí se cuentan 34
 | VG-8 API de inscripción | André | 8 | ✅ Completa (PR #12) | Llevar la prueba de concurrencia de 20 a 100 (RNF-02) |
 | VG-11 Panel admin | André | 5 | ✅ Completa (PR #13) | — |
 | VG-9 Pago con Checkout Pro | Fidel | 8 | 🟡 Código en `develop` (PR #25), 250 pruebas al mezclarlo | Probar con credenciales de prueba, pasar a `main` y activar en producción |
-| VG-10 Comprobante PDF | André | 3 | 🟡 Generador listo (PR #11); en Jira figura finalizada | `GET /inscripciones/{id}/comprobante`: hoy el botón de descarga da error |
+| VG-10 Comprobante PDF | André y Daniel | 3 | ✅ Completa (PR #11 y #28) | — |
 | VG-24 Despliegue | Fidel | 5 | 🟡 Sitio en línea con HTTPS, API y base sin exponer, respaldo diario | Registrar el webhook (depende de VG-9) |
 
 Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-13 en curso.
@@ -146,10 +146,11 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | El propietario no tiene tiempo para validar | **Mitigado en parte** | Respondió los datos pendientes (E-02) | Cerrar P-25, P-26 y P-27 |
 | Sobrecupo por inscripciones simultáneas | **Mitigado** | Prueba de 20 inscripciones por el último cupo, con una sola aceptada | Subirla a 100 |
 | N-1 Pago que llega sin cupo | **Mitigado en el sistema** | No matricula ni ocupa cupo: queda como "Pago por revisar" en el panel | Definir con el cliente qué se hace con el dinero (P-27) |
-| N-2 Cuello de botella de André | **Cerrado en lo crítico** | VG-8 y VG-11 terminadas el 14-dic | Queda el endpoint de VG-10 |
+| N-2 Cuello de botella de André | **Cerrado** | VG-8 y VG-11 terminadas el 14-dic; VG-10, con ayuda de Daniel | — |
 | N-3 Despliegue al final | **Mitigado** | Sitio en línea desde la mañana del 15-dic | Pasar VG-9 a producción |
-| **N-5 (nuevo)** Sitio abierto sin forma de pagar | **Abierto, alto** | Producción acepta reservas, pero el pago en línea aún no está activo | No difundir el enlace hasta activar el pago o publicar los datos de Yape y transferencia |
-| **N-6 (nuevo)** Fecha de inicio equivocada | **Abierto, alto** | La web anuncia el 1-mar-2027; el cliente habla de enero (E-02.4) | Confirmar el día (P-25) y corregir el periodo antes de matricular |
+| **N-5 (nuevo)** Sitio abierto sin forma de pagar | **Mitigado en código, abierto en producción** | El PR #29 muestra los datos de Yape y transferencia; falta desplegarlo | Cargar los datos en el `.env` del VPS. No difundir el enlace hasta entonces |
+| **N-6 (nuevo)** Fecha de inicio equivocada | **Abierto, alto** | La web anuncia el 1-mar-2027; el cliente habla de enero (E-02.4). El PR #29 permite corregirla desde el panel | Confirmar el día (P-25) y cambiarlo antes de matricular |
+| **N-9 (nuevo)** Una familia paga a tiempo por Yape y pierde el cupo porque la academia lo registra tarde | **Mitigado en parte** | Reproducido en la revisión del PR #29 con reservas de 30 minutos | Poner la reserva en 24 horas y registrar los pagos cada día. Falta un canal de contacto visible (P-28) |
 | **N-8 (nuevo)** Contracargos: la familia desconoce el pago y conserva la matrícula | **Mitigado en parte** | Se muestra en el panel como "Pago por revisar" | La academia decide en cada caso; gestión completa en VG-28 |
 | **N-7 (nuevo)** Pérdida de datos | **Mitigado en parte** | Respaldo diario en el propio VPS desde el 15-dic | Copiarlo fuera del servidor, cifrarlo y probar una restauración |
 
@@ -177,10 +178,10 @@ La desviación es de **−8 pp** y queda un solo día. Acciones:
 
 **Lo que falta para la entrega, en orden (corte 2 parcial)**
 
-1. VG-10: endpoint del comprobante.
-2. VG-9: prueba de punta a punta con credenciales de prueba.
-3. Confirmar la fecha de inicio (P-25) y corregir el periodo.
-4. Pase de `develop` a `main` y actualización del VPS.
+1. Mezclar el PR #29 y sus correcciones.
+2. Pase de `develop` a `main` y actualización del VPS, con un respaldo previo.
+3. Crear el admin, cargar los datos de pago manual, confirmar la fecha de inicio (P-25) y poner la reserva en 24 horas.
+4. VG-9: prueba de punta a punta con credenciales de prueba.
 5. VG-24: registrar el webhook y cargar las credenciales de la academia, cuando existan.
 
 ---
@@ -190,6 +191,6 @@ La desviación es de **−8 pp** y queda un solo día. Acciones:
 | Criterio | Cumple |
 |---|---|
 | Existe un mecanismo de seguimiento con frecuencia definida y aplicada de forma consistente | Sí (sección 1): un corte al cierre de cada día |
-| El avance real se compara cuantitativamente contra el avance planificado | Sí (Tabla 7-1): 42 % real frente a 50 % planificado en el corte 1; 68 % en el corte 2 parcial |
+| El avance real se compara cuantitativamente contra el avance planificado | Sí (Tabla 7-1): 42 % real frente a 50 % planificado en el corte 1; 74 % en el corte 2 parcial |
 | Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-13) |
 | Ante desviaciones significativas, se documentan acciones correctivas concretas | Sí (sección 5 y Tabla 7-5) |

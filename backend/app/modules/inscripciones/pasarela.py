@@ -160,6 +160,13 @@ class MercadoPago:
         return respuesta
 
 
+def pago_en_linea_disponible() -> bool:
+    """Hay pago en línea solo con el token y el secreto del webhook: con uno solo se cobraría
+    sin poder confirmar la inscripción (o se confirmaría sin cobrar)."""
+    ajustes = get_settings()
+    return bool(ajustes.mp_access_token and ajustes.mp_webhook_secret)
+
+
 def obtener_pasarela() -> PasarelaPagos:
     """Dependencia de FastAPI. Sin ``MP_ACCESS_TOKEN`` el pago en línea no está disponible."""
     token = get_settings().mp_access_token

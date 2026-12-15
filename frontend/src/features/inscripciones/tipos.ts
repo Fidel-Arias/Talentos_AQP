@@ -131,4 +131,6 @@ export interface DatosPagoManual {
   banco: string | null
   cuenta: string | null
   cci: string | null
+  /** true solo con Mercado Pago configurado del todo en el servidor (token y secreto del webhook). */
+  pago_en_linea: boolean
 }
