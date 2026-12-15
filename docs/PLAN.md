@@ -1,6 +1,6 @@
 # Talentos AQP — Plan y arquitectura
 
-Sistema web para la academia de vóley Talentos AQP (Arequipa, Perú): registro, inicio de sesión, horarios e inscripciones, y pagos en línea con Mercado Pago.
+Sistema web para la academia de vóley Talentos AQP (Arequipa, Perú): registro, inicio de sesión, horarios e inscripciones, y pagos con Yape.
 
 > Estado: Entrega 1 en desarrollo y sitio desplegado en `talentosaqp.pe` (2026-12-15). Este documento fija la base técnica; el detalle vigente está en [`docs/inscripciones/`](inscripciones/README.md) y el backlog en Jira (VG).
 
@@ -13,7 +13,7 @@ Sistema web para la academia de vóley Talentos AQP (Arequipa, Perú): registro,
 | Base de datos | **PostgreSQL 16** | Transacciones fuertes (pagos), JSONB para payloads de webhooks |
 | Frontend | **React** + Vite + TypeScript | Experiencia del equipo, build rápido |
 | UI de datos | TanStack Query + React Router | Cache de peticiones y rutas protegidas |
-| Pagos | **Mercado Pago**: **Checkout Pro** en la Entrega 1 (Checkout Bricks en la versión 2, VG-15) + SDK `mercadopago` para Python | Único proveedor. Acepta Visa, Mastercard, etc. y Yape |
+| Pagos | **Yape directo con QR** (C-17). En reserva, apagado: **Mercado Pago**: **Checkout Pro** en la Entrega 1 (Checkout Bricks en la versión 2, VG-15) + SDK `mercadopago` para Python | Único proveedor. Acepta Visa, Mastercard, etc. y Yape |
 | Auth | OAuth 2.0 / OpenID Connect con **Google** + correo y contraseña (Argon2) | Requisito del cliente |
 | Infra local | Docker Compose (api, web, db) | Entorno igual para todo el equipo |
 | CI | GitHub Actions (lint + tests en cada PR) | Calidad antes de merge |
@@ -63,7 +63,9 @@ flowchart LR
 - **Roles**: `admin`, `entrenador`, `apoderado` (y `alumno` si aplica). Autorización por dependencia `require_role(...)`.
 - Rate limiting en login y refresh, CORS restringido, cabeceras de seguridad, validación Pydantic, secretos solo por variables de entorno.
 
-## 4. Pagos con Mercado Pago
+## 4. Pagos
+
+> **Cambio del 15-dic-2026 (C-17):** por la comisión, el cliente decidió cobrar **solo con Yape directo**: código QR o número, captura por WhatsApp y registro manual en el panel (RF-11). Lo que sigue describe la integración con Mercado Pago, que está construida pero **apagada**.
 
 > **Entrega 1 (decisión del equipo, 14-dic):** se usa **Checkout Pro**. El backend crea una preferencia con el monto del servidor y `external_reference` = id de la inscripción; el apoderado paga en la página de Mercado Pago (Yape o tarjeta) y vuelve por las `back_urls`. El pago se confirma por webhook. También se registra el pago manual (Yape directo o transferencia). Lo que sigue describe la **versión 2** con Bricks (VG-15).
 
