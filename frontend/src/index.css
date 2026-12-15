@@ -1443,6 +1443,54 @@ small.error {
   overflow-wrap: anywhere;
 }
 
+/* Captura del pago subida a la plataforma (cambio C-17) */
+.subir-captura {
+  display: grid;
+  gap: var(--e-2);
+  margin: var(--e-3) 0;
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--linea);
+}
+
+.subir-captura h4 {
+  margin: 0;
+  color: var(--azul);
+}
+
+.subir-captura form {
+  display: grid;
+  gap: var(--e-2);
+  justify-items: start;
+}
+
+/* El input de archivo queda oculto pero accesible: lo abre su etiqueta con forma de botón. */
+.entrada-archivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.boton-archivo:focus-within {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.captura-vista {
+  max-width: min(100%, 16rem);
+  max-height: 20rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  object-fit: contain;
+  background: #fff;
+}
+
+.nota.exito {
+  font-weight: 600;
+}
+
 @media (max-width: 400px) {
   /* El CCI (20 dígitos) no cabe al lado de su etiqueta: dato debajo, en una sola línea. */
   .pago-manual dl {
@@ -1842,4 +1890,33 @@ details[open] > :not(summary) {
 .fila-categoria [role='alert'],
 .fila-categoria [role='status'] {
   flex-basis: 100%;
+}
+
+/* Panel: captura del pago subida por el apoderado (cambio C-17) */
+.capturas-admin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: flex-start;
+  margin: var(--e-3) 0;
+}
+
+.capturas-admin h3,
+.capturas-admin .nota {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.captura-admin {
+  margin: 0;
+}
+
+.captura-admin img {
+  display: block;
+  max-width: 18rem;
+  max-height: 28rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  object-fit: contain;
+  background: #fff;
 }

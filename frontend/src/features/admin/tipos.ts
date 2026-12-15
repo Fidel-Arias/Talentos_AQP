@@ -38,6 +38,8 @@ export interface FiltrosInscripciones {
   sede_id?: number
   franja_id?: number
   estado?: EstadoInscripcion
+  /** Con captura del pago subida y sin pago registrado (cambio C-17). */
+  con_captura?: boolean
   pagina?: number
 }
 

@@ -26,6 +26,7 @@ from app.core.errors import (
 from app.modules.inscripciones import consentimiento, repository
 from app.modules.inscripciones.models import (
     Alumno,
+    CapturaPago,
     Categoria,
     Consentimiento,
     Franja,
@@ -41,6 +42,7 @@ from app.modules.inscripciones.models.enums import (
 )
 from app.modules.inscripciones.schemas import (
     AlumnoInscripcion,
+    CapturaResumen,
     CategoriaOferta,
     DiasNivel,
     FranjaOferta,
@@ -415,7 +417,11 @@ def _enmascarar(dni: str | None) -> str:
     return f"{dni[0]}•••••{dni[-2:]}" if dni else ""
 
 
-def respuesta_de(detalle: repository.DetalleInscripcion, ahora: datetime) -> InscripcionRespuesta:
+def respuesta_de(
+    detalle: repository.DetalleInscripcion,
+    ahora: datetime,
+    capturas: Sequence[CapturaResumen] = (),
+) -> InscripcionRespuesta:
     i = detalle.inscripcion
     estado = EstadoInscripcion(i.estado)
     # Una reserva vencida que la limpieza aún no marcó ya no ocupa cupo: se muestra vencida.
@@ -444,13 +450,30 @@ def respuesta_de(detalle: repository.DetalleInscripcion, ahora: datetime) -> Ins
         fecha_inicio=i.fecha_inicio,
         reserva_expira_en=i.reserva_expira_en,
         motivo_anulacion=i.motivo_anulacion,
+        capturas=list(capturas),
     )
 
 
 def listar_inscripciones(db: Session, apoderado_id: int) -> list[InscripcionRespuesta]:
     ahora = repository.ahora(db)
     filtro = repository.FiltroInscripciones(apoderado_id=apoderado_id)
-    return [respuesta_de(d, ahora) for d in repository.buscar_inscripciones(db, filtro)]
+    detalles = repository.buscar_inscripciones(db, filtro)
+    capturas = _capturas(db, [d.inscripcion.id for d in detalles])
+    return [respuesta_de(d, ahora, capturas.get(d.inscripcion.id, ())) for d in detalles]
+
+
+def _capturas(db: Session, ids: Sequence[int]) -> dict[int, list[CapturaResumen]]:
+    return {
+        i: [CapturaResumen(id=c.id, subida_en=c.subida_en) for c in lista]
+        for i, lista in _agrupar(repository.capturas_de(db, ids)).items()
+    }
+
+
+def _agrupar(capturas: Sequence[CapturaPago]) -> dict[int, list[CapturaPago]]:
+    grupos: dict[int, list[CapturaPago]] = {}
+    for c in capturas:
+        grupos.setdefault(c.inscripcion_id, []).append(c)
+    return grupos
 
 
 def obtener_inscripcion(
@@ -463,4 +486,5 @@ def obtener_inscripcion(
     detalle = repository.buscar_inscripciones(db, filtro)
     if not detalle:
         raise NoEncontrado("La inscripción no existe.")
-    return respuesta_de(detalle[0], repository.ahora(db))
+    capturas = _capturas(db, [inscripcion_id]).get(inscripcion_id, ())
+    return respuesta_de(detalle[0], repository.ahora(db), capturas)

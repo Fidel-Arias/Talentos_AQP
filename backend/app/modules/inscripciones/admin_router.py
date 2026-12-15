@@ -8,8 +8,9 @@ from app.db.session import DbSession
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
-from app.modules.inscripciones import admin_service, periodo_service
+from app.modules.inscripciones import admin_service, captura_service, periodo_service
 from app.modules.inscripciones.models.enums import EstadoInscripcion
+from app.modules.inscripciones.router import respuesta_imagen
 from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     CanchaAdmin,
@@ -50,9 +51,11 @@ def listar(
     estado: EstadoQ = None,
     pagina: Annotated[int, Query(ge=1)] = 1,
     por_pagina: Annotated[int, Query(ge=1, le=100)] = 50,
+    con_captura: bool = False,
 ) -> PaginaInscripciones:
-    """Inscripciones del periodo vigente, filtrables por sede, franja y estado."""
-    return admin_service.listar(db, sede_id, franja_id, estado, pagina, por_pagina)
+    """Inscripciones del periodo vigente, filtrables por sede, franja y estado.
+    ``con_captura``: con captura del pago subida y sin pago registrado (cambio C-17)."""
+    return admin_service.listar(db, sede_id, franja_id, estado, pagina, por_pagina, con_captura)
 
 
 @router.get("/inscripciones.csv", response_class=Response)
@@ -81,6 +84,13 @@ def exportar(
 @router.get("/inscripciones/{inscripcion_id}")
 def detalle(inscripcion_id: int, db: DbSession) -> InscripcionAdmin:
     return admin_service.obtener(db, inscripcion_id)
+
+
+@router.get("/inscripciones/{inscripcion_id}/capturas/{captura_id}", response_class=Response)
+def captura(inscripcion_id: int, captura_id: int, db: DbSession) -> Response:
+    """La captura del pago que subió el apoderado, para cotejarla antes de registrar."""
+    contenido, tipo = captura_service.imagen(db, inscripcion_id, captura_id)
+    return respuesta_imagen(contenido, tipo)
 
 
 @router.post("/inscripciones/{inscripcion_id}/pago-manual")
