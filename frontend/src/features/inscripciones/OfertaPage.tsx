@@ -195,12 +195,8 @@ export default function OfertaPage() {
             </p>
           )}
         </div>
-        <img
-          src="/equipo.jpg"
-          alt="Jugadoras del C.D. Talentos Arequipa con el escudo del club"
-          width="960"
-          height="960"
-        />
+        {/* Decorativo: el nombre del club ya está en el título. */}
+        <img className="escudo-portada" src="/escudo-grande.png" alt="" width="389" height="557" />
       </section>
 
       {isPending && <p role="status">Cargando horarios…</p>}
