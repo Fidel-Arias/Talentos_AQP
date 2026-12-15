@@ -2,7 +2,7 @@
 
 Sistema web para la academia de vóley Talentos AQP (Arequipa, Perú): registro, inicio de sesión, horarios e inscripciones, y pagos en línea con Mercado Pago.
 
-> Estado: planificación (2026-12-14). Los requisitos formales con la academia se levantan después; este documento fija la base técnica y se actualizará con ellos.
+> Estado: Entrega 1 en desarrollo y sitio desplegado en `talentosaqp.pe` (2026-12-15). Este documento fija la base técnica; el detalle vigente está en [`docs/inscripciones/`](inscripciones/README.md) y el backlog en Jira (VG).
 
 ## 1. Stack
 
@@ -113,4 +113,4 @@ Docs: https://www.mercadopago.com/developers/en/docs/checkout-bricks/payment-bri
 - Requisitos formales (roles exactos, sedes, categorías, montos y periodicidad de cuotas).
 - Cuenta de Mercado Pago del negocio y credenciales de producción.
 - Si quieren además "transferencia" manual con comprobante validado por admin.
-- Hosting de producción y dominio.
+- ~~Hosting de producción y dominio~~: resuelto, VPS de InterServer y `talentosaqp.pe` ([despliegue](despliegue.md)).
