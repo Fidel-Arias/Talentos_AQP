@@ -159,7 +159,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │ TALENTOS AQP          [Ingresar] │
 ├──────────────────────────────────┤
 │ Inscripciones 2027 abiertas      │
-│ Matrícula S/ 30 · Mes S/ 170     │
+│ Matrícula S/ 35 · Mes S/ 175     │
 │                                  │
 │ ┌ ¿Qué horario le toca? ───────┐ │
 │ │ Fecha de nacimiento          │ │
@@ -232,7 +232,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │    nivel Intermedio]             │
 │                                  │
 │ Plan                             │
-│ ( ) Mensual    S/ 170.00         │
+│ ( ) Mensual    S/ 175.00         │
 │ ( ) Semestral  S/ ___.__         │
 │ ( ) Anual      S/ ___.__         │
 │                                  │
@@ -252,8 +252,8 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │ Primer día: lun 1 mar 2027       │
 │  (examen de rendimiento)         │
 │                                  │
-│ Matrícula anual     S/  30.00    │
-│ Plan mensual        S/ 170.00    │
+│ Matrícula anual     S/  35.00    │
+│ Plan mensual        S/ 175.00    │
 │ ─────────────────────────────    │
 │ Total a pagar       S/ 200.00    │
 │                                  │

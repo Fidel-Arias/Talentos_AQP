@@ -47,8 +47,8 @@ describe('OfertaPage', () => {
   it('muestra niveles con sus días, precios vigentes y el aviso de no devoluciones', async () => {
     renderizar()
     const precios = await screen.findByRole('table')
-    expect(within(precios).getByText('S/ 30.00')).toBeInTheDocument()
-    expect(within(precios).getByText('S/ 170.00')).toBeInTheDocument()
+    expect(within(precios).getByText('S/ 35.00')).toBeInTheDocument()
+    expect(within(precios).getByText('S/ 175.00')).toBeInTheDocument()
     // Los planes sin precio no se publican
     expect(within(precios).queryByText(/Plan semestral|Plan anual/)).not.toBeInTheDocument()
     expect(screen.getByText('Avanzado').parentElement).toHaveTextContent(
