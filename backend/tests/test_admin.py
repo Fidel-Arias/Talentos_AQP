@@ -370,6 +370,7 @@ def test_csv_sin_dni_por_defecto(client: TestClient, admin: tuple[int, Cabecera]
     assert "INS-0001" in fila
     assert ",'=HYPERLINK(1) Pérez Quispe," in fila  # sin inyección de fórmulas
     assert "S/ 210.00" in fila
+    assert ",Falta pagar,Mensual," in fila  # textos legibles, no los códigos internos
 
     con_dni = client.get(
         f"{ADMIN}/inscripciones.csv", params={"incluir_dni": "true"}, headers=admin[1]
@@ -403,8 +404,8 @@ def test_csv_indica_el_estado_del_pago(client: TestClient, admin: tuple[int, Cab
     columna = filas[0].index("Estado del pago")
     assert filas[0][columna - 1] == "Medio de pago"
     por_codigo = {f[0]: f for f in filas[1:]}
-    assert por_codigo[pagada["codigo"]][columna] == "aprobado"
-    assert por_codigo[rechazada["codigo"]][columna] == "rechazado"
+    assert por_codigo[pagada["codigo"]][columna] == "Aprobado"
+    assert por_codigo[rechazada["codigo"]][columna] == "Rechazado"
     assert por_codigo[sin_pago["codigo"]][columna] == ""
 
 

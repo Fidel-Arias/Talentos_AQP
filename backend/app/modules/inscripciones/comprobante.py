@@ -34,8 +34,8 @@ MARGEN = 7 * mm
 
 NOTA_DIAS = "Días de entrenamiento: según nivel, se asignan en la primera clase."
 
-_PLANES = {Plan.MENSUAL: "Mensual", Plan.SEMESTRAL: "Semestral", Plan.ANUAL: "Anual"}
-_MEDIOS = {
+TEXTO_PLAN = {Plan.MENSUAL: "Mensual", Plan.SEMESTRAL: "Semestral", Plan.ANUAL: "Anual"}
+TEXTO_MEDIO = {
     MedioPago.YAPE_PASARELA: "Yape (Mercado Pago)",
     MedioPago.TARJETA_PASARELA: "Tarjeta (Mercado Pago)",
     MedioPago.YAPE_DIRECTO: "Yape directo",
@@ -59,16 +59,30 @@ class DatosComprobante:
     hora_fin: time
     fecha_inicio: date
     plan: Plan
-    monto_centimos: int  # matrícula + plan
+    matricula_centimos: int  # matrícula anual (0 si no se cobra)
+    plan_centimos: int  # primera cuota del plan
     medio_pago: MedioPago | None  # None: aún no hay pago
     pagado: bool
     fecha_emision: datetime  # con zona horaria; se muestra en hora de Lima
+    nivel: str | None = None  # asignados tras el examen; None: todavía no
+    dias: str | None = None
 
     def __post_init__(self) -> None:
         if self.fecha_emision.tzinfo is None:
             raise ValueError("fecha_emision debe tener zona horaria.")
-        if self.monto_centimos < 0:
-            raise ValueError("monto_centimos no puede ser negativo.")
+        if self.matricula_centimos < 0 or self.plan_centimos < 0:
+            raise ValueError("Los montos no pueden ser negativos.")
+
+    @property
+    def total_centimos(self) -> int:
+        return self.matricula_centimos + self.plan_centimos
+
+
+def nota_dias(datos: DatosComprobante) -> str:
+    """Los días y el nivel si ya se asignaron; si no, cuándo se asignan."""
+    if datos.dias and datos.nivel:
+        return f"Días de entrenamiento: {datos.dias.lower()} (nivel {datos.nivel})."
+    return NOTA_DIAS
 
 
 def formato_soles(centimos: int) -> str:
@@ -124,9 +138,11 @@ def generar_comprobante_pdf(datos: DatosComprobante) -> bytes:
         ("Categoría", datos.categoria),
         ("Horario", f"{datos.hora_inicio:%H:%M} a {datos.hora_fin:%H:%M}"),
         ("Inicio de clases", f"{datos.fecha_inicio:%d/%m/%Y}"),
-        ("Plan", _PLANES[datos.plan]),
-        ("Monto", formato_soles(datos.monto_centimos)),
-        ("Medio de pago", _MEDIOS[datos.medio_pago] if datos.medio_pago else "—"),
+        # El padre ve de dónde sale el total (p. ej., S/ 35 + S/ 175 = S/ 210).
+        ("Matrícula anual", formato_soles(datos.matricula_centimos)),
+        (f"Plan {TEXTO_PLAN[datos.plan].lower()}", formato_soles(datos.plan_centimos)),
+        ("Total", formato_soles(datos.total_centimos)),
+        ("Medio de pago", TEXTO_MEDIO[datos.medio_pago] if datos.medio_pago else "—"),
     ]
     tabla = Table(
         [
@@ -161,7 +177,7 @@ def generar_comprobante_pdf(datos: DatosComprobante) -> bytes:
     )
 
     nota = Table(
-        [[Paragraph(f"<b>{NOTA_DIAS}</b>", estilos["nota"])]],
+        [[Paragraph(f"<b>{_texto(nota_dias(datos))}</b>", estilos["nota"])]],
         colWidths=[ancho_util],
         style=TableStyle(
             [
@@ -224,7 +240,8 @@ def datos_de_ejemplo(ahora: datetime | None = None) -> DatosComprobante:
         hora_fin=time(9, 30),
         fecha_inicio=date(2027, 3, 1),
         plan=Plan.MENSUAL,
-        monto_centimos=20000,
+        matricula_centimos=3500,
+        plan_centimos=17500,
         medio_pago=MedioPago.YAPE_PASARELA,
         pagado=True,
         fecha_emision=ahora or datetime.now(ZONA_LIMA),

@@ -1330,6 +1330,16 @@ small.error {
 }
 
 @media (max-width: 400px) {
+  /* El CCI (20 dígitos) no cabe al lado de su etiqueta: dato debajo, en una sola línea. */
+  .pago-manual dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .pago-manual dd {
+    margin-bottom: var(--e-2);
+  }
+
   .resumen {
     grid-template-columns: 1fr;
   }

@@ -67,8 +67,12 @@ def test_contiene_los_datos_de_la_inscripcion(datos: DatosComprobante) -> None:
         "Señoritas 13–17",
         "08:00 a 09:30",
         "01/03/2027",
-        "Mensual",
-        "S/ 200.00",
+        "Matrícula anual",
+        "S/ 35.00",
+        "Plan mensual",
+        "S/ 175.00",
+        "Total",
+        "S/ 210.00",
         "Yape (Mercado Pago)",
         "PAGADO",
         "recoger el carné",
@@ -187,6 +191,10 @@ def test_comprobante_de_una_inscripcion_pagada(client: TestClient) -> None:
         "71234512",
         "Don Bosco",
         "Señoritas 13–17",
+        "Matrícula anual",
+        "S/ 35.00",
+        "Plan mensual",
+        "S/ 175.00",
         "S/ 210.00",
         "01/03/2027",
         "Yape directo",
@@ -232,3 +240,10 @@ def test_comprobante_exige_sesion_de_apoderado(client: TestClient) -> None:
     assert client.get(f"{h.URL}/1/comprobante").status_code == 401
     _, admin = h.usuario(Rol.ADMIN)
     assert client.get(f"{h.URL}/1/comprobante", headers=admin).status_code == 403
+
+
+def test_con_horario_asignado_muestra_dias_y_nivel(datos: DatosComprobante) -> None:
+    matriculado = dataclasses.replace(datos, nivel="Básico", dias="Martes, jueves y sábado")
+    texto = " ".join(_texto(generar_comprobante_pdf(matriculado)).split())
+    assert "Días de entrenamiento: martes, jueves y sábado (nivel Básico)." in texto
+    assert "se asignan en la primera clase" not in texto

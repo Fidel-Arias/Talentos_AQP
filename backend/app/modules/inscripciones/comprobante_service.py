@@ -55,9 +55,12 @@ def comprobante_pdf(db: Session, apoderado_id: int, inscripcion_id: int) -> tupl
         hora_fin=detalle.hora_fin,
         fecha_inicio=inscripcion.fecha_inicio,
         plan=Plan(inscripcion.plan),
-        monto_centimos=inscripcion.monto_matricula_centimos + inscripcion.monto_plan_centimos,
+        matricula_centimos=inscripcion.monto_matricula_centimos,
+        plan_centimos=inscripcion.monto_plan_centimos,
         medio_pago=MedioPago(pago.medio) if aprobado and pago is not None else None,
         pagado=estado in _PAGADAS,
         fecha_emision=ahora.astimezone(ZONA_LIMA),
+        nivel=detalle.nivel,
+        dias=detalle.dias,
     )
     return generar_comprobante_pdf(datos), f"comprobante-{datos.codigo}.pdf"
