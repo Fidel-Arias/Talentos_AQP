@@ -37,6 +37,8 @@ class Parentesco(StrEnum):
     MADRE = "madre"
     PADRE = "padre"
     TUTOR = "tutor"
+    # El propio alumno, mayor de edad, que se inscribe con su cuenta (Varones 18+).
+    TITULAR = "titular"
 
 
 class EstadoInscripcion(StrEnum):

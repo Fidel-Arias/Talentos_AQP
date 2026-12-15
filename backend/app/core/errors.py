@@ -123,13 +123,13 @@ class CategoriaIncompatible(ErrorDominio):
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
-class MayorDeEdad(ErrorDominio):
-    """Adultos: pendiente con el cliente cómo se inscriben (consentimiento propio)."""
+class ConsentimientoNoCorresponde(ErrorDominio):
+    """Un adulto acepta por sí mismo (titular); un menor, por su madre, padre o tutor."""
 
-    codigo = "MAYOR_DE_EDAD"
+    codigo = "CONSENTIMIENTO_NO_CORRESPONDE"
     mensaje = (
-        "Por ahora las inscripciones por la web son solo para menores de 18 años."
-        " Comunícate con la academia para inscribirte."
+        "El consentimiento no corresponde a la edad del alumno: si tiene 18 años o más se"
+        " inscribe él mismo; si es menor, lo inscribe su madre, padre o tutor."
     )
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
