@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ErrorApi } from '../../api/client'
 import { inscripcionesApi } from './api'
 import OpcionesDePago from './OpcionesDePago'
-import type { DatosPagoManual, Inscripcion } from './tipos'
+import type { DatosPagoManual, Inscripcion, Sitio } from './tipos'
 
 const INSCRIPCION = {
   id: 7,
@@ -98,5 +98,40 @@ describe('OpcionesDePago', () => {
     renderizar()
     expect(await screen.findByRole('button', BOTON)).toBeInTheDocument()
     expect(screen.queryByText(/yapear o transferir/)).not.toBeInTheDocument()
+  })
+})
+
+describe('OpcionesDePago: contacto por WhatsApp', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const SITIO: Sitio = { whatsapp: '51900000000', pago_en_linea: false, pago_manual: false }
+
+  it('sin ninguna opción de pago ofrece escribir con el código de la inscripción', async () => {
+    datos({ ...CON_YAPE, yape: null, pago_en_linea: false })
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    renderizar()
+
+    const enlace = await screen.findByRole('link', { name: 'Escribir por WhatsApp' })
+    const mensaje = new URL(enlace.getAttribute('href')!).searchParams.get('text')
+    expect(mensaje).toContain('INS-0007')
+  })
+
+  it('con una opción de pago configurada no ofrece el contacto aquí', async () => {
+    datos({ ...CON_YAPE, pago_en_linea: false })
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    renderizar()
+
+    await screen.findByText('900000000')
+    expect(screen.queryByRole('link', { name: 'Escribir por WhatsApp' })).toBeNull()
+  })
+
+  it('sin número de WhatsApp el aviso queda como antes', async () => {
+    datos({ ...CON_YAPE, yape: null, pago_en_linea: false })
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue({ ...SITIO, whatsapp: null })
+    renderizar()
+
+    await screen.findByText(/La academia te indicará cómo pagar/)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })

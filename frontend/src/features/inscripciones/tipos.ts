@@ -124,6 +124,15 @@ export interface PreferenciaPago {
   init_point: string
 }
 
+/** GET /inscripciones/sitio (público): contacto y formas de pago que ofrece el sitio. */
+export interface Sitio {
+  /** Código de país y número, solo dígitos; null si la academia no configuró contacto. */
+  whatsapp: string | null
+  pago_en_linea: boolean
+  /** Hay Yape, cuenta o CCI configurados para pagar a mano. */
+  pago_manual: boolean
+}
+
 /** GET /inscripciones/pago-manual: a dónde yapear o transferir (RF-11). null = no configurado. */
 export interface DatosPagoManual {
   titular: string | null

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useSesion } from '../features/auth/sesion'
+import { useSitio } from '../features/inscripciones/api'
+import EnlaceWhatsapp from '../features/inscripciones/EnlaceWhatsapp'
 
 // Título de la pestaña según la página (sin prefijo técnico ni nombres de ruta).
 const TITULOS: [string, string][] = [
@@ -109,6 +111,21 @@ function Cabecera() {
 
 const ANIO = new Date().getFullYear()
 
+/** Columna "Contacto" del pie: solo existe si la academia configuró su WhatsApp. */
+function ContactoPie() {
+  const { data } = useSitio()
+  if (!data?.whatsapp) return null
+  return (
+    <div className="pie-contacto">
+      <h2>Contacto</h2>
+      <EnlaceWhatsapp
+        className="enlace-pie"
+        mensaje="Hola, quisiera información sobre la academia Talentos AQP."
+      />
+    </div>
+  )
+}
+
 function Pie() {
   return (
     <footer className="pie">
@@ -142,6 +159,7 @@ function Pie() {
             </li>
           </ul>
         </nav>
+        <ContactoPie />
       </div>
       <div className="pie-legal">
         <small>© {ANIO} C.D. Talentos Arequipa. Arequipa, Perú.</small>
