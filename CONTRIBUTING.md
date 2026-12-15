@@ -92,6 +92,8 @@ git branch -d feature/auth-google
 
 Cuando `develop` está estable: PR de `develop` → `main`, revisión del equipo y merge.
 
+**El merge en `main` despliega en producción**: si la CI pasa, el VPS se actualiza solo. Antes de mezclar, revisa si el cambio necesita variables nuevas en el `.env` del servidor. Después, comprueba el trabajo `desplegar` en la pestaña Actions y abre el sitio. Detalle en [docs/despliegue.md](docs/despliegue.md).
+
 ## Checklist antes de abrir un PR
 
 - [ ] La rama está actualizada con `develop` (rebase hecho).

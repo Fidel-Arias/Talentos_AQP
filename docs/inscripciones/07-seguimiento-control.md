@@ -84,9 +84,9 @@ Son 37 puntos completos (74 %), igual que en Jira. VG-10 se cerró de verdad con
 | VG-23, VG-25, VG-5, VG-6, VG-7 | André y Daniel | 21 | ✅ Completas | — |
 | VG-8 API de inscripción | André | 8 | ✅ Completa (PR #12) | Llevar la prueba de concurrencia de 20 a 100 (RNF-02) |
 | VG-11 Panel admin | André | 5 | ✅ Completa (PR #13) | — |
-| VG-9 Pago con Checkout Pro | Fidel | 8 | 🟡 Código en `develop` (PR #25), 250 pruebas al mezclarlo | Probar con credenciales de prueba, pasar a `main` y activar en producción |
+| VG-9 Pago con Checkout Pro | Fidel | 8 | 🟡 En producción y probada de punta a punta con credenciales de **prueba** (15-dic) | Bloquear los pagos de prueba en producción y usar la cuenta de Mercado Pago de la academia |
 | VG-10 Comprobante PDF | André y Daniel | 3 | ✅ Completa (PR #11 y #28) | — |
-| VG-24 Despliegue | Fidel | 5 | 🟡 Sitio en línea con HTTPS, API y base sin exponer, respaldo diario | Registrar el webhook (depende de VG-9) |
+| VG-24 Despliegue | Fidel | 5 | 🟡 Sitio en línea con HTTPS, API y base sin exponer, respaldo diario y webhook registrado en modo de prueba | Registrar el webhook en modo productivo con la cuenta de la academia |
 
 Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-13 en curso.
 
@@ -111,6 +111,7 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | C-11 | 15-dic | Alcance | Franja de la tarde: niños de 6 a 11 años, 13:30–15:00 en Don Bosco | Respuesta del cliente (E-02.3) | 120 cupos más (480 en total). Un niño de esa edad puede elegir mañana o tarde | PR #24, VG-12 |
 | C-12 | 15-dic | Alcance | El pago en línea excluye el **efectivo** en agentes y cajeros | Puede tardar más que los 30 minutos de la reserva | La familia paga con Yape o tarjeta | PR #25, VG-9 |
 | C-13 | 15-dic | Costo ⚠️ | El VPS en uso muestra 1 CPU y unos 4 GB, no los 3 vCPU y 6 GB de C-07 | Sin explicación todavía | Alcanza para la carga actual. Verificar el plan contratado y su costo | VG-24 |
+| C-14 | 15-dic | Gestión | Despliegue automático al mezclar en `main` | Los despliegues a mano dependían de una sola persona | Todo lo que llegue a `main` va a producción: hay que proteger la rama | VG-24 |
 
 ---
 
@@ -142,7 +143,7 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 
 | Riesgo | Estado | Evidencia | Acción |
 |---|---|---|---|
-| La cuenta de Mercado Pago no llega a tiempo | **Abierto, crítico** | El cliente respondió "Está por verse" (E-02.1) | Entregar VG-9 probada con credenciales de prueba; la activación está en la [guía de despliegue](../despliegue.md), paso 8 |
+| La cuenta de Mercado Pago no llega a tiempo | **Abierto; ya no bloquea la apertura** | El cliente respondió "Está por verse" (E-02.1). Las pruebas usan la cuenta de un integrante | Abrir con Yape y transferencia. No cargar credenciales productivas de un integrante: el dinero iría a su cuenta |
 | El propietario no tiene tiempo para validar | **Mitigado en parte** | Respondió los datos pendientes (E-02) | Cerrar P-25, P-26 y P-27 |
 | Sobrecupo por inscripciones simultáneas | **Mitigado** | Prueba de 20 inscripciones por el último cupo, con una sola aceptada | Subirla a 100 |
 | N-1 Pago que llega sin cupo | **Mitigado en el sistema** | No matricula ni ocupa cupo: queda como "Pago por revisar" en el panel | Definir con el cliente qué se hace con el dinero (P-27) |
@@ -150,7 +151,8 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | N-3 Despliegue al final | **Mitigado** | Sitio en línea desde la mañana del 15-dic | Pasar VG-9 a producción |
 | **N-5 (nuevo)** Sitio abierto sin forma de pagar | **Mitigado** | Desde el 15-dic, producción muestra los datos de Yape y transferencia | Confirmar el titular con un pago de S/ 1 antes de difundir el enlace |
 | **N-6 (nuevo)** Fecha de inicio equivocada | **Abierto, alto** | La web anuncia el 1-mar-2027; el cliente habla de enero (E-02.4). El PR #29 permite corregirla desde el panel | Confirmar el día (P-25) y cambiarlo antes de matricular |
-| **N-9 (nuevo)** Una familia paga a tiempo por Yape y pierde el cupo porque la academia lo registra tarde | **Mitigado en parte** | Reproducido en la revisión del PR #29 con reservas de 30 minutos | Producción ya usa reservas de 24 horas. Registrar los pagos cada día. El botón de WhatsApp llega con `feature/contacto-whatsapp` |
+| **N-9 (nuevo)** Una familia paga a tiempo por Yape y pierde el cupo porque la academia lo registra tarde | **Mitigado en parte** | Reproducido en la revisión del PR #29 con reservas de 30 minutos | Producción ya usa reservas de 24 horas. Registrar los pagos cada día. El botón de WhatsApp para enviar el voucher está en producción desde las 11:32 |
+| **N-10 (nuevo)** Matrícula gratis con una tarjeta de prueba | **Abierto, alto** | Con credenciales de prueba en producción, una tarjeta pública de prueba matricula de verdad. Comprobado el 15-dic | Cerrar las inscripciones mientras duren las pruebas, rechazar pagos de prueba en producción y vaciar `MP_ACCESS_TOKEN` al terminar |
 | **N-8 (nuevo)** Contracargos: la familia desconoce el pago y conserva la matrícula | **Mitigado en parte** | Se muestra en el panel como "Pago por revisar" | La academia decide en cada caso; gestión completa en VG-28 |
 | **N-7 (nuevo)** Pérdida de datos | **Mitigado en parte** | Respaldo diario en el propio VPS desde el 15-dic | Copiarlo fuera del servidor, cifrarlo y probar una restauración |
 
@@ -178,13 +180,15 @@ La desviación es de **−8 pp** y queda un solo día. Acciones:
 
 **Lo que falta para la entrega, en orden (corte 2 parcial)**
 
-Hecho el 15-dic: PR #29 y #31 mezclados, VPS actualizado con respaldo previo, datos de pago cargados y reserva en 24 horas.
+Hecho el 15-dic: VPS actualizado dos veces con respaldo previo, datos de pago cargados, reserva en 24 horas, contacto por WhatsApp y pago en línea probado con credenciales de prueba.
 
-1. Desplegar el contacto por WhatsApp.
+1. Bloquear los pagos de prueba en producción (N-10).
 2. Confirmar la fecha de inicio (P-25) y corregirla en el panel.
-3. Matrícula de prueba completa en producción, con pago manual.
-4. VG-9: prueba de punta a punta con credenciales de prueba.
-5. VG-24: registrar el webhook y cargar las credenciales de la academia, cuando existan.
+3. Confirmar el titular con un Yape y una transferencia de S/ 1.
+4. Matrícula de prueba completa en producción, con pago manual.
+5. Que la academia revise el texto del consentimiento, que sigue siendo provisional.
+6. Borrar los datos de prueba y abrir con Yape y transferencia.
+7. Activar Mercado Pago con la cuenta de la academia, cuando exista.
 
 ---
 
@@ -194,5 +198,5 @@ Hecho el 15-dic: PR #29 y #31 mezclados, VPS actualizado con respaldo previo, da
 |---|---|
 | Existe un mecanismo de seguimiento con frecuencia definida y aplicada de forma consistente | Sí (sección 1): un corte al cierre de cada día |
 | El avance real se compara cuantitativamente contra el avance planificado | Sí (Tabla 7-1): 42 % real frente a 50 % planificado en el corte 1; 74 % en el corte 2 parcial |
-| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-13) |
+| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-14) |
 | Ante desviaciones significativas, se documentan acciones correctivas concretas | Sí (sección 5 y Tabla 7-5) |
