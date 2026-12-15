@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { formatoFecha, rangoHoras } from '../../lib/formato'
 import { useMisInscripciones } from './api'
 import BotonComprobante from './BotonComprobante'
-import { BotonPagar } from './InscripcionPage'
+import OpcionesDePago from './OpcionesDePago'
 import { reservaVigente } from './estados'
 import type { Inscripcion } from './tipos'
 
@@ -81,7 +81,7 @@ function SinConfirmar({
     return (
       <>
         <p role="status">El pago no se completó. Puedes intentarlo de nuevo.</p>
-        <BotonPagar inscripcion={i} />
+        <OpcionesDePago inscripcion={i} conManualPlegado={false} />
       </>
     )
   }

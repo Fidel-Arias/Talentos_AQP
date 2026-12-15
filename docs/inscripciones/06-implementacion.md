@@ -24,7 +24,7 @@ El backlog del equipo está en **Jira** (proyecto **VG**, "Talentos Academica - 
 | VG-6 | Landing y oferta pública | RF-01, RF-02, RNF-07 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
 | VG-7 | Asistente de inscripción (frontend) | RF-03 a RF-09, RNF-06 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
 | VG-9 | Pago con Checkout Pro y webhook | RF-09, RF-10, RNF-03, RNF-04 | Fidel | `feature/vg9-checkout-pro` (mergeada, PR #25). Falta probarla con credenciales de prueba |
-| VG-10 | Comprobante de matrícula en PDF | RF-12, RF-13 (en su versión PDF) | André | `feature/comprobante-pdf` (mergeada, PR #11). ⚠️ Solo el generador del PDF: falta `GET /inscripciones/{id}/comprobante` |
+| VG-10 | Comprobante de matrícula en PDF | RF-12, RF-13 (en su versión PDF) | André y Daniel | PR #11 (generador) y PR #28 (descarga), mergeadas |
 | VG-11 | Panel admin mínimo: inscritos y pago manual | RF-11, RF-15 (parcial), RF-16, RF-17 | André | `feature/admin-basico` (mergeada, PR #13) |
 | VG-24 | Despliegue con dominio y HTTPS | RNF-09 | Fidel | PR #16 y #20 (mergeadas). Sitio en línea; falta registrar el webhook |
 | VG-12, VG-13 | Datos pendientes y documento de alcance con el cliente | — | Vladimir | — |
@@ -104,7 +104,9 @@ Talentos_AQP/
   - PR #21: tarifas nuevas (matrícula S/ 35, mensualidad S/ 175). PR #22: pie de página en celular.
   - PR #19 y #23: pases de `develop` a `main`.
   - PR #24: franja de la tarde para niños de 6 a 11 años (VG-12).
-  - PR #25: pago con Checkout Pro y webhook firmado (VG-9).
+  - PR #25: pago con Checkout Pro y webhook firmado (VG-9). PR #30: correcciones de la auditoría.
+  - PR #28: descarga del comprobante (VG-10).
+  - PR #29 (en revisión): datos de pago manual y periodo editable. La rama `fix/reserva-pago-manual` corrige lo que encontró su revisión.
 
 ---
 
@@ -115,7 +117,7 @@ Talentos_AQP/
 | Análisis estático | **Ruff**: estilo, errores comunes, imports, modernización y simplificación. **mypy** en modo estricto. **oxlint** en el frontend. Se propone agregar a Ruff las reglas `C90` (complejidad ciclomática) y `S` (seguridad, equivalentes a Bandit), y ejecutar una vez **SonarQube** (local con Docker o SonarQube Cloud, según el plan disponible para repositorios privados) para documentar hallazgos |
 | Hallazgos principales | Al 15-dic, `ruff check`, `mypy --strict` y `oxlint` no reportan problemas en `develop`. Falta ejecutar SonarQube y las reglas `C90` y `S`. La revisión manual de VG-9 encontró y corrigió tres casos: el CSV mostraba un pago rechazado igual que uno hecho, una referencia de más de 18 dígitos provocaba un error 500 y la página de resultado dejaba de esperar si la reserva acababa de vencer |
 | Auditoría de seguridad del pago | 15-dic, sobre el PR #25, con la skill `security-audit` de Cloudflare (lectura del código, sin reproducir ataques). Ningún hallazgo crítico ni alto y tres medios, corregidos en `fix/auditoria-pagos`: contracargos que no se veían en el panel, conexiones a la base retenidas durante la llamada a Mercado Pago y peticiones sin tamaño máximo. La hizo el mismo asistente que diseñó el cambio, así que falta una revisión independiente. No cubrió el resto del sistema ni las dependencias |
-| Pruebas automáticas | 295 en el backend (pytest, contra PostgreSQL 16) y 87 en el frontend (Vitest), todas en verde al 15-dic con las correcciones de la auditoría. La prueba de concurrencia de cupos usa 20 inscripciones; RNF-02 pide 100 |
+| Pruebas automáticas | 326 en el backend (pytest, contra PostgreSQL 16) y 133 en el frontend (Vitest), todas en verde al 15-dic en `fix/reserva-pago-manual`. La prueba de concurrencia de cupos usa 20 inscripciones; RNF-02 pide 100 |
 | Integración continua | **GitHub Actions** en cada PR y push a `develop` y `main`. Backend: ruff, formato, mypy, `alembic upgrade head` contra PostgreSQL 16 y pytest. Frontend: lint, tests y build. Corridas en verde para los PR #2 a #5 |
 | Despliegue | Contenedores Docker con Docker Compose. Sitio en línea en `https://talentosaqp.pe` desde el 15-dic (VG-24), con respaldo diario de la base. La actualización es manual ([guía](../despliegue.md)). Un entorno de **staging** en el mismo VPS queda como mejora si el tiempo lo permite |
 
@@ -128,7 +130,7 @@ El proyecto dura dos días; la bitácora se completa al cierre de cada uno.
 | Día | Historias | Completado | Pendiente / desviación |
 |---|---|---|---|
 | Día 1 (14-dic-2026) | VG-23 esqueleto, VG-25 acceso, VG-5 modelo, VG-6 landing, VG-7 asistente | Las 5 mergeadas en `develop` (PR #2 a #5); documentación de las Fases 1 y 2 (PR #6, #8); LF y dependencias (PR #7). 21 de 50 puntos (42 %) | −8 pp frente al plan. **Cambio de alcance:** Entrega 1 (Checkout Pro, comprobante PDF, sin vista del entrenador). VG-8 pasó de Daniel a André. Ver [Unidad 7](07-seguimiento-control.md) |
-| Día 2 (15-dic-2026, corte de la mañana) | VG-9 y VG-24 (Fidel), VG-12 (Daniel) | VG-8 y VG-11 se adelantaron a la noche del 14-dic. Sitio en producción con HTTPS y tarifas nuevas. Pago con Checkout Pro en `develop`. Franja de la tarde. Primer respaldo de la base y respaldo diario programado | VG-9: probar con credenciales de prueba y pasar a `main`. VG-10: falta el endpoint de descarga, aunque Jira la marca como finalizada. VG-24: registrar el webhook. Ver [Unidad 7](07-seguimiento-control.md) |
+| Día 2 (15-dic-2026, corte de la mañana) | VG-9 y VG-24 (Fidel), VG-12 (Daniel) | VG-8 y VG-11 se adelantaron a la noche del 14-dic. Sitio en producción con HTTPS y tarifas nuevas. Pago con Checkout Pro en `develop`. Franja de la tarde. Primer respaldo de la base y respaldo diario programado | VG-9: probar con credenciales de prueba y pasar a `main`. VG-10: completada con el PR #28. VG-24: registrar el webhook. Ver [Unidad 7](07-seguimiento-control.md) |
 
 ---
 

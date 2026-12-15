@@ -1,0 +1,102 @@
+import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ErrorApi } from '../../api/client'
+import { inscripcionesApi } from './api'
+import OpcionesDePago from './OpcionesDePago'
+import type { DatosPagoManual, Inscripcion } from './tipos'
+
+const INSCRIPCION = {
+  id: 7,
+  codigo: 'INS-0007',
+  monto_total_centimos: 21000,
+  reserva_expira_en: '2027-03-01T15:30:00Z',
+} as Inscripcion
+
+const CON_YAPE: DatosPagoManual = {
+  titular: null,
+  yape: '900000000',
+  banco: null,
+  cuenta: null,
+  cci: null,
+  pago_en_linea: true,
+}
+
+function renderizar(props: { enResumen?: boolean; conManualPlegado?: boolean } = {}) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <OpcionesDePago inscripcion={INSCRIPCION} {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+const datos = (d: DatosPagoManual) =>
+  vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(d)
+
+const BOTON = { name: 'Pagar S/ 210.00' }
+
+describe('OpcionesDePago', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('mientras cargan los datos mantiene el botón de pagar', () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockReturnValue(new Promise(() => {}))
+    renderizar({ enResumen: true })
+    expect(screen.getByRole('button', BOTON)).toBeInTheDocument()
+    expect(screen.getByText(/Pagas con Yape o tarjeta en Mercado Pago/)).toBeInTheDocument()
+  })
+
+  it('si los datos no cargan mantiene el botón de pagar', async () => {
+    const pedir = vi
+      .spyOn(inscripcionesApi, 'obtenerDatosPagoManual')
+      .mockRejectedValue(new ErrorApi(500, { codigo: 'X', mensaje: 'x' }))
+    renderizar()
+    await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getByRole('button', BOTON)).toBeInTheDocument()
+  })
+
+  it('con pago en línea muestra el botón y los datos manuales plegados', async () => {
+    datos(CON_YAPE)
+    renderizar({ enResumen: true })
+    const resumen = await screen.findByText('¿Prefieres yapear o transferir directo?')
+    expect(resumen.closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByRole('button', BOTON)).toBeInTheDocument()
+    expect(screen.getByText(/Pagas con Yape o tarjeta en Mercado Pago/)).toBeInTheDocument()
+  })
+
+  it('con pago en línea y sin conManualPlegado solo muestra el botón', async () => {
+    const pedir = datos(CON_YAPE)
+    renderizar({ conManualPlegado: false })
+    await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
+    expect(screen.getByRole('button', BOTON)).toBeInTheDocument()
+    expect(screen.queryByText('900000000')).not.toBeInTheDocument()
+  })
+
+  it('sin pago en línea oculta el botón y deja abiertos los datos manuales', async () => {
+    datos({ ...CON_YAPE, pago_en_linea: false })
+    renderizar({ enResumen: true, conManualPlegado: false })
+    expect(await screen.findByText('900000000')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
+    expect(screen.getByText('900000000').closest('details')).toHaveAttribute('open')
+    expect(screen.queryByText(/Mercado Pago/)).not.toBeInTheDocument()
+  })
+
+  it('sin ninguna opción configurada dice que la academia indicará cómo pagar', async () => {
+    datos({ ...CON_YAPE, yape: null, pago_en_linea: false })
+    renderizar()
+    expect(await screen.findByText(/La academia te indicará cómo pagar/)).toBeInTheDocument()
+    expect(screen.getByText(/comunícate con ella/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
+  })
+
+  it('con pago en línea y sin datos manuales solo muestra el botón', async () => {
+    datos({ ...CON_YAPE, yape: null })
+    renderizar()
+    expect(await screen.findByRole('button', BOTON)).toBeInTheDocument()
+    expect(screen.queryByText(/yapear o transferir/)).not.toBeInTheDocument()
+  })
+})

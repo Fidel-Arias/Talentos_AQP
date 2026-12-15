@@ -171,6 +171,8 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 | `POST /` | Apoderado | Crear una inscripción (alumno nuevo o `alumno_id` para renovar) y reservar el cupo | RF-04 a RF-08 |
 | `GET /` · `GET /{id}` | Apoderado | Mis inscripciones y su estado | RF-12 |
 | `POST /{id}/pagos` | Apoderado | Entrega 1: crea la preferencia de Checkout Pro y devuelve `init_point` (VG-9). Versión 2: pagar con el token del formulario (VG-15) | RF-09, RF-10 |
+| `GET /{id}/comprobante` | Apoderado | Entrega 1: comprobante en PDF, en lugar del carnet QR (VG-10) | RF-13 |
+| `GET /pago-manual` | Apoderado | Dónde yapear o transferir y si el pago en línea está activo | RF-11 |
 | `GET /{id}/carnet` | Apoderado | Datos del carnet digital con código QR | RF-13 |
 | `GET /carnets/{codigo}/verificacion` | Público | Validar un carnet escaneado (muestra solo el nombre y la vigencia) | RF-13 |
 | `POST /api/v1/webhooks/mercadopago` (fuera del prefijo) | Mercado Pago | Notificación de pago firmada | RF-10 |
@@ -184,6 +186,7 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 | `GET /admin/pagos?estado=por_devolver` · `POST /admin/pagos/{id}/devolucion` | Admin | Bandeja de devoluciones y registro de la devolución | RF-17 |
 | `POST /admin/inscripciones/{id}/horario` | Admin | Resolver una inscripción en revisión asignando un horario (`horario_id` y, si cambia, `franja_id`) | RF-21 |
 | `POST /admin/inscripciones/{id}/anulacion` | Admin | Anular con motivo y liberar el cupo | RF-17 |
+| `GET/PATCH /admin/periodo` | Admin | Fechas, apertura y duración de la reserva. Si cambia el inicio, mueve el primer día de quien aún no empezó | RF-14 |
 | `GET /admin/ocupacion` | Admin | Ocupación por franja, horario y sede | RF-20 |
 
 **Extracto OpenAPI de la operación crítica**
@@ -322,6 +325,7 @@ El diagrama anterior describe el formulario embebido. En la Entrega 1 cambian es
 | Notificaciones fuera de orden | Un pago aprobado o por devolver no vuelve a un estado anterior | Mercado Pago no garantiza el orden |
 | Pago que no se puede aplicar | Queda `por_devolver` y el panel admin lo muestra como "Pago por revisar" | Sin cupo, monto distinto, segundo pago o inscripción anulada. La regla final depende de VG-12 |
 | Página de retorno | Muestra el estado de la inscripción, no el que trae la URL | La URL la puede escribir cualquiera |
+| Pago en línea activo | Solo si están `MP_ACCESS_TOKEN` **y** `MP_WEBHOOK_SECRET`. Si falta uno, la web oculta el botón y muestra los datos de Yape y transferencia | Con el token solo, se cobraría sin confirmar la matrícula |
 | Contracargo, reembolso o disputa | El pago sigue `aprobado` con un motivo y el panel lo muestra como "Pago por revisar". La matrícula no se anula sola | La academia decide. La gestión completa es VG-28 |
 | Límites | 5 intentos de pago por minuto por usuario; la conexión a la base se libera antes de llamar a Mercado Pago; 1 MB por petición en Caddy y 64 KB en el webhook, cuyo cuerpo solo se lee con la firma ya verificada | Evita que una cuenta o un anónimo detenga el sitio |
 
@@ -384,7 +388,7 @@ Un pago tardío **sin cupo** no mueve la inscripción: queda `vencida` y el pago
 | 7.2 | Ocupación de la franja | Matriculados + pendientes de examen + en revisión + reservas vigentes (`reserva_expira_en > ahora`) | Nadie paga por una franja llena |
 | 7.3 | Bloqueo pesimista | `SELECT ... FOR UPDATE` siempre en el orden franja → horario → inscripción: al inscribir, al confirmar un pago tardío, al nivelar, al resolver una revisión y al aprobar un cambio | RNF-02: cero sobrecupos con operaciones simultáneas, sin bloqueos mutuos |
 | 7.4 | Vencimiento "perezoso" de reservas | Una reserva vencida simplemente deja de contar; una limpieza diaria solo cambia el estado a `vencida` | Sin procesos programados extra |
-| 7.5 | Plazo de reserva configurable | 30 minutos por defecto (`periodos.minutos_reserva`) | Tiempo suficiente para yapear sin bloquear cupos |
+| 7.5 | Plazo de reserva configurable | 30 minutos por defecto (`periodos.minutos_reserva`), editable en el panel de 10 minutos a 24 horas. Con pago manual se recomiendan 24 horas | El pago manual cuenta cuando la academia lo registra. A cambio, quien no paga bloquea el cupo más tiempo |
 | 7.6 | **Yape como medio principal** | Pago con Yape vía Mercado Pago (se confirma solo). Respaldo: Yape directo al número de la academia, registrado por el propietario con el número de operación | E-01.27: la academia cobra con Yape y no tiene POS |
 | 7.7 | Monto calculado por el servidor | Matrícula anual + plan según los precios vigentes; el cliente nunca envía el monto | OWASP A04 |
 | 7.8 | Montos en céntimos enteros (PEN) | `17000` = S/ 170.00 | Evita errores de redondeo con decimales |

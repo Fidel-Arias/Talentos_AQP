@@ -30,3 +30,4 @@ Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de 
 | P-25 | ¿Qué día exacto empieza el ciclo? El cliente respondió "Enero, ciclo vacacional" (E-02.4) | El periodo cargado en producción empieza el **1-mar-2027**. Esa fecha se muestra en la web y saldrá en el comprobante | |
 | P-26 | ¿La cuenta de Mercado Pago será de la academia o del propietario? (E-02.1) | Sin ella no se puede cobrar en línea en producción (VG-9) | "Está por verse" |
 | P-27 | Si un pago en línea llega cuando la reserva ya venció y no queda cupo, ¿qué se hace con el dinero? | E-02.6 confirma que no hay matrícula, pero no qué pasa con lo pagado. El sistema lo deja como "Pago por revisar" | |
+| P-28 | ¿Qué WhatsApp o teléfono se muestra para enviar el voucher y resolver problemas de pago? | La web pide "comunícate con la academia" y "envía el voucher", pero no dice a dónde | |

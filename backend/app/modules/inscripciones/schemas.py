@@ -280,6 +280,9 @@ class PagoManualDatos(BaseModel):
     banco: str | None
     cuenta: str | None
     cci: str | None
+    # True solo con el token y el secreto del webhook de Mercado Pago configurados (sin
+    # exponerlos): si falta alguno, el apoderado no puede pagar en línea.
+    pago_en_linea: bool
 
 
 class PeriodoAdmin(BaseModel):
@@ -300,6 +303,8 @@ class PeriodoEntrada(BaseModel):
     fecha_inicio_clases: date
     fecha_corte_edad: date
     fecha_fin: date
+    # Solo vale para las reservas nuevas (el CHECK de la tabla: de 10 minutos a 24 horas).
+    minutos_reserva: Annotated[int, Field(ge=10, le=1440)]
     inscripciones_abiertas: bool
 
 

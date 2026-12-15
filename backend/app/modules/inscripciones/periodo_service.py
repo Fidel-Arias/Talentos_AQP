@@ -3,15 +3,15 @@
 Antes el periodo solo se creaba con ``cargar_periodo`` y no se podía corregir sin SQL.
 """
 
-from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import NoEncontrado, PeriodoInvalido
 from app.modules.inscripciones import repository
-from app.modules.inscripciones.models import Inscripcion, Periodo
+from app.modules.inscripciones.models import Periodo
 from app.modules.inscripciones.models.enums import EstadoInscripcion
+from app.modules.inscripciones.pasarela import pago_en_linea_disponible
 from app.modules.inscripciones.schemas import PagoManualDatos, PeriodoAdmin, PeriodoEntrada
 from app.modules.inscripciones.service import fecha_de_inicio, hoy_en_lima
 
@@ -38,8 +38,10 @@ def cambiar_periodo(db: Session, datos: PeriodoEntrada) -> PeriodoAdmin:
     """Cambia fechas y apertura del periodo vigente.
 
     Si cambia el inicio de clases, las inscripciones activas que tenían como primer día el
-    inicio anterior pasan al nuevo (sale en el comprobante). La fecha de corte solo afecta
-    a las inscripciones nuevas: las ya hechas conservan su categoría.
+    inicio anterior pasan al nuevo (sale en el comprobante); también las matriculadas, pero
+    solo si el inicio anterior aún no llegó (las que ya asisten conservan su fecha). La fecha
+    de corte y los minutos de reserva solo afectan a las inscripciones nuevas: las ya hechas
+    conservan su categoría y su ``reserva_expira_en``.
     """
     if datos.fecha_fin <= datos.fecha_inicio_clases:
         raise PeriodoInvalido("La fecha de fin debe ser posterior al inicio de clases.")
@@ -48,6 +50,7 @@ def cambiar_periodo(db: Session, datos: PeriodoEntrada) -> PeriodoAdmin:
     periodo.fecha_inicio_clases = datos.fecha_inicio_clases
     periodo.fecha_corte_edad = datos.fecha_corte_edad
     periodo.fecha_fin = datos.fecha_fin
+    periodo.minutos_reserva = datos.minutos_reserva
     periodo.inscripciones_abiertas = datos.inscripciones_abiertas
     try:
         db.flush()
@@ -55,14 +58,10 @@ def cambiar_periodo(db: Session, datos: PeriodoEntrada) -> PeriodoAdmin:
         raise PeriodoInvalido() from error
 
     if inicio_anterior != datos.fecha_inicio_clases:
-        db.execute(
-            update(Inscripcion)
-            .where(
-                Inscripcion.periodo_id == periodo.id,
-                Inscripcion.fecha_inicio == inicio_anterior,
-                Inscripcion.estado.in_(_ACTIVAS),
-            )
-            .values(fecha_inicio=fecha_de_inicio(periodo, hoy_en_lima()))
+        hoy = hoy_en_lima()
+        estados = (*_ACTIVAS, EstadoInscripcion.MATRICULADA) if inicio_anterior >= hoy else _ACTIVAS
+        repository.mover_fecha_de_inicio(
+            db, periodo.id, inicio_anterior, estados, fecha_de_inicio(periodo, hoy)
         )
     return PeriodoAdmin.model_validate(periodo, from_attributes=True)
 
@@ -75,4 +74,5 @@ def datos_pago_manual() -> PagoManualDatos:
         banco=ajustes.pago_banco or None,
         cuenta=ajustes.pago_cuenta or None,
         cci=ajustes.pago_cci or None,
+        pago_en_linea=pago_en_linea_disponible(),
     )

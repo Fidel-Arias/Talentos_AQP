@@ -142,6 +142,19 @@ def test_sin_credenciales_el_pago_no_esta_disponible(
     assert respuesta.json()["codigo"] == "PAGO_NO_DISPONIBLE"
 
 
+def test_con_token_pero_sin_secreto_del_webhook_el_pago_no_esta_disponible(
+    client: TestClient, pasarela: PasarelaFalsa, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Se cobraría y la inscripción nunca se confirmaría: no se crea la preferencia."""
+    monkeypatch.setattr(get_settings(), "mp_access_token", "token-de-prueba")
+    monkeypatch.setattr(get_settings(), "mp_webhook_secret", "")
+    creada, cabecera = _inscribir(client)
+    respuesta = client.post(f"{URL}/{creada['id']}/pagos", headers=cabecera)
+    assert respuesta.status_code == 503
+    assert respuesta.json()["codigo"] == "PAGO_NO_DISPONIBLE"
+    assert pasarela.preferencias == []
+
+
 def test_una_falla_de_mercado_pago_es_502(client: TestClient, pasarela: PasarelaFalsa) -> None:
     creada, cabecera = _inscribir(client)
     pasarela.error = ErrorPasarela()
