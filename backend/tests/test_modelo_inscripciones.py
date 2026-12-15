@@ -131,9 +131,10 @@ def _codigo() -> str:
 def test_catalogo_inicial(db: Session) -> None:
     assert set(db.scalars(select(Sede.nombre))) == {"Don Bosco", "Cayma"}
     assert db.scalar(select(func.count()).select_from(Cancha)) == 6
-    # Mañana: 3 franjas x 2 sedes. Tarde: 1 franja en Don Bosco (E-02).
-    assert db.scalar(select(func.count()).select_from(Franja)) == 7
-    assert db.scalar(select(func.count()).select_from(Horario)) == 14
+    # Afiches de la academia. Mañana: 3 franjas x 2 sedes. Tarde y noche, solo Don Bosco:
+    # 3 franjas de tarde y 1 de noche. Cada franja, 2 horarios (L-M-V y M-J-S).
+    assert db.scalar(select(func.count()).select_from(Franja)) == 10
+    assert db.scalar(select(func.count()).select_from(Horario)) == 20
     assert list(db.scalars(select(Nivel.nombre).order_by(Nivel.orden))) == [
         "Básico",
         "Intermedio",
@@ -143,7 +144,7 @@ def test_catalogo_inicial(db: Session) -> None:
     assert (senoritas.edad_min, senoritas.edad_max, senoritas.sexo) == (13, 17, "F")
 
 
-def test_capacidad_360_en_la_manana_y_120_en_la_tarde(db: Session) -> None:
+def test_capacidad_360_en_la_manana_y_480_en_la_tarde_y_noche(db: Session) -> None:
     def capacidad(manana: bool) -> int | None:
         return db.scalar(
             select(func.sum(Cancha.capacidad))
@@ -154,8 +155,10 @@ def test_capacidad_360_en_la_manana_y_120_en_la_tarde(db: Session) -> None:
             .where((Franja.hora_inicio < time(12)) if manana else (Franja.hora_inicio >= time(12)))
         )
 
+    # Mañana: 6 franjas x 2 horarios x 30 (2 canchas de 15).
     assert capacidad(manana=True) == 360
-    assert capacidad(manana=False) == 120
+    # Tarde y noche en Don Bosco: 4 franjas x 2 horarios x 60 (sus 4 canchas).
+    assert capacidad(manana=False) == 480
 
 
 def test_canchas_del_horario_son_de_su_sede(db: Session) -> None:
