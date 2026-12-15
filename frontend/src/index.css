@@ -158,8 +158,14 @@ img {
 }
 
 .marca img {
-  width: auto;
+  width: 44px;
   height: 44px;
+  padding: 2px;
+  border: 2px solid var(--amarillo);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+  box-shadow: 0 2px 8px rgb(35 33 94 / 24%);
 }
 
 .cabecera .boton {
@@ -320,6 +326,7 @@ img {
   }
 
   .marca img {
+    width: 38px;
     height: 38px;
   }
 }
@@ -656,6 +663,7 @@ small.error {
 .portada h1 span {
   display: block;
   color: var(--amarillo);
+  white-space: nowrap;
 }
 
 .estado-inscripciones {
@@ -720,17 +728,37 @@ small.error {
   display: none;
 }
 
+.contenedor-escudo {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .portada {
     grid-template-columns: 1.3fr 1fr;
     padding-block: var(--e-7);
   }
 
+  .contenedor-escudo {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 340px;
+    height: 340px;
+    padding: 14px;
+    border: 7px solid var(--amarillo);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 96%);
+    box-shadow:
+      0 18px 38px rgb(35 33 94 / 28%),
+      0 0 0 12px rgb(255 255 255 / 10%);
+  }
+
   .escudo-portada {
     display: block;
-    justify-self: center;
-    width: auto;
-    max-height: 400px;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 10px rgb(35 33 94 / 18%));
   }
 }
 
