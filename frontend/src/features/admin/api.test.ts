@@ -60,11 +60,28 @@ describe('API admin', () => {
     })
     expect(llamada(fetch)[0]).toBe('PATCH')
     fetch = responder()
-    await adminApi.cambiarFranja(4, false)
+    await adminApi.cambiarFranja(4, { activa: false })
     expect(llamada(fetch)).toEqual([
       'PATCH',
       '/api/v1/inscripciones/admin/franjas/4',
       { activa: false },
     ])
+    fetch = responder()
+    await adminApi.cambiarCanchas(11, [1, 2, 3])
+    expect(llamada(fetch)).toEqual([
+      'PATCH',
+      '/api/v1/inscripciones/admin/horarios/11',
+      { canchas: [1, 2, 3] },
+    ])
+    fetch = responder()
+    const nueva = {
+      sede_id: 1,
+      categoria_id: 2,
+      hora_inicio: '16:00',
+      hora_fin: '17:30',
+      canchas: [1, 2],
+    }
+    await adminApi.crearFranja(nueva)
+    expect(llamada(fetch)).toEqual(['POST', '/api/v1/inscripciones/admin/franjas', nueva])
   })
 })

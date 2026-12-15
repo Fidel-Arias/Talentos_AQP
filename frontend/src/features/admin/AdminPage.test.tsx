@@ -6,7 +6,14 @@ import { inscripcionesApi } from '../inscripciones/api'
 import { ofertaSimulada } from '../inscripciones/mocks/oferta'
 import AdminPage from './AdminPage'
 import { adminApi } from './api'
-import type { FranjaAdmin, InscripcionAdmin, PagoAdmin, PaginaInscripciones, Tarifa } from './tipos'
+import type {
+  Cancha,
+  FranjaAdmin,
+  InscripcionAdmin,
+  PagoAdmin,
+  PaginaInscripciones,
+  Tarifa,
+} from './tipos'
 
 // VG-11: panel admin mínimo (PC).
 
@@ -51,19 +58,35 @@ const franjas: FranjaAdmin[] = [
     id: 1,
     sede_id: 1,
     sede: 'Don Bosco',
+    categoria_id: 1,
     categoria: 'Señoritas 13–17',
     hora_inicio: '08:00',
     hora_fin: '09:30',
     activa: true,
     horarios: [
-      { id: 11, dias: { codigo: 'LMV', nombre: 'Lunes, miércoles y viernes' }, activo: true },
-      { id: 12, dias: { codigo: 'MJS', nombre: 'Martes, jueves y sábado' }, activo: true },
+      {
+        id: 11,
+        dias: { codigo: 'LMV', nombre: 'Lunes, miércoles y viernes' },
+        activo: true,
+        canchas: [1, 2],
+        cupos: 30,
+        ocupados: 4,
+      },
+      {
+        id: 12,
+        dias: { codigo: 'MJS', nombre: 'Martes, jueves y sábado' },
+        activo: true,
+        canchas: [1, 2],
+        cupos: 30,
+        ocupados: 0,
+      },
     ],
   },
   {
     id: 4,
     sede_id: 2,
     sede: 'Cayma',
+    categoria_id: 1,
     categoria: 'Señoritas 13–17',
     hora_inicio: '08:00',
     hora_fin: '09:30',
@@ -71,6 +94,14 @@ const franjas: FranjaAdmin[] = [
     horarios: [],
   },
 ]
+
+const canchas: Cancha[] = [1, 2, 3, 4].map((n) => ({
+  id: n,
+  sede_id: 1,
+  nombre: `Cancha ${n}`,
+  capacidad: 15,
+  activa: true,
+}))
 
 const tarifas: Tarifa[] = [
   {
@@ -110,6 +141,7 @@ beforeEach(() => {
     )
   vi.spyOn(adminApi, 'listarFranjas').mockResolvedValue(franjas)
   vi.spyOn(adminApi, 'listarTarifas').mockResolvedValue(tarifas)
+  vi.spyOn(adminApi, 'listarCanchas').mockResolvedValue(canchas)
   vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue(ofertaSimulada())
 })
 
@@ -342,6 +374,81 @@ describe('Precios y franjas', () => {
     renderizar()
     fireEvent.click(screen.getByRole('tab', { name: 'Franjas' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Inactiva' }))
-    await vi.waitFor(() => expect(cambiar).toHaveBeenCalledWith(4, true))
+    await vi.waitFor(() => expect(cambiar).toHaveBeenCalledWith(4, { activa: true }))
+  })
+
+  it('muestra los cupos por días y edita horas y canchas', async () => {
+    const cambiar = vi.spyOn(adminApi, 'cambiarFranja').mockResolvedValue(franjas[0])
+    const canchasHorario = vi.spyOn(adminApi, 'cambiarCanchas').mockResolvedValue(franjas[0])
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Franjas' }))
+    expect(await screen.findByText('Lun-Mié-Vie: 30 cupos · 4 inscritos')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Don Bosco 08:00–09:30' }))
+    const horas = screen.getByRole('form', { name: 'Horas de la franja' })
+    fireEvent.change(within(horas).getByLabelText('Inicio'), { target: { value: '08:30' } })
+    fireEvent.change(within(horas).getByLabelText('Fin'), { target: { value: '10:00' } })
+    fireEvent.click(within(horas).getByRole('button', { name: 'Guardar horas' }))
+    await vi.waitFor(() =>
+      expect(cambiar).toHaveBeenCalledWith(1, { hora_inicio: '08:30', hora_fin: '10:00' }),
+    )
+
+    const lmv = screen.getByRole('form', { name: 'Canchas Lunes, miércoles y viernes' })
+    fireEvent.click(within(lmv).getByLabelText('Cancha 3'))
+    fireEvent.click(within(lmv).getByLabelText('Cancha 4'))
+    expect(within(lmv).getByText('60 cupos · 4 inscritos')).toBeInTheDocument()
+    fireEvent.click(within(lmv).getByRole('button', { name: 'Guardar cupos' }))
+    await vi.waitFor(() => expect(canchasHorario).toHaveBeenCalledWith(11, [1, 2, 3, 4]))
+  })
+
+  it('no guarda horas al revés', async () => {
+    const cambiar = vi.spyOn(adminApi, 'cambiarFranja')
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Franjas' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Don Bosco 08:00–09:30' }))
+    const horas = screen.getByRole('form', { name: 'Horas de la franja' })
+    fireEvent.change(within(horas).getByLabelText('Fin'), { target: { value: '07:00' } })
+    fireEvent.click(within(horas).getByRole('button', { name: 'Guardar horas' }))
+    expect(within(horas).getByRole('alert')).toHaveTextContent('posterior')
+    expect(cambiar).not.toHaveBeenCalled()
+  })
+})
+
+describe('Edades', () => {
+  it('cambia las edades de una categoría', async () => {
+    vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([
+      { id: 2, nombre: 'Niños 6–9', edad_min: 6, edad_max: 9, sexo: null },
+    ])
+    const cambiar = vi
+      .spyOn(adminApi, 'cambiarCategoria')
+      .mockResolvedValue({ id: 2, nombre: 'Niños 5–9', edad_min: 5, edad_max: 9, sexo: null })
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    const form = await screen.findByRole('form', { name: 'Categoría Niños 6–9' })
+    fireEvent.change(within(form).getByLabelText('Nombre'), { target: { value: 'Niños 5–9' } })
+    fireEvent.change(within(form).getByLabelText('Edad mínima'), { target: { value: '5' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar' }))
+    await vi.waitFor(() =>
+      expect(cambiar).toHaveBeenCalledWith(2, {
+        nombre: 'Niños 5–9',
+        edad_min: 5,
+        edad_max: 9,
+        sexo: null,
+      }),
+    )
+  })
+
+  it('no guarda una edad máxima menor que la mínima', async () => {
+    vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([])
+    const crear = vi.spyOn(adminApi, 'crearCategoria')
+    renderizar()
+    fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    const form = await screen.findByRole('form', { name: 'Nueva categoría' })
+    fireEvent.change(within(form).getByLabelText('Nombre'), { target: { value: 'Varones 18+' } })
+    fireEvent.change(within(form).getByLabelText('Edad mínima'), { target: { value: '18' } })
+    fireEvent.change(within(form).getByLabelText('Edad máxima'), { target: { value: '10' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Crear categoría' }))
+    expect(within(form).getByRole('alert')).toHaveTextContent('menor que la mínima')
+    expect(crear).not.toHaveBeenCalled()
   })
 })

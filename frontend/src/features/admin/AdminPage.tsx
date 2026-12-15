@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CategoriasAdmin from './CategoriasAdmin'
 import FranjasAdmin from './FranjasAdmin'
 import InscripcionesAdmin from './InscripcionesAdmin'
 import PeriodoAdmin from './PeriodoAdmin'
@@ -11,6 +12,7 @@ const PESTANAS = {
   inscripciones: 'Inscripciones',
   precios: 'Precios',
   franjas: 'Franjas',
+  edades: 'Edades',
   periodo: 'Periodo',
 } as const
 type Pestana = keyof typeof PESTANAS
@@ -34,10 +36,11 @@ export default function AdminPage() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-label={PESTANAS[pestana]}>
+      <div key={pestana} role="tabpanel" aria-label={PESTANAS[pestana]} className="panel-cambio">
         {pestana === 'inscripciones' && <InscripcionesAdmin />}
         {pestana === 'precios' && <TarifasAdmin />}
         {pestana === 'franjas' && <FranjasAdmin />}
+        {pestana === 'edades' && <CategoriasAdmin />}
         {pestana === 'periodo' && <PeriodoAdmin />}
       </div>
     </section>

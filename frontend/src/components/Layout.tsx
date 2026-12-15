@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { useSesion } from '../features/auth/sesion'
 import { useSitio } from '../features/inscripciones/api'
 import EnlaceWhatsapp from '../features/inscripciones/EnlaceWhatsapp'
@@ -141,8 +141,8 @@ function Pie() {
         <div>
           <h2>Sedes</h2>
           <ul>
-            <li>Don Bosco</li>
-            <li>Cayma</li>
+            <li>Don Bosco: Don Bosco 405, Cercado</li>
+            <li>Cayma: Calle Los Arces 400, Colegio Rey de Reyes</li>
           </ul>
         </div>
         <nav aria-label="Pie de página">
@@ -170,10 +170,14 @@ function Pie() {
 
 export default function Layout() {
   useTituloDePagina()
+  const { pathname } = useLocation()
   return (
     <>
+      {/* Al cambiar de página se vuelve arriba (y al retroceder, a donde estaba). */}
+      <ScrollRestoration />
       <Cabecera />
-      <main className="contenido">
+      {/* key: cada página nueva entra con una transición suave (ver "Movimiento" en el CSS). */}
+      <main key={pathname} className="contenido">
         <Outlet />
       </main>
       <Pie />

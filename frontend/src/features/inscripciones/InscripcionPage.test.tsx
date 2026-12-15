@@ -44,12 +44,12 @@ function renderizar(elemento: React.ReactNode, ruta = '/matricula?franja=1') {
 const escribir = (etiqueta: string, valor: string) =>
   fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } })
 
-async function completarPasoAlumno(dni = '71234512') {
+async function completarPasoAlumno(dni = '71234512', nacimiento = '2013-05-10') {
   await screen.findByRole('heading', { name: 'Datos del alumno' })
   escribir('Nombres', 'Ana Lucía')
   escribir('Apellidos', 'Pérez Quispe')
   escribir('DNI', dni)
-  escribir('Fecha de nacimiento', '2013-05-10') // 13 años al 01/03/2027
+  escribir('Fecha de nacimiento', nacimiento) // por defecto, 13 años al 01/03/2027
   fireEvent.click(screen.getByLabelText('Mujer'))
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
 }
@@ -59,6 +59,7 @@ async function completarHastaReservar(dni?: string) {
   await screen.findByRole('heading', { name: 'Horario y plan' })
   // La franja 1 llega preseleccionada desde la oferta (?franja=1).
   expect(await screen.findByLabelText(/08:00–09:30/)).toBeChecked()
+  fireEvent.click(screen.getByLabelText(/Básico/))
   fireEvent.click(screen.getByLabelText(/Mensual/))
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
   await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
@@ -83,7 +84,7 @@ const VENCIDA: Inscripcion = {
   periodo: '2027',
   alumno: { nombres: 'Luis', apellidos: 'Pérez', dni_enmascarado: '7•••••99' },
   sede: 'Don Bosco',
-  categoria: 'Niños 5–9',
+  categoria: 'Niños 6–9',
   hora_inicio: '08:00',
   hora_fin: '09:30',
   plan: 'mensual',
@@ -127,7 +128,53 @@ describe('InscripcionPage', () => {
 
     escribir('Fecha de nacimiento', '2024-01-01')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByText(/de 5 a 17 años/)).toBeInTheDocument()
+    expect(screen.getByText(/de 6 a 17 años/)).toBeInTheDocument()
+  })
+
+  it('con 5 años aún no hay categoría: la más chica es de 6', async () => {
+    renderizar(<InscripcionPage />)
+    await screen.findByRole('heading', { name: 'Datos del alumno' })
+    escribir('Fecha de nacimiento', '2022-01-01') // 5 años al 01/03/2027
+    fireEvent.click(screen.getByLabelText('Hombre'))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByText(/de 6 a 17 años/)).toBeInTheDocument()
+    // Con 6 años, sí.
+    escribir('Fecha de nacimiento', '2021-03-01')
+    expect(screen.getByRole('status')).toHaveTextContent('Niños 6–9')
+  })
+
+  it('la edad mínima sale de la categoría más chica de la oferta', async () => {
+    const oferta = ofertaSimulada()
+    oferta.categorias = oferta.categorias.map((c) =>
+      c.nombre === 'Niños 6–9' || c.nombre === 'Niños 6–11' ? { ...c, edad_min: 5 } : c,
+    )
+    vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue(oferta)
+    renderizar(<InscripcionPage />)
+    await completarPasoAlumno('71234512', '2022-01-01') // 5 años al 01/03/2027
+    expect(await screen.findByRole('heading', { name: 'Horario y plan' })).toBeInTheDocument()
+  })
+
+  it('con 18 años o más no se inscribe por la web, pero ofrece escribir a la academia', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue({
+      whatsapp: '51900000000',
+      pago_en_linea: false,
+      pago_manual: true,
+    })
+    renderizar(<InscripcionPage />)
+    await screen.findByRole('heading', { name: 'Datos del alumno' })
+    escribir('DNI', '71234512')
+    escribir('Fecha de nacimiento', '2000-01-01')
+    fireEvent.click(screen.getByLabelText('Hombre'))
+    // La categoría "Varones 18+" existe en el catálogo, pero no se le promete nada.
+    expect(screen.queryByText(/Le corresponde/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByText(/de 6 a 17 años/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Datos del alumno' })).toBeInTheDocument()
+    const enlace = await screen.findByRole('link', { name: 'Escribir por WhatsApp' })
+    const texto = new URL(enlace.getAttribute('href')!).searchParams.get('text')!
+    expect(texto).toMatch(/^Hola/)
+    expect(texto).not.toContain('71234512') // sin DNI ni datos del alumno
   })
 
   it('completa los pasos y muestra el resumen con el monto del servidor y la reserva', async () => {
@@ -156,6 +203,7 @@ describe('InscripcionPage', () => {
     await completarPasoAlumno()
     await screen.findByRole('heading', { name: 'Horario y plan' })
     fireEvent.click(await screen.findByLabelText(/Mensual/))
+    fireEvent.click(screen.getByLabelText(/Básico/))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByText(/separamos su cupo por 24 horas\./)).toBeInTheDocument()
   })
@@ -172,6 +220,24 @@ describe('InscripcionPage', () => {
     expect(screen.queryByText(/Mercado Pago/)).not.toBeInTheDocument()
   })
 
+  it('pide el nivel y muestra los cupos de sus días', async () => {
+    const crear = vi.spyOn(inscripcionesApi, 'crearInscripcion')
+    renderizar(<InscripcionPage />)
+    await completarPasoAlumno()
+    await screen.findByRole('heading', { name: 'Horario y plan' })
+    fireEvent.click(await screen.findByLabelText(/Mensual/))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige el nivel del alumno.')
+
+    fireEvent.click(screen.getByLabelText(/Avanzado/))
+    expect(screen.getByText(/Entrena lunes, miércoles y viernes/)).toBeInTheDocument()
+    // Franja 1 de la simulación: 12 cupos, 6 por grupo de días.
+    expect(screen.getByLabelText(/08:00–09:30/)).toHaveAccessibleName(/6 cupos/)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
+    expect(crear).not.toHaveBeenCalled()
+  })
+
   it('ante CUPO_AGOTADO vuelve al paso de horario con un mensaje claro', async () => {
     vi.spyOn(inscripcionesApi, 'crearInscripcion').mockRejectedValue(
       new ErrorApi(409, { codigo: 'CUPO_AGOTADO', mensaje: 'La franja ya no tiene cupos.' }),
@@ -181,7 +247,7 @@ describe('InscripcionPage', () => {
     await completarHastaReservar()
 
     expect(await screen.findByRole('heading', { name: 'Horario y plan' })).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Esta franja se llenó hace un momento')
+    expect(screen.getByRole('alert')).toHaveTextContent('Esta franja se llenó para ese nivel')
     expect(screen.getByLabelText(/08:00–09:30/)).not.toBeChecked()
   })
 
@@ -208,6 +274,7 @@ describe('InscripcionPage', () => {
         sexo: 'F',
       },
       franja_id: 4,
+      nivel_id: 1,
       plan: 'mensual',
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     })
@@ -240,6 +307,7 @@ describe('MisInscripcionesPage', () => {
         sexo: 'M',
       },
       franja_id: 5,
+      nivel_id: 1,
       plan: 'mensual',
       consentimiento: { parentesco: 'padre', declara_representacion: true, version: '2027-01' },
     })
@@ -336,6 +404,21 @@ describe('Contacto por WhatsApp en la inscripción', () => {
     expect(alerta).toContainElement(enlace)
     expect(enlace.getAttribute('href')).not.toContain('71234512')
     expect(textoDe(enlace)).toMatch(/^Hola/)
+  })
+
+  it('MAYOR_DE_EDAD (otra vía que el formulario) ofrece escribir a la academia', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    vi.spyOn(inscripcionesApi, 'crearInscripcion').mockRejectedValue(
+      new ErrorApi(422, { codigo: 'MAYOR_DE_EDAD', mensaje: 'x' }),
+    )
+    renderizar(<InscripcionPage />)
+    await completarHastaReservar('71234512')
+
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('menores de 18 años')
+    const enlace = await screen.findByRole('link', { name: 'Escribir por WhatsApp' })
+    expect(alerta).toContainElement(enlace)
+    expect(enlace.getAttribute('href')).not.toContain('71234512')
   })
 
   it('otros errores no ofrecen el contacto', async () => {

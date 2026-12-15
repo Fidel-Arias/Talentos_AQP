@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
+import { diasCortos, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useOferta, useSitio } from './api'
 import type { Categoria, Franja, Oferta, Sitio, Turno } from './tipos'
 
@@ -9,6 +9,7 @@ import type { Categoria, Franja, Oferta, Sitio, Turno } from './tipos'
 const TURNOS: { turno: Turno; nombre: string }[] = [
   { turno: 'manana', nombre: 'Mañana' },
   { turno: 'tarde', nombre: 'Tarde' },
+  { turno: 'noche', nombre: 'Noche' },
 ]
 
 const POCOS_CUPOS = 5
@@ -32,14 +33,28 @@ interface PropsTarjeta {
 }
 
 function TarjetaFranja({ franja, categoria, abiertas }: PropsTarjeta) {
-  const sinCupos = franja.cupos_libres <= 0
+  // Cupos por grupo de días: el nivel que se elige al matricular decide cuál le toca.
+  const sinCupos = franja.cupos_libres <= 0 || franja.horarios.every((h) => h.cupos_libres <= 0)
   return (
     <li className="tarjeta-franja">
       <div>
         <strong>{categoria?.nombre ?? 'Categoría'}</strong>
         <span className="horas">{rangoHoras(franja.hora_inicio, franja.hora_fin)}</span>
       </div>
-      <TextoCupos cupos={franja.cupos_libres} />
+      <span className="cupos-dias">
+        {franja.horarios.length === 0 ? (
+          <TextoCupos cupos={franja.cupos_libres} />
+        ) : (
+          franja.horarios.map((h) => (
+            <span key={h.id}>
+              <span className="dias-corto" title={h.dias.nombre}>
+                {diasCortos(h.dias.nombre)}:
+              </span>{' '}
+              <TextoCupos cupos={h.cupos_libres} />
+            </span>
+          ))
+        )}
+      </span>
       {/* Sin cupos ya se dice en el texto de arriba: no se repite con un botón apagado */}
       {!abiertas || sinCupos ? null : (
         <Link
@@ -56,6 +71,7 @@ function TarjetaFranja({ franja, categoria, abiertas }: PropsTarjeta) {
 
 function HorariosPorSede({ oferta }: { oferta: Oferta }) {
   const [sedeId, setSedeId] = useState(oferta.sedes[0]?.id)
+  const sedeActual = oferta.sedes.find((s) => s.id === sedeId)
   const categorias = new Map(oferta.categorias.map((c) => [c.id, c]))
   const franjasSede = oferta.franjas
     .filter((f) => f.sede_id === sedeId)
@@ -76,26 +92,30 @@ function HorariosPorSede({ oferta }: { oferta: Oferta }) {
           </button>
         ))}
       </div>
-      {TURNOS.map(({ turno, nombre }) => {
-        const franjas = franjasSede.filter((f) => f.turno === turno)
-        if (franjas.length === 0) return null
-        return (
-          <div key={turno}>
-            <h3>{nombre}</h3>
-            <ul className="lista-franjas">
-              {franjas.map((franja) => (
-                <TarjetaFranja
-                  key={franja.id}
-                  franja={franja}
-                  categoria={categorias.get(franja.categoria_id)}
-                  abiertas={oferta.periodo.inscripciones_abiertas}
-                />
-              ))}
-            </ul>
-          </div>
-        )
-      })}
-      {franjasSede.length === 0 && <p>Esta sede aún no tiene horarios publicados.</p>}
+      {/* key: al cambiar de sede, sus horarios entran con una transición. */}
+      <div key={sedeId} className="panel-cambio">
+        {sedeActual?.direccion && <p className="direccion-sede">{sedeActual.direccion}</p>}
+        {TURNOS.map(({ turno, nombre }) => {
+          const franjas = franjasSede.filter((f) => f.turno === turno)
+          if (franjas.length === 0) return null
+          return (
+            <div key={turno}>
+              <h3>{nombre}</h3>
+              <ul className="lista-franjas">
+                {franjas.map((franja) => (
+                  <TarjetaFranja
+                    key={franja.id}
+                    franja={franja}
+                    categoria={categorias.get(franja.categoria_id)}
+                    abiertas={oferta.periodo.inscripciones_abiertas}
+                  />
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+        {franjasSede.length === 0 && <p>Esta sede aún no tiene horarios publicados.</p>}
+      </div>
     </section>
   )
 }
@@ -114,9 +134,9 @@ function Niveles({ oferta }: { oferta: Oferta }) {
           ))}
       </ul>
       <p className="nota">
-        Los alumnos nuevos rinden un examen de rendimiento el primer día de clases (
-        {formatoFecha(oferta.periodo.fecha_inicio_clases)}). Según su nivel, entrenan en los días
-        indicados.
+        Al matricular eliges el nivel, y con él los días de entrenamiento. El primer día de clases (
+        {formatoFecha(oferta.periodo.fecha_inicio_clases)}) hay un examen de rendimiento: si
+        corresponde otro nivel, la academia lo cambia.
       </p>
     </section>
   )
@@ -182,7 +202,7 @@ export default function OfertaPage() {
             </p>
           )}
           <p>
-            Entrenamientos de vóley para niños de 5 a 12 años y señoritas de 13 a 17 en Arequipa.
+            Entrenamientos de vóley en Arequipa para niños de 6 a 12 años y señoritas de 12 a 17.
             Elige tu sede y horario, y matricula en línea en pocos minutos.
           </p>
           <ul className="destacados">

@@ -1,5 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { formatoDuracion, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useSesion } from '../auth/sesion'
@@ -7,7 +14,7 @@ import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from '
 import { categoriasPara, edadAFecha, nombresCategorias } from './categoria'
 import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
 import ContadorReserva from './ContadorReserva'
-import type { Inscripcion, Oferta, Parentesco, Plan, Sexo } from './tipos'
+import type { Franja, Inscripcion, Nivel, Oferta, Parentesco, Plan, Sexo } from './tipos'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
 import OpcionesDePago from './OpcionesDePago'
@@ -16,7 +23,7 @@ import OpcionesDePago from './OpcionesDePago'
 // Requiere sesión: el router lo envuelve con RutaProtegida (VG-25).
 
 const TOTAL_PASOS = 4
-const EDAD_MINIMA = 5
+const NOMBRES_PASOS = ['Alumno', 'Horario', 'Consentimiento', 'Pago'] as const
 const EDAD_MAXIMA = 17
 const PATRON_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/
 
@@ -29,10 +36,19 @@ interface DatosAlumno {
 }
 
 interface Eleccion {
+  nivelId: number | null
   sedeId: number | null
   franjaId: number | null
   plan: Plan | null
 }
+
+/** Cupos de la franja para los días del nivel (cada nivel entrena en un grupo de días). */
+function cuposPara(franja: Franja, nivel: Nivel | undefined): number {
+  if (!nivel) return franja.cupos_libres
+  return franja.horarios.find((h) => h.dias.codigo === nivel.dias.codigo)?.cupos_libres ?? 0
+}
+
+const textoCupos = (n: number) => (n <= 0 ? 'sin cupos' : n === 1 ? '1 cupo' : `${n} cupos`)
 
 const ALUMNO_VACIO: DatosAlumno = {
   nombres: '',
@@ -78,10 +94,26 @@ function Paso({
   useEffect(() => encabezado.current?.focus(), [numero])
   return (
     <section className="paso" aria-labelledby="titulo-paso">
-      <p className="progreso">
+      <p className="solo-lector">
         Paso {numero} de {TOTAL_PASOS}
-        <progress value={numero} max={TOTAL_PASOS} aria-hidden="true" />
       </p>
+      {/* Indicador de pasos: qué falta y qué ya se hizo, de un vistazo. */}
+      <ol
+        className="pasos"
+        aria-hidden="true"
+        style={{ '--avance': (numero - 1) / (TOTAL_PASOS - 1) } as CSSProperties}
+      >
+        {NOMBRES_PASOS.map((nombre, i) => {
+          const n = i + 1
+          const estado = n < numero ? 'hecho' : n === numero ? 'actual' : 'pendiente'
+          return (
+            <li key={nombre} data-estado={estado}>
+              <span className="pasos-numero">{estado === 'hecho' ? '✓' : n}</span>
+              <span className="pasos-nombre">{nombre}</span>
+            </li>
+          )
+        })}
+      </ol>
       <h2 id="titulo-paso" ref={encabezado} tabIndex={-1}>
         {titulo}
       </h2>
@@ -91,6 +123,11 @@ function Paso({
 }
 
 // --- Paso 1: alumno --------------------------------------------------------------
+
+/** La edad más chica que acepta la academia: la de su categoría más chica (la editan en el panel). */
+function edadMinima(oferta: Oferta): number {
+  return Math.min(...oferta.categorias.map((c) => c.edad_min))
+}
 
 function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, string> {
   const errores: Record<string, string> = {}
@@ -106,8 +143,9 @@ function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, strin
     errores.fecha_nacimiento = 'Este dato es obligatorio.'
   } else {
     const edad = edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
-    if (edad < EDAD_MINIMA || edad > EDAD_MAXIMA) {
-      errores.fecha_nacimiento = `La academia recibe alumnos de ${EDAD_MINIMA} a ${EDAD_MAXIMA} años.`
+    const minima = edadMinima(oferta)
+    if (edad < minima || edad > EDAD_MAXIMA) {
+      errores.fecha_nacimiento = `La academia recibe alumnos de ${minima} a ${EDAD_MAXIMA} años.`
     } else if (datos.sexo && categoriasPara(oferta.categorias, edad, datos.sexo).length === 0) {
       errores.sexo = 'No hay categoría disponible para esta edad.'
     }
@@ -168,8 +206,12 @@ function PasoAlumno({
   const edad = datos.fecha_nacimiento
     ? edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
     : null
+  // Los adultos (categoría "Varones 18+") aún no se inscriben por la web: no se les promete.
+  const esAdulto = edad !== null && edad > EDAD_MAXIMA
   const categorias =
-    edad !== null && datos.sexo ? categoriasPara(oferta.categorias, edad, datos.sexo) : []
+    edad !== null && datos.sexo && !esAdulto
+      ? categoriasPara(oferta.categorias, edad, datos.sexo)
+      : []
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -216,6 +258,13 @@ function PasoAlumno({
           error={errores.fecha_nacimiento}
           onChange={cambiar('fecha_nacimiento')}
         />
+        {esAdulto && (
+          <p className="info">
+            Si el alumno tiene 18 años o más, comunícate con la academia para inscribirlo.
+            {/* Mensaje genérico: no lleva el DNI ni ningún dato del alumno. */}
+            <EnlaceWhatsapp mensaje="Hola, quiero inscribir en la academia a un alumno de 18 años o más. ¿Cómo lo hago?" />
+          </p>
+        )}
         <fieldset aria-invalid={Boolean(errores.sexo)}>
           <legend>Sexo</legend>
           {(
@@ -278,6 +327,8 @@ function PasoHorario({
   const [aviso, setAviso] = useState<string | null>(null)
 
   const franjas = sugerencias.data?.franjas ?? []
+  const niveles = [...oferta.niveles].sort((a, b) => a.orden - b.orden)
+  const nivelElegido = niveles.find((n) => n.id === eleccion.nivelId)
   const franjaElegida = franjas.find((f) => f.id === eleccion.franjaId)
   const sedeId = sedeElegida ?? franjaElegida?.sede_id ?? eleccion.sedeId
   const sedes = oferta.sedes.filter((s) => franjas.some((f) => f.sede_id === s.id))
@@ -287,7 +338,11 @@ function PasoHorario({
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
+    if (!nivelElegido) return setAviso('Elige el nivel del alumno.')
     if (!franjaElegida) return setAviso('Elige una sede y una franja.')
+    if (cuposPara(franjaElegida, nivelElegido) <= 0) {
+      return setAviso('Esa franja no tiene cupos para este nivel. Elige otra franja.')
+    }
     if (!eleccion.plan) return setAviso('Elige un plan.')
     onContinuar({ ...eleccion, sedeId: franjaElegida.sede_id })
   }
@@ -321,6 +376,28 @@ function PasoHorario({
             </p>
           ) : (
             <>
+              {/* El nivel decide los días de entrenamiento y, con ellos, el cupo. */}
+              <fieldset>
+                <legend>Nivel</legend>
+                {niveles.map((nivel) => (
+                  <label key={nivel.id} className="opcion opcion-doble">
+                    <input
+                      type="radio"
+                      name="nivel"
+                      checked={nivel.id === eleccion.nivelId}
+                      onChange={() => setEleccion((e) => ({ ...e, nivelId: nivel.id }))}
+                    />
+                    <span>
+                      {nivel.nombre}
+                      <small>{nivel.dias.nombre}</small>
+                    </span>
+                  </label>
+                ))}
+                <small>
+                  ¿No sabes cuál? Elige Básico. El primer día hay un examen de rendimiento y, si
+                  corresponde otro nivel, la academia lo cambia.
+                </small>
+              </fieldset>
               <fieldset>
                 <legend>Sede</legend>
                 {sedes.map((sede) => (
@@ -341,27 +418,36 @@ function PasoHorario({
               {sedeId !== null && (
                 <fieldset>
                   <legend>Franja</legend>
-                  {franjasSede.map((franja) => (
-                    <label key={franja.id} className="opcion">
-                      <input
-                        type="radio"
-                        name="franja"
-                        checked={franja.id === eleccion.franjaId}
-                        onChange={() => setEleccion((e) => ({ ...e, franjaId: franja.id }))}
-                      />
-                      {rangoHoras(franja.hora_inicio, franja.hora_fin)} ·{' '}
-                      {/* Con varias categorías (mañana y tarde) se dice a cuál es cada franja */}
-                      {sugerencias.data.categorias.length > 1 &&
-                        `${sugerencias.data.categorias.find((c) => c.id === franja.categoria_id)?.nombre} · `}
-                      {franja.cupos_libres === 1 ? '1 cupo' : `${franja.cupos_libres} cupos`}
-                    </label>
-                  ))}
+                  {franjasSede.map((franja) => {
+                    const cupos = cuposPara(franja, nivelElegido)
+                    return (
+                      <label
+                        key={franja.id}
+                        className="opcion"
+                        data-sin-cupos={nivelElegido !== undefined && cupos <= 0}
+                      >
+                        <input
+                          type="radio"
+                          name="franja"
+                          checked={franja.id === eleccion.franjaId}
+                          disabled={nivelElegido !== undefined && cupos <= 0}
+                          onChange={() => setEleccion((e) => ({ ...e, franjaId: franja.id }))}
+                        />
+                        {rangoHoras(franja.hora_inicio, franja.hora_fin)} ·{' '}
+                        {/* Con varias categorías (mañana y tarde) se dice a cuál es cada franja */}
+                        {sugerencias.data.categorias.length > 1 &&
+                          `${sugerencias.data.categorias.find((c) => c.id === franja.categoria_id)?.nombre} · `}
+                        {textoCupos(cupos)}
+                      </label>
+                    )
+                  })}
                 </fieldset>
               )}
-              <p className="nota">
-                Los días (lunes-miércoles-viernes o martes-jueves-sábado) se definen con el examen
-                de rendimiento del primer día de clases.
-              </p>
+              {nivelElegido && (
+                <p className="nota">
+                  Entrena {nivelElegido.dias.nombre.toLowerCase()}. Los cupos son los de esos días.
+                </p>
+              )}
             </>
           )}
 
@@ -509,6 +595,14 @@ export function ResumenInscripcion({ inscripcion }: { inscripcion: Inscripcion }
         {inscripcion.sede} · {inscripcion.categoria} ·{' '}
         {rangoHoras(inscripcion.hora_inicio, inscripcion.hora_fin)}
       </dd>
+      {inscripcion.nivel && (
+        <>
+          <dt>Nivel y días</dt>
+          <dd>
+            {inscripcion.nivel} · {inscripcion.dias}
+          </dd>
+        </>
+      )}
       <dt>Primer día</dt>
       <dd>
         {formatoFecha(inscripcion.fecha_inicio)}, {inscripcion.hora_inicio} (examen de rendimiento)
@@ -564,9 +658,16 @@ export default function InscripcionPage() {
   const queryClient = useQueryClient()
 
   const oferta = useOferta()
-  const [paso, setPaso] = useState(1)
+  // La dirección decide hacia dónde se desliza el paso nuevo (adelante o atrás).
+  const [{ paso, direccion }, setNavegacion] = useState({ paso: 1, direccion: 'adelante' })
+  const setPaso = (siguiente: number) =>
+    setNavegacion((actual) => ({
+      paso: siguiente,
+      direccion: siguiente >= actual.paso ? 'adelante' : 'atras',
+    }))
   const [alumno, setAlumno] = useState<DatosAlumno>(ALUMNO_VACIO)
   const [eleccion, setEleccion] = useState<Eleccion>({
+    nivelId: null,
     sedeId: null,
     franjaId: franjaDeLaOferta,
     plan: null,
@@ -581,6 +682,7 @@ export default function InscripcionPage() {
       {
         alumno: { ...alumno, sexo: alumno.sexo as Sexo },
         franja_id: eleccion.franjaId!,
+        nivel_id: eleccion.nivelId!,
         plan: eleccion.plan!,
         consentimiento: {
           parentesco,
@@ -626,7 +728,7 @@ export default function InscripcionPage() {
   }
 
   return (
-    <div className="asistente">
+    <div className="asistente" data-direccion={direccion}>
       <h1>Inscripción {oferta.data.periodo.nombre}</h1>
       {paso === 1 && (
         <PasoAlumno
