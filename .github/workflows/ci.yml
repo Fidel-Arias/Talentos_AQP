@@ -6,6 +6,9 @@ on:
   push:
     branches: [develop, main]
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -57,3 +60,94 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  scripts-despliegue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintaxis (bash -n)
+        run: |
+          for f in deploy/desplegar.sh deploy/backup.sh deploy/tests/*.sh; do
+            bash -n "$f"
+          done
+      - name: shellcheck
+        run: shellcheck deploy/desplegar.sh deploy/backup.sh deploy/tests/*.sh
+      - name: Pruebas de desplegar.sh
+        run: bash deploy/tests/desplegar.test.sh
+
+  # Solo al fusionar en main (push) y con todo el CI en verde. Un PR nunca despliega.
+  # No descarga el código: solo le dice al VPS qué commit desplegar; el VPS ejecuta
+  # deploy/desplegar.sh (comando forzado de la llave). Ver docs/despliegue.md.
+  desplegar:
+    needs: [backend, frontend, scripts-despliegue]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+    concurrency:
+      group: despliegue-produccion
+      cancel-in-progress: false
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+    steps:
+      - name: Revisar que el despliegue automático esté configurado
+        id: config
+        run: |
+          faltan=""
+          for nombre in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS; do
+            if [ -z "${!nombre}" ]; then faltan="$faltan $nombre"; fi
+          done
+          if [ -n "$faltan" ]; then
+            echo "::notice title=Despliegue automático no configurado::Faltan los secretos:${faltan}. No se desplegó nada; el CI sigue en verde."
+            echo "configurado=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configurado=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preparar la llave SSH
+        if: steps.config.outputs.configurado == 'true'
+        run: |
+          set -eu
+          umask 077
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$RUNNER_TEMP/ssh/llave"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/llave" "$RUNNER_TEMP/ssh/known_hosts"
+
+      - name: Desplegar en el VPS
+        if: steps.config.outputs.configurado == 'true'
+        run: |
+          set -eu
+          ssh -F /dev/null \
+            -i "$RUNNER_TEMP/ssh/llave" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=10 \
+            "$VPS_USER@$VPS_HOST" "$GITHUB_SHA"
+
+      - name: Verificar desde fuera
+        if: steps.config.outputs.configurado == 'true'
+        run: |
+          for intento in 1 2 3 4 5 6; do
+            respuesta="$(curl -fsS --max-time 15 https://talentosaqp.pe/api/v1/health || true)"
+            if printf '%s' "$respuesta" | grep -Eq '"estado"[[:space:]]*:[[:space:]]*"ok"'; then
+              echo "talentosaqp.pe responde estado ok."
+              exit 0
+            fi
+            echo "Intento $intento: sin respuesta válida todavía."
+            sleep 10
+          done
+          echo "::error::Tras el despliegue, https://talentosaqp.pe/api/v1/health no respondió estado ok."
+          exit 1
+
+      - name: Borrar la llave SSH
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
