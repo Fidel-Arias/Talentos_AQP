@@ -9,6 +9,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.inscripciones.admin_router import router as inscripciones_admin_router
 from app.modules.inscripciones.router import router as inscripciones_router
 from app.modules.inscripciones.router import router_desarrollo as inscripciones_desarrollo
+from app.modules.inscripciones.webhook_router import router as webhook_router
 
 
 def create_app() -> FastAPI:
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
     api.include_router(auth_router)
     api.include_router(inscripciones_admin_router)
     api.include_router(inscripciones_router)
+    api.include_router(webhook_router)
     # Comprobante de ejemplo (VG-10): solo en desarrollo, nunca en producción.
     if settings.entorno == "desarrollo":
         api.include_router(inscripciones_desarrollo)
