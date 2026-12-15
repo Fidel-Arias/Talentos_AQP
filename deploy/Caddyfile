@@ -23,6 +23,10 @@ www.{$DOMINIO} {
 
 	# API (FastAPI). Caddy envía la IP real del cliente en X-Forwarded-For.
 	handle /api/* {
+		# Tope al cuerpo de las peticiones: los JSON de la API pesan unos pocos KB.
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy api:8000
 	}
 

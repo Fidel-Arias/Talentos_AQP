@@ -102,7 +102,7 @@ def _admin(db: Session, detalles: list[repository.DetalleInscripcion]) -> list[I
     ahora = repository.ahora(db)
     ids = [d.inscripcion.id for d in detalles]
     pagos = repository.pagos_por_inscripcion(db, ids)
-    por_devolver = repository.pagos_por_devolver(db, ids)
+    por_revisar = repository.pagos_por_revisar(db, ids)
     return [
         InscripcionAdmin(
             **respuesta_de(d, ahora).model_dump(),
@@ -117,7 +117,7 @@ def _admin(db: Session, detalles: list[repository.DetalleInscripcion]) -> list[I
             pago=_pago(pagos.get(d.inscripcion.id)),
             pagos_por_devolver=[
                 PagoAdmin.model_validate(p, from_attributes=True)
-                for p in por_devolver.get(d.inscripcion.id, [])
+                for p in por_revisar.get(d.inscripcion.id, [])
             ],
         )
         for d in detalles

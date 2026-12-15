@@ -406,11 +406,21 @@ def horarios_de_franjas(db: Session, franja_ids: Sequence[int]) -> list[tuple[Ho
     return [(horario, grupo) for horario, grupo in filas]
 
 
-def pagos_por_devolver(db: Session, inscripcion_ids: Sequence[int]) -> dict[int, list[Pago]]:
-    """Los pagos ``por_devolver`` de cada inscripción, en una sola consulta."""
+def pagos_por_revisar(db: Session, inscripcion_ids: Sequence[int]) -> dict[int, list[Pago]]:
+    """Los pagos de cada inscripción que la academia debe revisar, en una sola consulta.
+
+    Son los ``por_devolver`` y los ``aprobado`` con ``motivo_devolucion`` (Mercado Pago los
+    revirtió: contracargo, reembolso o disputa).
+    """
     pagos = db.scalars(
         select(Pago)
-        .where(Pago.inscripcion_id.in_(inscripcion_ids), Pago.estado == EstadoPago.POR_DEVOLVER)
+        .where(
+            Pago.inscripcion_id.in_(inscripcion_ids),
+            or_(
+                Pago.estado == EstadoPago.POR_DEVOLVER,
+                and_(Pago.estado == EstadoPago.APROBADO, Pago.motivo_devolucion.is_not(None)),
+            ),
+        )
         .order_by(Pago.id)
     )
     resultado: dict[int, list[Pago]] = {}
