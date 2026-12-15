@@ -5,12 +5,14 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from io import BytesIO
 
+import ayudas as h
 import pytest
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
 from app.core.config import get_settings
 from app.main import create_app
+from app.modules.auth.models import Rol
 from app.modules.inscripciones.comprobante import (
     NOTA_DIAS,
     DatosComprobante,
@@ -19,6 +21,7 @@ from app.modules.inscripciones.comprobante import (
     generar_comprobante_pdf,
 )
 from app.modules.inscripciones.models.enums import MedioPago
+from app.modules.inscripciones.service import hoy_en_lima
 
 # 02:30 UTC del 15-dic = 21:30 del 14-dic en Lima (UTC-5).
 EMISION = datetime(2026, 12, 15, 2, 30, tzinfo=UTC)
@@ -138,3 +141,94 @@ def cliente_produccion(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 def test_ejemplo_no_existe_en_produccion(cliente_produccion: TestClient) -> None:
     respuesta = cliente_produccion.get("/api/v1/inscripciones/comprobante/ejemplo")
     assert respuesta.status_code == 404
+
+
+# --- Endpoint del apoderado (VG-10) --------------------------------------------------
+
+
+def _inscribir_y_pagar(client: TestClient, pagar: bool) -> tuple[dict[str, object], dict[str, str]]:
+    """Una inscripción de un apoderado nuevo; si ``pagar``, el admin registra el Yape."""
+    _, cabecera = h.usuario()
+    inscripcion = client.post(h.URL, json=h.cuerpo(), headers=cabecera).json()
+    if pagar:
+        _, admin = h.usuario(Rol.ADMIN)
+        pago = {
+            "medio": "yape_directo",
+            "numero_operacion": "12345678",
+            "fecha_operacion": hoy_en_lima().isoformat(),
+            "monto_centimos": 21000,
+        }
+        respuesta = client.post(
+            f"{h.URL}/admin/inscripciones/{inscripcion['id']}/pago-manual",
+            json=pago,
+            headers=admin,
+        )
+        assert respuesta.status_code == 200, respuesta.json()
+    return inscripcion, cabecera
+
+
+@pytest.mark.usefixtures("periodo")
+def test_comprobante_de_una_inscripcion_pagada(client: TestClient) -> None:
+    inscripcion, cabecera = _inscribir_y_pagar(client, pagar=True)
+
+    respuesta = client.get(f"{h.URL}/{inscripcion['id']}/comprobante", headers=cabecera)
+
+    assert respuesta.status_code == 200
+    assert respuesta.headers["content-type"] == "application/pdf"
+    assert respuesta.headers["cache-control"] == "no-store"
+    codigo = inscripcion["codigo"]
+    assert respuesta.headers["content-disposition"] == (
+        f'attachment; filename="comprobante-{codigo}.pdf"'
+    )
+    texto = _texto(respuesta.content)
+    for esperado in (
+        str(codigo),
+        "Ana Lucía Pérez Quispe",
+        "71234512",
+        "Don Bosco",
+        "Señoritas 13–17",
+        "S/ 210.00",
+        "01/03/2027",
+        "Yape directo",
+        "PAGADO",
+    ):
+        assert esperado in texto, esperado
+    assert "PENDIENTE DE PAGO" not in texto
+
+
+@pytest.mark.usefixtures("periodo")
+def test_comprobante_pendiente_de_pago(client: TestClient) -> None:
+    inscripcion, cabecera = _inscribir_y_pagar(client, pagar=False)
+
+    respuesta = client.get(f"{h.URL}/{inscripcion['id']}/comprobante", headers=cabecera)
+
+    assert respuesta.status_code == 200
+    assert "PENDIENTE DE PAGO" in _texto(respuesta.content)
+
+
+@pytest.mark.usefixtures("periodo")
+def test_comprobante_de_otro_apoderado_es_404(client: TestClient) -> None:
+    inscripcion, _ = _inscribir_y_pagar(client, pagar=True)
+    _, ajeno = h.usuario()
+
+    respuesta = client.get(f"{h.URL}/{inscripcion['id']}/comprobante", headers=ajeno)
+
+    assert respuesta.status_code == 404
+    assert respuesta.json()["codigo"] == "NO_ENCONTRADO"
+
+
+@pytest.mark.usefixtures("periodo")
+def test_comprobante_de_una_reserva_vencida_es_409(client: TestClient) -> None:
+    inscripcion, cabecera = _inscribir_y_pagar(client, pagar=False)
+    h.vencer(int(str(inscripcion["id"])))
+
+    respuesta = client.get(f"{h.URL}/{inscripcion['id']}/comprobante", headers=cabecera)
+
+    assert respuesta.status_code == 409
+    assert respuesta.json()["codigo"] == "ESTADO_NO_PERMITE"
+
+
+def test_comprobante_exige_sesion_de_apoderado(client: TestClient) -> None:
+    assert client.get(f"{h.URL}/1/comprobante").status_code == 401
+    _, admin = h.usuario(Rol.ADMIN)
+    assert client.get(f"{h.URL}/1/comprobante", headers=admin).status_code == 403
