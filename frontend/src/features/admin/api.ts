@@ -6,6 +6,7 @@ import type {
   CambioFranja,
   CambioPeriodo,
   Cancha,
+  CapturasPendientes,
   CategoriaEntrada,
   FiltrosInscripciones,
   FranjaAdmin,
@@ -41,6 +42,8 @@ export const adminApi = {
   /** La captura del pago que subió el apoderado (cambio C-17), con la sesión del admin. */
   obtenerCaptura: (inscripcionId: number, capturaId: number) =>
     apiArchivo(`${BASE}/inscripciones/${inscripcionId}/capturas/${capturaId}`),
+  /** Inscripciones con captura y sin pago registrado: el aviso de la cabecera (VG-35). */
+  capturasPendientes: () => apiGet<CapturasPendientes>(`${BASE}/inscripciones/capturas-pendientes`),
   registrarPagoManual: (id: number, datos: PagoManual) =>
     apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/pago-manual`, datos),
   anular: (id: number, motivo: string) =>
@@ -97,6 +100,14 @@ export function useInscripcionesAdmin(filtros: FiltrosInscripciones) {
   return useQuery({
     queryKey: [...claves.inscripciones, filtros],
     queryFn: () => adminApi.listarInscripciones(filtros),
+  })
+}
+
+/** Bajo la clave de inscripciones: se vuelve a pedir al registrar un pago o anular. */
+export function useCapturasPendientes() {
+  return useQuery({
+    queryKey: [...claves.inscripciones, 'capturas-pendientes'],
+    queryFn: () => adminApi.capturasPendientes(),
   })
 }
 

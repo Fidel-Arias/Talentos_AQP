@@ -141,6 +141,7 @@ beforeEach(() => {
       pagina([inscripcion(), inscripcion({ id: 8, codigo: 'INS-0008', estado: 'anulada' })]),
     )
   vi.spyOn(adminApi, 'listarFranjas').mockResolvedValue(franjas)
+  vi.spyOn(adminApi, 'capturasPendientes').mockResolvedValue({ total: 0 })
   vi.spyOn(adminApi, 'listarTarifas').mockResolvedValue(tarifas)
   vi.spyOn(adminApi, 'listarCanchas').mockResolvedValue(canchas)
   vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue(ofertaSimulada())
@@ -229,9 +230,59 @@ describe('Captura del pago (cambio C-17)', () => {
     const imagen = await screen.findByRole('img', { name: /Captura del pago subida el/ })
     expect(imagen).toHaveAttribute('src', 'blob:captura')
     expect(pedir).toHaveBeenCalledWith(7, 3)
-    expect(screen.getByText(/Coteja el movimiento/)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Coteja el movimiento en la app de Yape de la academia antes de registrar el pago.',
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Registrar pago manual' })).toBeInTheDocument()
     expect(screen.queryByText(/ya se subió en otra inscripción/)).toBeNull()
+  })
+
+  it('abre la captura en un visor dentro del panel, que se cierra con Esc (VG-35)', async () => {
+    listar.mockResolvedValue(pagina([inscripcion({ capturas: [captura] })]))
+    vi.spyOn(adminApi, 'obtenerCaptura').mockResolvedValue(new Blob(['x']))
+    const crear = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:captura')
+    const liberar = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const abrirPestana = vi.spyOn(window, 'open')
+    renderizar()
+    await abrir()
+
+    const miniatura = await screen.findByRole('button', { name: /Ver en grande/ })
+    miniatura.focus()
+    fireEvent.click(miniatura)
+
+    const visor = screen.getByRole('dialog', { name: 'Captura del pago' })
+    expect(visor).toHaveAttribute('aria-modal', 'true')
+    expect(within(visor).getByRole('img', { name: /Captura del pago subida el/ })).toBeVisible()
+    expect(within(visor).getByRole('button', { name: 'Cerrar' })).toHaveFocus()
+    expect(screen.queryByRole('link', { name: /Captura/ })).toBeNull() // sin pestaña nueva
+    expect(abrirPestana).not.toHaveBeenCalled()
+    const urlsCreadas = crear.mock.calls.length
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(miniatura).toHaveFocus()
+    // La URL del visor se libera al cerrar.
+    expect(liberar.mock.calls.length).toBeGreaterThanOrEqual(1)
+    expect(urlsCreadas).toBeGreaterThanOrEqual(2) // miniatura y visor
+  })
+
+  it('el visor también se cierra con el botón Cerrar y devuelve el foco', async () => {
+    listar.mockResolvedValue(pagina([inscripcion({ capturas: [captura] })]))
+    vi.spyOn(adminApi, 'obtenerCaptura').mockResolvedValue(new Blob(['x']))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:captura')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    renderizar()
+    await abrir()
+
+    const miniatura = await screen.findByRole('button', { name: /Ver en grande/ })
+    fireEvent.click(miniatura)
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(miniatura).toHaveFocus()
   })
 
   it('avisa si la misma imagen está en otra inscripción', async () => {
@@ -261,6 +312,53 @@ describe('Captura del pago (cambio C-17)', () => {
     await vi.waitFor(() =>
       expect(listar).toHaveBeenLastCalledWith(expect.objectContaining({ con_captura: true })),
     )
+  })
+})
+
+describe('Capturas por revisar (VG-35)', () => {
+  it('la cabecera muestra cuántas hay y al hacer clic aplica el filtro', async () => {
+    vi.spyOn(adminApi, 'capturasPendientes').mockResolvedValue({ total: 3 })
+    renderizar()
+    // Desde otra pestaña también lleva a las inscripciones filtradas.
+    fireEvent.click(screen.getByRole('tab', { name: 'Precios' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: /3 capturas por revisar/ }))
+
+    expect(screen.getByRole('tab', { name: 'Inscripciones' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByLabelText('Con captura sin registrar')).toBeChecked()
+    await vi.waitFor(() =>
+      expect(listar).toHaveBeenLastCalledWith({ pagina: 1, con_captura: true }),
+    )
+  })
+
+  it('sin capturas pendientes no muestra el aviso', async () => {
+    renderizar()
+    await screen.findByText('INS-0007')
+    expect(screen.queryByRole('button', { name: /por revisar/ })).toBeNull()
+  })
+
+  it('se vuelve a pedir al registrar un pago', async () => {
+    const contar = vi
+      .spyOn(adminApi, 'capturasPendientes')
+      .mockResolvedValueOnce({ total: 1 })
+      .mockResolvedValue({ total: 0 })
+    vi.spyOn(adminApi, 'registrarPagoManual').mockResolvedValue(
+      inscripcion({ estado: 'pendiente_examen' }),
+    )
+    renderizar()
+    expect(await screen.findByRole('button', { name: /1 captura por revisar/ })).toBeVisible()
+    await abrir()
+    const form = screen.getByRole('form', { name: 'Registrar pago manual' })
+    fireEvent.change(within(form).getByLabelText('N.º de operación'), {
+      target: { value: '12345678' },
+    })
+    fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
+
+    await vi.waitFor(() => expect(contar).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: /por revisar/ })).toBeNull())
   })
 })
 
@@ -310,7 +408,10 @@ describe('Inscripciones', () => {
     await abrir()
 
     const form = screen.getByRole('form', { name: 'Registrar pago manual' })
-    fireEvent.click(within(form).getByLabelText('Transferencia'))
+    // Solo Yape (cambio C-17, D-4): sin selector de medio ni transferencia.
+    expect(within(form).queryByText('Transferencia')).toBeNull()
+    expect(within(form).queryByRole('radio')).toBeNull()
+    expect(within(form).getByText('Medio: Yape directo')).toBeInTheDocument()
     fireEvent.change(within(form).getByLabelText('N.º de operación'), {
       target: { value: '00123456' },
     })
@@ -321,7 +422,7 @@ describe('Inscripciones', () => {
     expect(pagar.mock.calls[0]).toEqual([
       7,
       expect.objectContaining({
-        medio: 'transferencia',
+        medio: 'yape_directo',
         numero_operacion: '00123456',
         monto_centimos: 20000,
       }),

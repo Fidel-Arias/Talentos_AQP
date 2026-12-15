@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import {
   formatoFecha,
   formatoFechaHora,
@@ -13,7 +14,7 @@ import { textoEstado } from '../inscripciones/estados'
 import type { CapturaPago, EstadoInscripcion } from '../inscripciones/tipos'
 import { TEXTO_MEDIO, adminApi, useAnular, useAsignarHorario, usePagoManual } from './api'
 import { mensajeError } from './errores'
-import type { FranjaAdmin, InscripcionAdmin, MedioManual } from './tipos'
+import type { FranjaAdmin, InscripcionAdmin } from './tipos'
 
 // P-14: detalle de una inscripción con las acciones de la secretaria.
 
@@ -36,29 +37,100 @@ function Resultado({ exito, error }: { exito: string | null; error: unknown }) {
   return exito ? <p role="status">{exito}</p> : null
 }
 
+/**
+ * URL de blob para mostrar una imagen; se libera al desmontar o al cambiar el blob. La caché
+ * guarda el Blob y no la URL, para no reutilizar una URL ya liberada.
+ */
+function useUrlDeBlob(blob: Blob | undefined): string | undefined {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    if (!blob) return
+    const nueva = URL.createObjectURL(blob)
+    // La URL de blob es un recurso externo: se crea y se libera con el efecto (también
+    // bajo StrictMode, que monta, desmonta y vuelve a montar).
+    // oxlint-disable-next-line react/set-state-in-effect
+    setUrl(nueva)
+    return () => {
+      URL.revokeObjectURL(nueva)
+      setUrl(undefined)
+    }
+  }, [blob])
+  return url
+}
+
+/**
+ * Visor de la captura dentro del panel (VG-35): diálogo modal que se cierra con Esc o con
+ * "Cerrar". Usa su propia URL de blob y la libera al cerrarse.
+ */
+function VisorCaptura({
+  blob,
+  descripcion,
+  onCerrar,
+}: {
+  blob: Blob
+  descripcion: string
+  onCerrar: () => void
+}) {
+  const url = useUrlDeBlob(blob)
+  const cerrar = useRef<HTMLButtonElement>(null)
+  useEffect(() => cerrar.current?.focus(), [])
+  useEffect(() => {
+    function tecla(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onCerrar()
+      } else if (e.key === 'Tab') {
+        // El único control del diálogo es "Cerrar": el foco no sale del visor.
+        e.preventDefault()
+        cerrar.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [onCerrar])
+  return createPortal(
+    <div className="visor-fondo">
+      <div role="dialog" aria-modal="true" aria-label="Captura del pago" className="visor-captura">
+        {url && <img src={url} alt={descripcion} />}
+        <button ref={cerrar} type="button" className="boton" onClick={onCerrar}>
+          Cerrar
+        </button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 /** Una captura del pago (cambio C-17). La imagen se pide con la sesión: no hay enlaces públicos. */
 function Captura({ inscripcionId, captura }: { inscripcionId: number; captura: CapturaPago }) {
-  const { data: url, isError } = useQuery({
+  const { data: blob, isError } = useQuery({
     queryKey: ['admin', 'captura', inscripcionId, captura.id],
-    queryFn: async () =>
-      URL.createObjectURL(await adminApi.obtenerCaptura(inscripcionId, captura.id)),
+    queryFn: () => adminApi.obtenerCaptura(inscripcionId, captura.id),
     staleTime: Infinity,
   })
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url)
-    },
-    [url],
-  )
+  const url = useUrlDeBlob(blob)
+  const [abierto, setAbierto] = useState(false)
+  const boton = useRef<HTMLButtonElement>(null)
+  const descripcion = `Captura del pago subida el ${formatoFechaHora(captura.subida_en)}`
+  function cerrar() {
+    setAbierto(false)
+    boton.current?.focus()
+  }
   return (
     <figure className="captura-admin">
-      {url ? (
-        <a href={url} target="_blank" rel="noreferrer" title="Ver en grande">
-          <img
-            src={url}
-            alt={`Captura del pago subida el ${formatoFechaHora(captura.subida_en)}`}
-          />
-        </a>
+      {url && blob ? (
+        <>
+          <button
+            ref={boton}
+            type="button"
+            className="captura-miniatura"
+            onClick={() => setAbierto(true)}
+            aria-label={`Ver en grande: ${descripcion}`}
+          >
+            <img src={url} alt={descripcion} />
+          </button>
+          {abierto && <VisorCaptura blob={blob} descripcion={descripcion} onCerrar={cerrar} />}
+        </>
       ) : (
         <p>{isError ? 'No se pudo cargar la captura.' : 'Cargando captura…'}</p>
       )}
@@ -77,7 +149,6 @@ function Captura({ inscripcionId, captura }: { inscripcionId: number; captura: C
 
 function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
   const pagar = usePagoManual()
-  const [medio, setMedio] = useState<MedioManual>('yape_directo')
   const [numero, setNumero] = useState('')
   const [fecha, setFecha] = useState(hoyEnLima())
   const [monto, setMonto] = useState((inscripcion.monto_total_centimos / 100).toFixed(2))
@@ -98,7 +169,7 @@ function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
     pagar.mutate({
       id: inscripcion.id,
       datos: {
-        medio,
+        medio: 'yape_directo', // solo Yape (cambio C-17, D-4)
         numero_operacion: numero.trim(),
         fecha_operacion: fecha,
         monto_centimos: centimos,
@@ -109,20 +180,7 @@ function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
   return (
     <form className="formulario-admin" onSubmit={enviar} aria-label="Registrar pago manual">
       <h3>Registrar pago manual</h3>
-      <fieldset>
-        <legend>Medio</legend>
-        {(['yape_directo', 'transferencia'] as const).map((valor) => (
-          <label key={valor} className="casilla">
-            <input
-              type="radio"
-              name="medio"
-              checked={medio === valor}
-              onChange={() => setMedio(valor)}
-            />
-            {TEXTO_MEDIO[valor]}
-          </label>
-        ))}
-      </fieldset>
+      <p className="nota">Medio: {TEXTO_MEDIO.yape_directo}</p>
       <label>
         N.º de operación
         <input inputMode="numeric" value={numero} onChange={(e) => setNumero(e.target.value)} />
@@ -308,7 +366,7 @@ export default function DetalleInscripcion({
         <div className="capturas-admin">
           <h3>Captura del pago</h3>
           <p className="nota">
-            Coteja el movimiento en la app de Yape o en el banco antes de registrar el pago.
+            Coteja el movimiento en la app de Yape de la academia antes de registrar el pago.
           </p>
           {i.capturas.map((c) => (
             <Captura key={c.id} inscripcionId={i.id} captura={c} />
