@@ -1,0 +1,20 @@
+# Imagen de PRODUCCIÓN del frontend (docker-compose.prod.yml).
+# Compila la app con Vite y la sirve Caddy, que además hace de proxy hacia la API
+# y obtiene el certificado HTTPS (Let's Encrypt) automáticamente.
+# La de desarrollo es frontend/Dockerfile (servidor de Vite).
+
+# --- Etapa 1: compilación ---
+FROM node:22-alpine AS build
+
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# --- Etapa 2: Caddy sirve los archivos estáticos ---
+FROM caddy:2-alpine
+
+COPY --from=build /app/dist /srv
+# El Caddyfile se monta desde deploy/Caddyfile (ver docker-compose.prod.yml).
+EXPOSE 80 443 443/udp
