@@ -85,21 +85,22 @@ flowchart TD
 | id | BIGINT | PK | |
 | inscripcion_id | BIGINT | FK inscripciones, NOT NULL, índice | |
 | subida_por | BIGINT | FK usuarios, NOT NULL | Apoderado que la subió |
-| contenido | BYTEA | NOT NULL | Imagen re-codificada, sin metadatos |
-| tipo_mime | VARCHAR(20) | CHECK IN ('image/jpeg', 'image/png', 'image/webp') | |
+| contenido | BYTEA | NOT NULL | Imagen re-codificada **en WebP** (1600 px de lado como máximo, calidad 80), sin metadatos |
+| tipo_mime | VARCHAR(20) | CHECK IN ('image/jpeg', 'image/png', 'image/webp') | Hoy siempre `image/webp`; el CHECK admite los tres por si se cambia el formato |
 | tamano_bytes | INTEGER | CHECK 0 < tamano_bytes ≤ 5242880 | |
 | sha256 | CHAR(64) | NOT NULL | Huella de la imagen original. Si ya se usó en otra inscripción, el panel muestra un aviso |
 | subida_en | TIMESTAMPTZ | DEFAULT now() | |
 
 - Hasta **3 capturas por inscripción**, por si la primera sale borrosa.
-- **Por qué en la base de datos y no en disco:** el respaldo diario ya las incluye, no hace falta otro volumen en Docker y los permisos se controlan en la misma consulta. Volumen estimado: ≈ 110 MB al año.
+- **Por qué en la base de datos y no en disco:** el respaldo diario ya las incluye, no hace falta otro volumen en Docker y los permisos se controlan en la misma consulta.
+- **Por qué WebP:** lo pidió el equipo para que las imágenes pesen poco. Una captura de celular queda en unos 60–150 KB y el número de operación se sigue leyendo bien. Volumen estimado: ≈ 360 matrículas × hasta 3 capturas × 100 KB ≈ **100 MB al año** en el peor caso.
 - Los listados nunca leen `contenido`: la imagen solo sale por su endpoint.
 
 ### 6.3 API
 
 | Método y ruta | Rol | Qué hace | Errores |
 |---|---|---|---|
-| `POST /api/v1/inscripciones/{id}/capturas` | Apoderado dueño | Sube la captura (`multipart/form-data`, campo `archivo`). Se permite en `pendiente_pago` o `vencida` → 201 con la inscripción | 404; 409 `ESTADO_NO_PERMITE` (ya pagada o anulada) o `LIMITE_CAPTURAS`; 422 `CAPTURA_INVALIDA` |
+| `POST /api/v1/inscripciones/{id}/capturas` | Apoderado dueño | Sube la captura: la imagen va como **cuerpo crudo** con `Content-Type: image/jpeg`, `image/png` o `image/webp` (sin `multipart`, que requeriría otra dependencia). Se permite en `pendiente_pago` o `vencida` → 201 con la inscripción | 404; 409 `ESTADO_NO_PERMITE` (ya pagada o anulada) o `LIMITE_CAPTURAS`; 422 `CAPTURA_INVALIDA` |
 | `GET /api/v1/inscripciones/{id}/capturas/{cid}` | Apoderado dueño | Devuelve la imagen | 404 |
 | `GET /api/v1/admin/inscripciones/{id}/capturas/{cid}` | Admin | Devuelve la imagen | 404 |
 
@@ -124,7 +125,7 @@ flowchart TD
 │ ¿Dudas? Escríbenos por WhatsApp                      │
 ```
 
-- La foto se comprime en el navegador (JPEG, lado mayor de 1600 px) antes de enviarla.
+- La foto se comprime en el navegador (JPEG, lado mayor de 1600 px) antes de enviarla; el servidor la convierte a WebP.
 - "Mis inscripciones" muestra "Captura enviada" mientras el pago no está registrado.
 
 **P-13 y P-14, panel (admin, VG-35):**
@@ -135,7 +136,7 @@ flowchart TD
 
 | Amenaza | Control |
 |---|---|
-| Un archivo malicioso disfrazado de imagen | Se valida por los bytes iniciales, no por la extensión. Se re-codifica con Pillow (ya está en `requirements.lock`; fijarlo en `pyproject.toml`) |
+| Un archivo malicioso disfrazado de imagen | Se valida por los bytes iniciales, no por la extensión, y se re-codifica a WebP con Pillow (dependencia directa en `pyproject.toml`) |
 | Ubicación GPS u otros metadatos en la foto | La re-codificación descarta el EXIF |
 | Imagen gigante | 5 MB por archivo y un tope de píxeles en Pillow. Caddy acepta 6 MB **solo** en la ruta de capturas; el resto de la API sigue en 1 MB |
 | Ver la captura de otra familia | Toda consulta filtra por el dueño; si no es suya, 404 |
@@ -165,11 +166,13 @@ flowchart TD
 | Clave | Tarea | Responsable | Depende de |
 |---|---|---|---|
 | VG-37 | Esta documentación | Daniel | — |
-| VG-32 | Backend: tabla `capturas_pago`, subida, descarga, filtro del panel y tests | André | VG-37 |
+| VG-32 | Backend: tabla `capturas_pago`, subida, descarga, filtro del panel y tests | Fidel (reasignada el 15-dic) | VG-37 |
 | VG-33 | Desactivar Mercado Pago en producción, Caddy y release | Fidel | VG-32, VG-34 y VG-35 (release) |
 | VG-34 | Frontend del apoderado: "Subir captura" en lugar del botón de WhatsApp | Daniel | VG-32 (avanza con mocks) |
 | VG-35 | Panel admin: ver la captura, marca y filtro | Fidel | VG-32 (avanza con mocks) |
 | VG-36 | Alcance (VG-13), preguntas P-30 a P-32 y guía para secretarias | Vladimir | VG-37 |
+
+**Avance (15-dic):** VG-32, VG-34 y VG-35 implementadas por Daniel en el **PR #49** (`feature/captura-pago`), para revisión de Fidel.
 
 ## 10. Plan de pruebas
 
@@ -177,6 +180,7 @@ flowchart TD
 |---|---|
 | Subir un JPEG válido en `pendiente_pago` | 201; el admin ve la captura en el detalle |
 | Subir un PDF renombrado a `.jpg`, o una imagen de más de 5 MB | 422 `CAPTURA_INVALIDA` |
+| Subir un PNG de 2000 × 4000 | Se guarda como WebP de 1600 px de lado como máximo |
 | Subir una cuarta captura | 409 `LIMITE_CAPTURAS` |
 | Subir con la inscripción ya pagada o anulada | 409 `ESTADO_NO_PERMITE` |
 | Ver la captura de otro apoderado | 404 |
