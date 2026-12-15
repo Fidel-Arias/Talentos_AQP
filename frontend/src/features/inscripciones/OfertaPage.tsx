@@ -76,26 +76,29 @@ function HorariosPorSede({ oferta }: { oferta: Oferta }) {
           </button>
         ))}
       </div>
-      {TURNOS.map(({ turno, nombre }) => {
-        const franjas = franjasSede.filter((f) => f.turno === turno)
-        if (franjas.length === 0) return null
-        return (
-          <div key={turno}>
-            <h3>{nombre}</h3>
-            <ul className="lista-franjas">
-              {franjas.map((franja) => (
-                <TarjetaFranja
-                  key={franja.id}
-                  franja={franja}
-                  categoria={categorias.get(franja.categoria_id)}
-                  abiertas={oferta.periodo.inscripciones_abiertas}
-                />
-              ))}
-            </ul>
-          </div>
-        )
-      })}
-      {franjasSede.length === 0 && <p>Esta sede aún no tiene horarios publicados.</p>}
+      {/* key: al cambiar de sede, sus horarios entran con una transición. */}
+      <div key={sedeId} className="panel-cambio">
+        {TURNOS.map(({ turno, nombre }) => {
+          const franjas = franjasSede.filter((f) => f.turno === turno)
+          if (franjas.length === 0) return null
+          return (
+            <div key={turno}>
+              <h3>{nombre}</h3>
+              <ul className="lista-franjas">
+                {franjas.map((franja) => (
+                  <TarjetaFranja
+                    key={franja.id}
+                    franja={franja}
+                    categoria={categorias.get(franja.categoria_id)}
+                    abiertas={oferta.periodo.inscripciones_abiertas}
+                  />
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+        {franjasSede.length === 0 && <p>Esta sede aún no tiene horarios publicados.</p>}
+      </div>
     </section>
   )
 }

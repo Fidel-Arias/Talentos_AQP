@@ -1,5 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { formatoDuracion, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useSesion } from '../auth/sesion'
@@ -15,6 +22,7 @@ import OpcionesDePago from './OpcionesDePago'
 // Requiere sesión: el router lo envuelve con RutaProtegida (VG-25).
 
 const TOTAL_PASOS = 4
+const NOMBRES_PASOS = ['Alumno', 'Horario', 'Consentimiento', 'Pago'] as const
 const EDAD_MINIMA = 5
 const EDAD_MAXIMA = 17
 const PATRON_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/
@@ -73,10 +81,26 @@ function Paso({
   useEffect(() => encabezado.current?.focus(), [numero])
   return (
     <section className="paso" aria-labelledby="titulo-paso">
-      <p className="progreso">
+      <p className="solo-lector">
         Paso {numero} de {TOTAL_PASOS}
-        <progress value={numero} max={TOTAL_PASOS} aria-hidden="true" />
       </p>
+      {/* Indicador de pasos: qué falta y qué ya se hizo, de un vistazo. */}
+      <ol
+        className="pasos"
+        aria-hidden="true"
+        style={{ '--avance': (numero - 1) / (TOTAL_PASOS - 1) } as CSSProperties}
+      >
+        {NOMBRES_PASOS.map((nombre, i) => {
+          const n = i + 1
+          const estado = n < numero ? 'hecho' : n === numero ? 'actual' : 'pendiente'
+          return (
+            <li key={nombre} data-estado={estado}>
+              <span className="pasos-numero">{estado === 'hecho' ? '✓' : n}</span>
+              <span className="pasos-nombre">{nombre}</span>
+            </li>
+          )
+        })}
+      </ol>
       <h2 id="titulo-paso" ref={encabezado} tabIndex={-1}>
         {titulo}
       </h2>
@@ -559,7 +583,13 @@ export default function InscripcionPage() {
   const queryClient = useQueryClient()
 
   const oferta = useOferta()
-  const [paso, setPaso] = useState(1)
+  // La dirección decide hacia dónde se desliza el paso nuevo (adelante o atrás).
+  const [{ paso, direccion }, setNavegacion] = useState({ paso: 1, direccion: 'adelante' })
+  const setPaso = (siguiente: number) =>
+    setNavegacion((actual) => ({
+      paso: siguiente,
+      direccion: siguiente >= actual.paso ? 'adelante' : 'atras',
+    }))
   const [alumno, setAlumno] = useState<DatosAlumno>(ALUMNO_VACIO)
   const [eleccion, setEleccion] = useState<Eleccion>({
     sedeId: null,
@@ -621,7 +651,7 @@ export default function InscripcionPage() {
   }
 
   return (
-    <div className="asistente">
+    <div className="asistente" data-direccion={direccion}>
       <h1>Inscripción {oferta.data.periodo.nombre}</h1>
       {paso === 1 && (
         <PasoAlumno
