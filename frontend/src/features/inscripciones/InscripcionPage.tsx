@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useSesion } from '../auth/sesion'
 import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from './api'
-import { categoriaPara, edadAFecha } from './categoria'
+import { categoriasPara, edadAFecha, nombresCategorias } from './categoria'
 import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
 import ContadorReserva from './ContadorReserva'
 import type { Inscripcion, Oferta, Parentesco, Plan, Sexo } from './tipos'
@@ -102,7 +102,7 @@ function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, strin
     const edad = edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
     if (edad < EDAD_MINIMA || edad > EDAD_MAXIMA) {
       errores.fecha_nacimiento = `La academia recibe alumnos de ${EDAD_MINIMA} a ${EDAD_MAXIMA} años.`
-    } else if (datos.sexo && !categoriaPara(oferta.categorias, edad, datos.sexo)) {
+    } else if (datos.sexo && categoriasPara(oferta.categorias, edad, datos.sexo).length === 0) {
       errores.sexo = 'No hay categoría disponible para esta edad.'
     }
   }
@@ -162,8 +162,8 @@ function PasoAlumno({
   const edad = datos.fecha_nacimiento
     ? edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
     : null
-  const categoria =
-    edad !== null && datos.sexo ? categoriaPara(oferta.categorias, edad, datos.sexo) : null
+  const categorias =
+    edad !== null && datos.sexo ? categoriasPara(oferta.categorias, edad, datos.sexo) : []
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -232,9 +232,9 @@ function PasoAlumno({
           {errores.sexo && <small className="error">{errores.sexo}</small>}
         </fieldset>
 
-        {categoria && edad !== null && (
+        {categorias.length > 0 && edad !== null && (
           <p className="info" role="status">
-            Le corresponde: <strong>{categoria.nombre}</strong> (edad al{' '}
+            Le corresponde: <strong>{nombresCategorias(categorias)}</strong> (edad al{' '}
             {formatoFecha(oferta.periodo.fecha_corte_edad)}: {edad} años)
           </p>
         )}
@@ -301,7 +301,12 @@ function PasoHorario({
       {sugerencias.data && (
         <form className="formulario-paso" onSubmit={enviar} noValidate>
           <p className="info">
-            Categoría: <strong>{sugerencias.data.categoria?.nombre ?? 'sin categoría'}</strong>
+            Categoría:{' '}
+            <strong>
+              {sugerencias.data.categorias.length > 0
+                ? nombresCategorias(sugerencias.data.categorias)
+                : 'sin categoría'}
+            </strong>
           </p>
           {franjas.length === 0 ? (
             <p className="alerta-error" role="alert">
@@ -339,6 +344,9 @@ function PasoHorario({
                         onChange={() => setEleccion((e) => ({ ...e, franjaId: franja.id }))}
                       />
                       {rangoHoras(franja.hora_inicio, franja.hora_fin)} ·{' '}
+                      {/* Con varias categorías (mañana y tarde) se dice a cuál es cada franja */}
+                      {sugerencias.data.categorias.length > 1 &&
+                        `${sugerencias.data.categorias.find((c) => c.id === franja.categoria_id)?.nombre} · `}
                       {franja.cupos_libres === 1 ? '1 cupo' : `${franja.cupos_libres} cupos`}
                     </label>
                   ))}

@@ -71,16 +71,16 @@ def niveles_con_dias(db: Session) -> list[tuple[Nivel, GrupoDias]]:
     return [(nivel, grupo) for nivel, grupo in filas]
 
 
-def franjas_ofertadas(db: Session, categoria_id: int | None = None) -> Sequence[Franja]:
-    """Franjas activas de sedes activas."""
+def franjas_ofertadas(db: Session, categoria_ids: Sequence[int] | None = None) -> Sequence[Franja]:
+    """Franjas activas de sedes activas (opcionalmente, solo de esas categorías)."""
     consulta = (
         select(Franja)
         .join(Sede, Sede.id == Franja.sede_id)
         .where(Franja.activa, Sede.activa)
         .order_by(Franja.sede_id, Franja.hora_inicio, Franja.id)
     )
-    if categoria_id is not None:
-        consulta = consulta.where(Franja.categoria_id == categoria_id)
+    if categoria_ids is not None:
+        consulta = consulta.where(Franja.categoria_id.in_(categoria_ids))
     return db.scalars(consulta).all()
 
 

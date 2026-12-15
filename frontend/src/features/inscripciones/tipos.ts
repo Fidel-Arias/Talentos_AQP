@@ -73,7 +73,7 @@ export type EstadoInscripcion =
 /** GET /inscripciones/oferta/sugerencias?fecha_nacimiento&sexo (público). */
 export interface Sugerencias {
   edad: number // a la fecha de corte del periodo
-  categoria: Categoria | null // null = no hay categoría para esa edad y sexo
+  categorias: Categoria[] // todas las que admiten esa edad y sexo; vacía = ninguna
   franjas: Franja[] // compatibles y con cupo
 }
 
