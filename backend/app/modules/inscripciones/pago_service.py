@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import EstadoNoPermite, FirmaInvalida, PagoNoDisponible, ReservaVencida
+from app.modules.auth.limitador import LimitadorIntentos
 from app.modules.inscripciones import repository, service
 from app.modules.inscripciones.models import Inscripcion, Pago
 from app.modules.inscripciones.models.enums import EstadoInscripcion, EstadoPago
@@ -27,6 +28,9 @@ from app.modules.inscripciones.pasarela import (
 
 logger = logging.getLogger(__name__)
 
+# Intentos de pago: 5 por minuto por usuario. Cada uno es una llamada a Mercado Pago.
+limitador_pagos = LimitadorIntentos(maximo=5, ventana_segundos=60)
+
 
 def crear_preferencia(
     db: Session, apoderado_id: int, inscripcion_id: int, pasarela: PasarelaPagos
@@ -34,22 +38,26 @@ def crear_preferencia(
     """URL de pago de Checkout Pro para una inscripción con la reserva vigente.
 
     No crea ninguna fila en ``pagos``: el medio (Yape o tarjeta) se conoce con el webhook.
+    Limitado a 5 intentos por minuto por usuario, antes de tocar la base o la pasarela.
     """
+    limitador_pagos.registrar(str(apoderado_id))
     inscripcion = service.obtener_inscripcion(db, apoderado_id, inscripcion_id)
     if inscripcion.estado is EstadoInscripcion.VENCIDA:
         raise ReservaVencida()
     if inscripcion.estado is not EstadoInscripcion.PENDIENTE_PAGO:
         raise EstadoNoPermite("La inscripción ya está pagada o anulada.")
-    return pasarela.crear_preferencia(
-        SolicitudPreferencia(
-            inscripcion_id=inscripcion.id,
-            # Sin el nombre ni el DNI del menor: es lo que ve Mercado Pago.
-            titulo=f"Matrícula {inscripcion.periodo} {inscripcion.codigo}",
-            monto_centimos=inscripcion.monto_total_centimos,
-            url_publica=get_settings().url_publica,
-            expira_en=inscripcion.reserva_expira_en,
-        )
+    solicitud = SolicitudPreferencia(
+        inscripcion_id=inscripcion.id,
+        # Sin el nombre ni el DNI del menor: es lo que ve Mercado Pago.
+        titulo=f"Matrícula {inscripcion.periodo} {inscripcion.codigo}",
+        monto_centimos=inscripcion.monto_total_centimos,
+        url_publica=get_settings().url_publica,
+        expira_en=inscripcion.reserva_expira_en,
     )
+    # La llamada a Mercado Pago puede tardar hasta 10 s: se termina la transacción de
+    # lectura para devolver la conexión al pool antes de salir a la red.
+    db.commit()
+    return pasarela.crear_preferencia(solicitud)
 
 
 # --- Webhook: firma -----------------------------------------------------------------------
@@ -74,17 +82,44 @@ def verificar_firma(x_signature: str | None, x_request_id: str | None, data_id: 
     except InvalidWebhookSignatureError as error:
         logger.warning("Webhook de Mercado Pago con firma inválida: %s", error.reason.value)
         raise FirmaInvalida() from error
+    except TypeError as error:  # hmac.compare_digest no admite texto con caracteres no ASCII
+        logger.warning("Webhook de Mercado Pago con firma con caracteres no válidos.")
+        raise FirmaInvalida() from error
 
 
 # --- Webhook: conciliación ----------------------------------------------------------------
 
 # Estados de Mercado Pago que se traducen a un estado de pago propio. Los demás (refunded,
-# charged_back y los desconocidos) no cambian nada: las devoluciones son VG-28.
+# charged_back y los desconocidos) no cambian el estado: la anulación es VG-28.
 _APROBADOS = frozenset({"approved"})
 _RECHAZADOS = frozenset({"rejected", "cancelled"})
 _PENDIENTES = frozenset({"pending", "in_process", "authorized", "in_mediation"})
 # Un pago en estos estados ya no cambia: las notificaciones llegan tarde y desordenadas.
 _FINALES = (EstadoPago.APROBADO, EstadoPago.POR_DEVOLVER, EstadoPago.DEVUELTO)
+
+
+# Motivos de un pago aprobado que Mercado Pago revirtió después. Solo avisan al admin: el pago
+# sigue ``aprobado`` y la inscripción no cambia (la anulación es manual, VG-28). Van de menos
+# a más grave: una notificación atrasada nunca reemplaza a una más grave.
+MOTIVO_EN_DISPUTA = (
+    "En disputa: el titular reclamó el pago y Mercado Pago lo está revisando; "
+    "el dinero aún no se ha retirado."
+)
+MOTIVO_REEMBOLSO_PARCIAL = (
+    "Reembolso parcial: Mercado Pago devolvió una parte del dinero al pagador."
+)
+MOTIVO_REEMBOLSADO = "Reembolsado: Mercado Pago devolvió todo el dinero al pagador."
+MOTIVO_CONTRACARGO = "Contracargo: el titular desconoció el pago y Mercado Pago retiró el dinero."
+_GRAVEDAD_MOTIVO = {
+    MOTIVO_EN_DISPUTA: 1,
+    MOTIVO_REEMBOLSO_PARCIAL: 2,
+    MOTIVO_REEMBOLSADO: 3,
+    MOTIVO_CONTRACARGO: 4,
+}
+# Un pago ``por_devolver`` que Mercado Pago ya devolvió: que la academia no lo devuelva dos veces.
+AVISO_YA_REEMBOLSADO = "Mercado Pago ya devolvió el dinero al pagador: no lo devuelvas otra vez. "
+AVISO_YA_RETIRADO = "Mercado Pago ya retiró el dinero por un contracargo: no lo devuelvas. "
+LARGO_MOTIVO = 200  # pagos.motivo_devolucion
 
 
 @dataclass(frozen=True)
@@ -149,10 +184,64 @@ def _motivo_de_devolucion(
     return "La inscripción ya estaba pagada."
 
 
+def _motivo_de_reversion(pago_mp: PagoPasarela) -> str | None:
+    """El motivo si Mercado Pago informa una reversión del pago; None si no lo es."""
+    if pago_mp.estado == "charged_back":
+        return MOTIVO_CONTRACARGO
+    if pago_mp.estado == "refunded":
+        return MOTIVO_REEMBOLSADO
+    if pago_mp.estado == "approved" and pago_mp.detalle == "partially_refunded":
+        return MOTIVO_REEMBOLSO_PARCIAL
+    if pago_mp.estado == "in_mediation":
+        return MOTIVO_EN_DISPUTA
+    return None
+
+
+def _reflejar_reversion(pago: Pago, pago_mp: PagoPasarela) -> bool:
+    """Deja a la vista del admin que Mercado Pago revirtió un pago ya guardado.
+
+    No cambia el estado del pago ni de la inscripción, ``aprobado_en`` ni el monto: anular es
+    una decisión de la academia (VG-28). Devuelve True si la notificación se trató aquí.
+    """
+    motivo = _motivo_de_reversion(pago_mp)
+    detalle = pago_mp.detalle[:60] if pago_mp.detalle else None
+    if pago.estado == EstadoPago.APROBADO:
+        actual = pago.motivo_devolucion
+        if motivo is not None:
+            # Las notificaciones llegan desordenadas: solo reemplaza lo igual o menos grave.
+            if _GRAVEDAD_MOTIVO.get(actual or "", 0) <= _GRAVEDAD_MOTIVO[motivo]:
+                pago.motivo_devolucion = motivo
+                pago.mp_status_detail = detalle
+                if actual != motivo:
+                    logger.warning(
+                        "Pago %s aprobado revertido en Mercado Pago (%s %s).",
+                        pago_mp.id,
+                        pago_mp.estado,
+                        pago_mp.detalle,
+                    )
+            return True
+        if pago_mp.estado == "approved" and actual == MOTIVO_EN_DISPUTA:
+            # La disputa se resolvió a favor del comercio. Un contracargo o reembolso no se borra.
+            pago.motivo_devolucion = None
+            pago.mp_status_detail = detalle
+            return True
+        return False
+    if pago.estado == EstadoPago.POR_DEVOLVER and pago_mp.estado in ("refunded", "charged_back"):
+        aviso = AVISO_YA_REEMBOLSADO if pago_mp.estado == "refunded" else AVISO_YA_RETIRADO
+        actual = pago.motivo_devolucion or ""
+        if not actual.startswith((AVISO_YA_REEMBOLSADO, AVISO_YA_RETIRADO)):
+            pago.motivo_devolucion = (aviso + actual)[:LARGO_MOTIVO]
+            logger.warning("Pago %s por devolver ya fue devuelto por Mercado Pago.", pago_mp.id)
+        return True
+    return False
+
+
 def _aplicar(
     db: Session, inscripcion: Inscripcion, pago: Pago | None, pago_mp: PagoPasarela
 ) -> None:
     """Lleva el pago y la inscripción al estado que dice Mercado Pago, sin retroceder."""
+    if pago is not None and _reflejar_reversion(pago, pago_mp):
+        return
     if pago_mp.estado in _APROBADOS:
         nuevo = EstadoPago.APROBADO
     elif pago_mp.estado in _RECHAZADOS:

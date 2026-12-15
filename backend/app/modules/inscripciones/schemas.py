@@ -186,7 +186,9 @@ class InscripcionAdmin(InscripcionRespuesta):
     horario_id: int | None
     apoderado: ApoderadoAdmin
     pago: PagoAdmin | None
-    # Pagos de Mercado Pago aprobados que no se pudieron aplicar: la academia los devuelve.
+    # Pagos de Mercado Pago que la academia debe revisar (el frontend: "Pago por revisar"):
+    # los aprobados que no se pudieron aplicar (``por_devolver``) y los ya aplicados que
+    # Mercado Pago revirtió (contracargo, reembolso o disputa; ``aprobado`` con motivo).
     pagos_por_devolver: list[PagoAdmin]
 
 
