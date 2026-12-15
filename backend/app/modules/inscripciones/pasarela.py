@@ -57,6 +57,10 @@ class PasarelaPagos(Protocol):
         """El pago según Mercado Pago, o None si no existe."""
         ...
 
+    def buscar_pagos(self, referencia: str) -> list[PagoPasarela]:
+        """Los pagos de Mercado Pago cuyo ``external_reference`` es ``referencia``."""
+        ...
+
 
 def _centimos(valor: Any) -> int:
     """Soles de Mercado Pago (número o texto) a céntimos, sin aritmética de float."""
@@ -108,8 +112,10 @@ class MercadoPago:
             "payment_methods": {"excluded_payment_types": [{"id": t} for t in TIPOS_EXCLUIDOS]},
         }
         # Mercado Pago rechaza auto_return si las back_urls no son https.
+        # Lo mismo con notification_url: debe ser una URL pública.
         if url.startswith("https://"):
             cuerpo["auto_return"] = "approved"
+            cuerpo["notification_url"] = f"{url}/api/v1/webhooks/mercadopago?source_news=webhooks"
         respuesta = self._llamar(lambda: self._sdk.preference().create(cuerpo))
         datos = respuesta.get("response")
         init_point = datos.get("init_point") if isinstance(datos, dict) else None
@@ -131,6 +137,32 @@ class MercadoPago:
         if estado_http != 200 or not isinstance(datos, dict):
             logger.warning("Mercado Pago no devolvió el pago: HTTP %s", estado_http)
             raise ErrorPasarela()
+        return self._a_pago(datos)
+
+    def buscar_pagos(self, referencia: str) -> list[PagoPasarela]:
+        filtros = {
+            "external_reference": referencia,
+            "sort": "date_created",
+            "criteria": "desc",
+            "limit": 30,
+        }
+        respuesta = self._llamar(lambda: self._sdk.payment().search(filtros))
+        datos = respuesta.get("response")
+        resultados = datos.get("results") if isinstance(datos, dict) else None
+        if respuesta.get("status") != 200 or not isinstance(resultados, list):
+            logger.warning("Mercado Pago no devolvió la búsqueda: HTTP %s", respuesta.get("status"))
+            raise ErrorPasarela()
+        pagos: list[PagoPasarela] = []
+        for resultado in resultados:
+            if not isinstance(resultado, dict) or (
+                _texto(resultado.get("external_reference")) != referencia
+            ):
+                continue
+            pagos.append(self._a_pago(resultado))
+        return pagos
+
+    @staticmethod
+    def _a_pago(datos: dict[str, Any]) -> PagoPasarela:
         if datos.get("id") is None or not datos.get("status") or not datos.get("currency_id"):
             raise ErrorPasarela()
         return PagoPasarela(
