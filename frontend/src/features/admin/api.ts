@@ -1,11 +1,12 @@
 // Acceso a /api/v1/inscripciones/admin (VG-11). Solo para el rol admin.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiArchivo, apiGet, apiPatch, apiPost } from '../../api/client'
-import type { EstadoInscripcion } from '../inscripciones/tipos'
+import type { Categoria, EstadoInscripcion } from '../inscripciones/tipos'
 import type {
   CambioFranja,
   CambioPeriodo,
   Cancha,
+  CategoriaEntrada,
   FiltrosInscripciones,
   FranjaAdmin,
   InscripcionAdmin,
@@ -55,6 +56,10 @@ export const adminApi = {
   cambiarCanchas: (horarioId: number, canchas: number[]) =>
     apiPatch<FranjaAdmin>(`${BASE}/horarios/${horarioId}`, { canchas }),
   listarCanchas: () => apiGet<Cancha[]>(`${BASE}/canchas`),
+  listarCategorias: () => apiGet<Categoria[]>(`${BASE}/categorias`),
+  cambiarCategoria: (id: number, datos: CategoriaEntrada) =>
+    apiPatch<Categoria>(`${BASE}/categorias/${id}`, datos),
+  crearCategoria: (datos: CategoriaEntrada) => apiPost<Categoria>(`${BASE}/categorias`, datos),
   obtenerPeriodo: () => apiGet<Periodo>(`${BASE}/periodo`),
   cambiarPeriodo: (datos: CambioPeriodo) => apiPatch<Periodo>(`${BASE}/periodo`, datos),
 }
@@ -64,6 +69,7 @@ const claves = {
   tarifas: ['admin', 'tarifas'] as const,
   franjas: ['admin', 'franjas'] as const,
   canchas: ['admin', 'canchas'] as const,
+  categorias: ['admin', 'categorias'] as const,
   periodo: ['admin', 'periodo'] as const,
 }
 
@@ -134,6 +140,7 @@ function useRecargarCatalogo() {
   const queryClient = useQueryClient()
   return () => {
     void queryClient.invalidateQueries({ queryKey: claves.franjas })
+    void queryClient.invalidateQueries({ queryKey: claves.categorias })
     void queryClient.invalidateQueries({ queryKey: ['oferta'] })
   }
 }
@@ -184,4 +191,17 @@ export const TEXTO_MEDIO: Record<MedioPago, string> = {
   transferencia: 'Transferencia',
   yape_pasarela: 'Yape (Mercado Pago)',
   tarjeta_pasarela: 'Tarjeta (Mercado Pago)',
+}
+
+export function useCategoriasAdmin() {
+  return useQuery({ queryKey: claves.categorias, queryFn: () => adminApi.listarCategorias() })
+}
+
+export function useGuardarCategoria() {
+  const recargar = useRecargarCatalogo()
+  return useMutation({
+    mutationFn: (v: { id: number | null; datos: CategoriaEntrada }) =>
+      v.id === null ? adminApi.crearCategoria(v.datos) : adminApi.cambiarCategoria(v.id, v.datos),
+    onSuccess: recargar,
+  })
 }

@@ -313,6 +313,17 @@ class HorarioCanchasEntrada(BaseModel):
     activo: bool | None = None
 
 
+class CategoriaEntrada(BaseModel):
+    """Categoría nueva o cambio de una: nombre, edades (en la fecha de corte) y sexo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
+    edad_min: Annotated[int, Field(ge=3, le=99)]
+    edad_max: Annotated[int, Field(ge=3, le=99)]
+    sexo: Sexo | None = None  # None = mixta
+
+
 class CanchaAdmin(BaseModel):
     id: int
     sede_id: int

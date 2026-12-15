@@ -13,6 +13,8 @@ from app.modules.inscripciones.models.enums import EstadoInscripcion
 from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     CanchaAdmin,
+    CategoriaEntrada,
+    CategoriaOferta,
     FranjaAdminRespuesta,
     FranjaEntrada,
     HorarioCanchasEntrada,
@@ -136,6 +138,22 @@ def cambiar_horario(
 ) -> FranjaAdminRespuesta:
     """Canchas de un horario (definen su cupo: 15 por cancha) o si está activo."""
     return admin_service.cambiar_horario(db, horario_id, datos)
+
+
+@router.get("/categorias")
+def categorias(db: DbSession) -> list[CategoriaOferta]:
+    return admin_service.listar_categorias(db)
+
+
+@router.patch("/categorias/{categoria_id}")
+def cambiar_categoria(categoria_id: int, datos: CategoriaEntrada, db: DbSession) -> CategoriaOferta:
+    """Nombre, edades y sexo de una categoría (solo afecta a las inscripciones nuevas)."""
+    return admin_service.cambiar_categoria(db, categoria_id, datos)
+
+
+@router.post("/categorias", status_code=201)
+def crear_categoria(datos: CategoriaEntrada, db: DbSession) -> CategoriaOferta:
+    return admin_service.crear_categoria(db, datos)
 
 
 @router.get("/canchas")
