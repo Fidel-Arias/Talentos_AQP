@@ -57,6 +57,7 @@ iniciar_registro() {
   trap cerrar_registro EXIT
 }
 
+# shellcheck disable=SC2317,SC2329  # la invoca "trap ... EXIT" en iniciar_registro
 cerrar_registro() {
   exec >&- 2>&-
   if [[ -n "$TEE_PID" ]]; then wait "$TEE_PID" 2>/dev/null || true; fi
