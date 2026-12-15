@@ -7,12 +7,14 @@ Afiches "Horarios sede Cayma" y "Horarios sede Don Bosco" (inicio 4 de enero):
 - Noche, solo Don Bosco: 18:00-19:30 (18+, varones).
 
 Respuestas del cliente: las franjas de 12-14 y 15-17 son de señoritas, como la de 13+;
-la noche es solo de varones mayores de 18. Cada horario tiene 30 cupos (2 canchas de 15).
+la noche es solo de varones mayores de 18. Cada cancha tiene 15 cupos: en la mañana cada
+horario usa 2 canchas (30 cupos por sede); la tarde y la noche de Don Bosco usan sus 4
+canchas (60 cupos).
 
 Cambios:
 - La franja de 10 a 12 años termina a las 12:30 (no a las 11:30).
 - La categoría de 5 a 9 años pasa a ser de 6 a 9 años.
-- Todos los horarios quedan con 2 canchas (30 cupos); la tarde tenía 4 (60).
+- Los horarios de la mañana quedan con 2 canchas (30 cupos); la tarde sigue con 4 (60).
 - Franjas nuevas en Don Bosco: Señoritas 12–14, Señoritas 15–17 y Varones 18+.
 - Direcciones de las sedes.
 
@@ -41,7 +43,7 @@ DIRECCIONES = {
     "Don Bosco": "Don Bosco 405, Cercado",
     "Cayma": "Calle Los Arces 400, Colegio Rey de Reyes",
 }
-CANCHAS_POR_HORARIO = 2  # 2 × 15 = 30 cupos
+CANCHAS_MANANA = 2  # 2 × 15 = 30 cupos por horario; la tarde y la noche usan todas
 
 
 def _fin_10_12(desde: str, hasta: str) -> None:
@@ -58,14 +60,17 @@ def upgrade() -> None:
     op.execute(
         "UPDATE categorias SET nombre = 'Niños 6–9', edad_min = 6 WHERE nombre = 'Niños 5–9'"
     )
-    # 30 cupos por horario: se quedan las 2 primeras canchas de cada uno.
+    # Mañana: 30 cupos por horario (se quedan sus 2 primeras canchas). Hoy ya es así.
     op.execute(
         "DELETE FROM horarios_canchas hc USING ("
-        "  SELECT horario_id, cancha_id,"
-        "         row_number() OVER (PARTITION BY horario_id ORDER BY cancha_id) AS n"
-        "  FROM horarios_canchas) r"
+        "  SELECT hc2.horario_id, hc2.cancha_id,"
+        "         row_number() OVER (PARTITION BY hc2.horario_id ORDER BY hc2.cancha_id) AS n"
+        "  FROM horarios_canchas hc2"
+        "  JOIN horarios h ON h.id = hc2.horario_id"
+        "  JOIN franjas f ON f.id = h.franja_id"
+        "  WHERE f.hora_inicio < '12:00') r"
         " WHERE hc.horario_id = r.horario_id AND hc.cancha_id = r.cancha_id"
-        f" AND r.n > {CANCHAS_POR_HORARIO}"
+        f" AND r.n > {CANCHAS_MANANA}"
     )
     for nombre, edad_min, edad_max, sexo, inicio, fin in NUEVAS:
         op.execute(
@@ -89,9 +94,7 @@ def upgrade() -> None:
             " JOIN franjas f ON f.id = h.franja_id"
             " JOIN categorias c ON c.id = f.categoria_id"
             " JOIN canchas ca ON ca.sede_id = f.sede_id"
-            f" WHERE c.nombre = '{nombre}' AND ca.id IN ("
-            "   SELECT id FROM canchas WHERE sede_id = f.sede_id"
-            f"   ORDER BY id LIMIT {CANCHAS_POR_HORARIO})"
+            f" WHERE c.nombre = '{nombre}'"
         )
     for sede, direccion in DIRECCIONES.items():
         op.execute(f"UPDATE sedes SET direccion = '{direccion}' WHERE nombre = '{sede}'")
@@ -108,16 +111,6 @@ def downgrade() -> None:
         op.execute(f"DELETE FROM horarios WHERE franja_id IN ({franjas})")
         op.execute(f"DELETE FROM franjas WHERE categoria_id IN ({filtro})")
         op.execute(f"DELETE FROM categorias WHERE nombre = '{nombre}'")
-    # La tarde de 6 a 11 vuelve a usar las 4 canchas de Don Bosco.
-    op.execute(
-        "INSERT INTO horarios_canchas (horario_id, cancha_id)"
-        " SELECT h.id, ca.id FROM horarios h"
-        " JOIN franjas f ON f.id = h.franja_id"
-        " JOIN categorias c ON c.id = f.categoria_id"
-        " JOIN canchas ca ON ca.sede_id = f.sede_id"
-        " WHERE c.nombre = 'Niños 6–11'"
-        " ON CONFLICT DO NOTHING"
-    )
     op.execute(
         "UPDATE categorias SET nombre = 'Niños 5–9', edad_min = 5 WHERE nombre = 'Niños 6–9'"
     )

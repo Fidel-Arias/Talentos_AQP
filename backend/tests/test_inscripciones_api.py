@@ -145,8 +145,8 @@ def test_franja_de_la_tarde_solo_en_don_bosco(client: TestClient) -> None:
         ("Don Bosco", "15:00", "16:30"),
         ("Don Bosco", "16:30", "18:00"),
     ]
-    # 30 cupos por grupo de días (2 canchas x 15).
-    assert all(f["cupos_libres"] == 60 for f in tarde)
+    # Don Bosco usa sus 4 canchas en la tarde: 60 cupos por grupo de días (4 x 15).
+    assert all(f["cupos_libres"] == 120 for f in tarde)
     noche = [f for f in oferta["franjas"] if f["turno"] == "noche"]
     assert [(sedes[f["sede_id"]], f["hora_inicio"][:5]) for f in noche] == [("Don Bosco", "18:00")]
 
