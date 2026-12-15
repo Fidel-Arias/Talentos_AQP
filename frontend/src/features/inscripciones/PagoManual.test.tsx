@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { inscripcionesApi } from './api'
@@ -10,13 +10,14 @@ const INSCRIPCION = {
   codigo: 'INS-0007',
   monto_total_centimos: 21000,
   reserva_expira_en: '2027-03-01T15:30:00Z',
-} as Inscripcion
+  capturas: [],
+} as unknown as Inscripcion
 
-function renderizar(abierto?: boolean) {
+function renderizar(abierto?: boolean, inscripcion: Inscripcion = INSCRIPCION) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <PagoManual inscripcion={INSCRIPCION} abierto={abierto} />
+      <PagoManual inscripcion={inscripcion} abierto={abierto} />
     </QueryClientProvider>,
   )
 }
@@ -81,7 +82,7 @@ describe('PagoManual', () => {
     const nota = document.querySelector('.nota')
     expect(nota).toHaveTextContent(/cuenta cuando la academia lo registra/i)
     expect(nota).toHaveTextContent(/lo antes posible/i)
-    expect(nota).toHaveTextContent(/voucher/i)
+    expect(nota).toHaveTextContent(/sube aquí la captura/i)
     expect(nota).toHaveTextContent('lun 1 mar 2027, 10:30')
     expect(nota).toHaveTextContent('INS-0007')
     expect(nota).not.toHaveTextContent(/garantiza|asegura/i)
@@ -101,57 +102,82 @@ describe('PagoManual', () => {
   })
 })
 
-const SITIO: Sitio = { whatsapp: '51900000000', pago_en_linea: true, pago_manual: true }
+const SITIO: Sitio = { whatsapp: '51900000000', pago_en_linea: false, pago_manual: true }
 const textoDe = (enlace: HTMLElement) =>
   new URL(enlace.getAttribute('href')!).searchParams.get('text')
 
-describe('PagoManual: voucher por WhatsApp', () => {
+function conYape() {
+  vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
+    ...VACIO,
+    yape: '900000000',
+  })
+}
+
+describe('PagoManual: captura subida a la plataforma (cambio C-17)', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('ofrece enviar el voucher con el código y el monto, sin datos del menor', async () => {
-    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
-      ...VACIO,
-      yape: '900000000',
+  it('sube la captura elegida y confirma el envío', async () => {
+    conYape()
+    const subir = vi.spyOn(inscripcionesApi, 'subirCaptura').mockResolvedValue({
+      ...INSCRIPCION,
+      capturas: [{ id: 1, subida_en: '2026-12-15T23:40:00Z', repetida: false }],
     })
+    renderizar(true)
+
+    const entrada = await screen.findByLabelText('Elegir captura')
+    const foto = new File(['imagen'], 'yape.jpg', { type: 'image/jpeg' })
+    fireEvent.change(entrada, { target: { files: [foto] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar captura' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Captura enviada el mar 15 dic 2026, 18:40',
+    )
+    expect(subir).toHaveBeenCalledWith(7, foto) // sin canvas en jsdom: sube la original
+    expect(screen.getByLabelText('Subir otra captura')).toBeInTheDocument()
+  })
+
+  it('muestra el error del servidor con un mensaje claro', async () => {
+    conYape()
+    const { ErrorApi } = await import('../../api/client')
+    vi.spyOn(inscripcionesApi, 'subirCaptura').mockRejectedValue(
+      new ErrorApi(422, { codigo: 'CAPTURA_INVALIDA', mensaje: 'x' }),
+    )
+    renderizar(true)
+
+    fireEvent.change(await screen.findByLabelText('Elegir captura'), {
+      target: { files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar captura' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sube una foto JPG, PNG o WebP de hasta 5 MB.',
+    )
+  })
+
+  it('con 3 capturas ya no ofrece subir otra', async () => {
+    conYape()
+    const capturas = [1, 2, 3].map((id) => ({
+      id,
+      subida_en: '2026-12-15T23:40:00Z',
+      repetida: false,
+    }))
+    renderizar(true, { ...INSCRIPCION, capturas })
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Captura enviada')
+    expect(screen.queryByLabelText(/captura$/i)).toBeNull()
+  })
+
+  it('ya no manda la captura por WhatsApp: el enlace queda solo para dudas, sin datos del menor', async () => {
+    conYape()
     vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
     renderizar(true)
 
-    const enlace = await screen.findByRole('link', { name: 'Enviar voucher por WhatsApp' })
-    expect(enlace.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/51900000000\?text=/)
+    const enlace = await screen.findByRole('link', {
+      name: '¿Dudas con tu pago? Escríbenos por WhatsApp',
+    })
+    expect(screen.queryByText(/Enviar voucher por WhatsApp/)).toBeNull()
     const mensaje = textoDe(enlace)
-    expect(mensaje).toMatch(/^Hola/)
     expect(mensaje).toContain('INS-0007')
-    expect(mensaje).toContain('S/ 210.00')
     expect(mensaje).not.toMatch(/Ana|Pérez|DNI|7•/)
-    expect(enlace.closest('details')).not.toBeNull()
-  })
-
-  it('recuerda adjuntar la captura porque el enlace no puede hacerlo', async () => {
-    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
-      ...VACIO,
-      yape: '900000000',
-    })
-    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
-    renderizar(true)
-
-    await screen.findByRole('link', { name: 'Enviar voucher por WhatsApp' })
-    expect(screen.getByText(/adjunta la captura/i)).toBeInTheDocument()
-  })
-
-  it('sin número de WhatsApp queda como antes', async () => {
-    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
-      ...VACIO,
-      yape: '900000000',
-    })
-    const pedir = vi
-      .spyOn(inscripcionesApi, 'obtenerSitio')
-      .mockResolvedValue({ ...SITIO, whatsapp: null })
-    renderizar(true)
-
-    await screen.findByText('900000000')
-    await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
-    expect(screen.queryByRole('link')).toBeNull()
-    expect(screen.queryByText(/adjunta la captura/i)).toBeNull()
   })
 })

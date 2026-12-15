@@ -18,6 +18,7 @@ Las decisiones de arquitectura, tecnología y presupuesto del sistema integral e
 | [04-diseno-interfaces.md](04-diseno-interfaces.md) | Fase 2, Unidad 4: Diseño de interfaces |
 | [06-implementacion.md](06-implementacion.md) | Fase 2, Unidad 6: Implementación (backlog en Jira, convenciones, CI y bitácora) |
 | [07-seguimiento-control.md](07-seguimiento-control.md) | Fase 2, Unidad 7: Seguimiento y control (avance, cambios, riesgos y acciones) |
+| [cambios/C-17-pago-solo-yape.md](cambios/C-17-pago-solo-yape.md) | Cambio C-17: pago por Yape con la captura subida a la plataforma (solicitud, impacto y diseño) |
 | [preguntas-validacion.md](preguntas-validacion.md) | Preguntas abiertas para la academia y el equipo |
 | [fuentes/](fuentes/) | Registro de entrevistas y otras fuentes, citadas como E-01, E-02… |
 

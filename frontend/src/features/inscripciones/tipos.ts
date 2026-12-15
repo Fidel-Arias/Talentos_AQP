@@ -34,6 +34,8 @@ export interface Categoria {
   edad_min: number
   edad_max: number
   sexo: Sexo | null // null = mixta
+  /** Solo en mixtas: edad mínima de las mujeres (noche: damas desde 18). null = edad_min. */
+  edad_min_femenino: number | null
 }
 
 export interface Nivel {
@@ -107,6 +109,14 @@ export interface NuevaInscripcion {
 }
 
 /** Respuesta de POST /inscripciones (201), GET /inscripciones y GET /inscripciones/{id}. */
+/** Captura del pago subida por el apoderado (cambio C-17), sin la imagen. */
+export interface CapturaPago {
+  id: number
+  subida_en: string // ISO datetime
+  /** Solo para el admin: la misma imagen está en otra inscripción. */
+  repetida: boolean
+}
+
 export interface Inscripcion {
   id: number
   codigo: string // "INS-0123", para el mensaje del Yape directo
@@ -126,6 +136,7 @@ export interface Inscripcion {
   fecha_inicio: string // primer día; para alumnos nuevos, el del examen
   reserva_expira_en: string // ISO datetime
   motivo_anulacion: string | null
+  capturas: CapturaPago[]
 }
 
 /** POST /inscripciones/{id}/pagos (201) → preferencia de Checkout Pro (VG-9). */

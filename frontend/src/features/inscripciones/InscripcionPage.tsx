@@ -11,7 +11,13 @@ import { Link, useSearchParams } from 'react-router'
 import { formatoDuracion, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useSesion } from '../auth/sesion'
 import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from './api'
-import { categoriasPara, edadAFecha, nombresCategorias } from './categoria'
+import {
+  categoriasPara,
+  edadAFecha,
+  edadMinimaAcademia,
+  nombresCategorias,
+  publicosCategorias,
+} from './categoria'
 import {
   TEXTO_CONSENTIMIENTO,
   TEXTO_CONSENTIMIENTO_ADULTO,
@@ -134,7 +140,7 @@ function Paso({
 
 /** La edad más chica que acepta la academia: la de su categoría más chica (la editan en el panel). */
 function edadMinima(oferta: Oferta): number {
-  return Math.min(...oferta.categorias.map((c) => c.edad_min))
+  return edadMinimaAcademia(oferta.categorias)
 }
 
 function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, string> {
@@ -288,6 +294,11 @@ function PasoAlumno({
           <p className="info" role="status">
             Le corresponde: <strong>{nombresCategorias(categorias)}</strong> (edad al{' '}
             {formatoFecha(oferta.periodo.fecha_corte_edad)}: {edad} años)
+            {publicosCategorias(categorias, oferta.categorias).map((texto) => (
+              <small key={texto} className="publico">
+                {texto}
+              </small>
+            ))}
           </p>
         )}
 
@@ -365,6 +376,11 @@ function PasoHorario({
                 ? nombresCategorias(sugerencias.data.categorias)
                 : 'sin categoría'}
             </strong>
+            {publicosCategorias(sugerencias.data.categorias, oferta.categorias).map((texto) => (
+              <small key={texto} className="publico">
+                {texto}
+              </small>
+            ))}
           </p>
           {franjas.length === 0 ? (
             <p className="alerta-error" role="alert">

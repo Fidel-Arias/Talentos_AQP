@@ -2,28 +2,24 @@ import Copiable from '../../components/Copiable'
 import { formatoFechaHora, formatoSoles } from '../../lib/formato'
 import { useDatosPagoManual, useSitio } from './api'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
+import SubirCaptura from './SubirCaptura'
 import type { Inscripcion } from './tipos'
 
-// RF-11 · P-06 "Yapear directo o transferir": alternativa a Mercado Pago. La academia
-// revisa el voucher y registra el pago en el panel; entonces la inscripción pasa a pagada.
-// El pago cuenta cuando la academia lo registra, no cuando la familia paga.
+// RF-10 y RF-11 · P-06 "Yapear directo o transferir". La familia paga y sube la captura aquí
+// mismo (cambio C-17: antes la enviaba por WhatsApp). La academia la ve en el panel y registra
+// el pago; entonces la inscripción pasa a pagada. El pago cuenta cuando la academia lo
+// registra, no cuando la familia paga.
 // Los datos salen de la configuración del servidor: si no hay ninguno, no se muestra nada.
 
-/** Voucher por WhatsApp. El enlace no puede adjuntar la captura: se le recuerda a la familia.
- * El mensaje lleva solo el código y el monto, nunca el nombre ni el DNI del menor. */
-function EnviarVoucher({ inscripcion }: { inscripcion: Inscripcion }) {
+/** Para dudas con el pago. El mensaje lleva solo el código, nunca el nombre ni el DNI. */
+function Dudas({ inscripcion }: { inscripcion: Inscripcion }) {
   const { data } = useSitio()
   if (!data?.whatsapp) return null
   return (
-    <>
-      <p className="nota">
-        Adjunta la captura del pago en el chat de WhatsApp: el enlace no puede hacerlo por ti.
-      </p>
-      <EnlaceWhatsapp
-        etiqueta="Enviar voucher por WhatsApp"
-        mensaje={`Hola, envío el voucher de pago de la inscripción ${inscripcion.codigo} por ${formatoSoles(inscripcion.monto_total_centimos)}. Te adjunto la captura a continuación.`}
-      />
-    </>
+    <EnlaceWhatsapp
+      etiqueta="¿Dudas con tu pago? Escríbenos por WhatsApp"
+      mensaje={`Hola, tengo una consulta sobre el pago de la inscripción ${inscripcion.codigo}.`}
+    />
   )
 }
 
@@ -83,12 +79,13 @@ export default function PagoManual({
       </dl>
       <p className="nota">
         Escribe el código {inscripcion.codigo} en el mensaje del Yape o en el concepto de la
-        transferencia, guarda la captura y envía el voucher a la academia. Tu pago cuenta cuando la
-        academia lo registra, no cuando tú pagas: paga lo antes posible. La reserva termina el{' '}
+        transferencia y sube aquí la captura del pago. Tu pago cuenta cuando la academia lo
+        registra, no cuando tú pagas: paga lo antes posible. La reserva termina el{' '}
         {formatoFechaHora(inscripcion.reserva_expira_en)}; si el pago no se registra antes, podrías
         perder el cupo.
       </p>
-      <EnviarVoucher inscripcion={inscripcion} />
+      <SubirCaptura inscripcion={inscripcion} />
+      <Dudas inscripcion={inscripcion} />
     </details>
   )
 }

@@ -33,7 +33,7 @@ class Periodo(IdMixin, Base):
     __tablename__ = "periodos"
     __table_args__ = (
         CheckConstraint("fecha_fin > fecha_inicio_clases", name="fechas"),
-        CheckConstraint("minutos_reserva BETWEEN 10 AND 1440", name="minutos_reserva"),
+        CheckConstraint("minutos_reserva BETWEEN 10 AND 2880", name="minutos_reserva"),
     )
 
     nombre: Mapped[str] = mapped_column(String(20), unique=True)  # "2027"
@@ -43,7 +43,7 @@ class Periodo(IdMixin, Base):
     # Fecha a la que se calcula la edad del alumno para su categoría.
     fecha_corte_edad: Mapped[date] = mapped_column(Date)
     # Plazo de la reserva de cupo mientras se paga (RF-07).
-    minutos_reserva: Mapped[int] = mapped_column(SmallInteger, server_default=text("30"))
+    minutos_reserva: Mapped[int] = mapped_column(SmallInteger, server_default=text("2880"))
     inscripciones_abiertas: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
 
@@ -74,6 +74,10 @@ class Categoria(IdMixin, Base):
         CheckConstraint("edad_min >= 3", name="edad_min"),
         CheckConstraint("edad_max >= edad_min", name="edad_max"),
         CheckConstraint(f"sexo IN ({en_sql(Sexo)})", name="sexo"),
+        CheckConstraint(
+            "edad_min_femenino IS NULL OR edad_min_femenino >= edad_min",
+            name="edad_min_femenino",
+        ),
     )
 
     nombre: Mapped[str] = mapped_column(String(60), unique=True)
@@ -81,6 +85,9 @@ class Categoria(IdMixin, Base):
     edad_max: Mapped[int] = mapped_column(SmallInteger)
     # NULL = mixta. Señoritas = 'F'.
     sexo: Mapped[str | None] = mapped_column(CHAR(1))
+    # Solo en mixtas: edad mínima de las mujeres (noche: varones de toda edad y damas
+    # desde 18). NULL = la misma edad_min para todos.
+    edad_min_femenino: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class GrupoDias(IdMixin, Base):

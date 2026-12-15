@@ -2,6 +2,7 @@
 // schemas.py (sección "Panel admin"). Montos en céntimos y horas "HH:MM" de Lima.
 import type { EstadoInscripcion, Inscripcion } from '../inscripciones/tipos'
 
+// 'transferencia' sigue en los pagos históricos y en el comprobante; el panel ya no la registra.
 export type MedioManual = 'yape_directo' | 'transferencia'
 export type MedioPago = MedioManual | 'yape_pasarela' | 'tarjeta_pasarela'
 export type EstadoPago = 'pendiente' | 'aprobado' | 'rechazado' | 'por_devolver' | 'devuelto'
@@ -38,14 +39,22 @@ export interface FiltrosInscripciones {
   sede_id?: number
   franja_id?: number
   estado?: EstadoInscripcion
+  /** Con captura del pago subida y sin pago registrado (cambio C-17). */
+  con_captura?: boolean
   pagina?: number
 }
 
+/** Solo Yape (cambio C-17, D-4): el panel registra los pagos manuales como Yape directo. */
 export interface PagoManual {
-  medio: MedioManual
+  medio: 'yape_directo'
   numero_operacion: string
   fecha_operacion: string // ISO date
   monto_centimos: number
+}
+
+/** GET /inscripciones/admin/inscripciones/capturas-pendientes (VG-35). */
+export interface CapturasPendientes {
+  total: number
 }
 
 export interface Tarifa {
@@ -122,6 +131,7 @@ export interface CategoriaEntrada {
   edad_min: number
   edad_max: number
   sexo: 'F' | 'M' | null // null = mixta
+  edad_min_femenino: number | null // solo en mixtas: edad mínima de las mujeres
 }
 
 export interface Cancha {

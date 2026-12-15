@@ -97,6 +97,7 @@ const VENCIDA: Inscripcion = {
   fecha_inicio: '2027-03-01',
   reserva_expira_en: '2027-02-01T10:00:00Z',
   motivo_anulacion: null,
+  capturas: [],
 }
 
 describe('InscripcionPage', () => {
@@ -154,7 +155,7 @@ describe('InscripcionPage', () => {
     expect(await screen.findByRole('heading', { name: 'Horario y plan' })).toBeInTheDocument()
   })
 
-  it('con 18 años o más se inscribe él mismo (Varones 18+)', async () => {
+  it('con 18 años o más se inscribe él mismo (noche)', async () => {
     renderizar(<InscripcionPage />)
     await screen.findByRole('heading', { name: 'Datos del alumno' })
     escribir('Nombres', 'José')
@@ -162,7 +163,10 @@ describe('InscripcionPage', () => {
     escribir('DNI', '71234512')
     escribir('Fecha de nacimiento', '2000-01-01')
     fireEvent.click(screen.getByLabelText('Hombre'))
-    expect(screen.getByRole('status')).toHaveTextContent('Varones 18+')
+    expect(screen.getByRole('status')).toHaveTextContent('Varones y damas mayores')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Varones (todas las edades) y damas desde 18 años',
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByRole('heading', { name: 'Horario y plan' })).toBeInTheDocument()
@@ -177,10 +181,10 @@ describe('InscripcionPage', () => {
 
     await screen.findByRole('heading', { name: 'Resumen y pago' })
     expect(screen.getByText('S/ 210.00', { selector: 'dd' })).toBeInTheDocument()
-    expect(screen.getByText(/Cupo reservado: quedan/)).toHaveTextContent(/(29:5\d|30:00)/)
+    expect(screen.getByText(/Cupo reservado: quedan/)).toHaveTextContent(/(47:59:5\d|48:00:00)/)
     expect(screen.getByText(/DNI 7•••••12/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pagar S/ 210.00' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Pagar S/ 210.00' }))
     await vi.waitFor(() => expect(asignar).toHaveBeenCalledWith('/pago/exito?external_reference=1'))
   })
 
@@ -188,7 +192,7 @@ describe('InscripcionPage', () => {
     const oferta = ofertaSimulada()
     vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue({
       ...oferta,
-      periodo: { ...oferta.periodo, minutos_reserva: 1440 },
+      periodo: { ...oferta.periodo, minutos_reserva: 2880 },
     })
     renderizar(<InscripcionPage />)
     await completarPasoAlumno()
@@ -196,7 +200,7 @@ describe('InscripcionPage', () => {
     fireEvent.click(await screen.findByLabelText(/Mensual/))
     fireEvent.click(screen.getByLabelText(/Básico/))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText(/separamos su cupo por 24 horas\./)).toBeInTheDocument()
+    expect(await screen.findByText(/separamos su cupo por 48 horas\./)).toBeInTheDocument()
   })
 
   it('sin pago en línea el resumen no ofrece Pagar y muestra los datos manuales abiertos', async () => {
@@ -206,7 +210,7 @@ describe('InscripcionPage', () => {
     await completarHastaReservar()
 
     await screen.findByRole('heading', { name: 'Resumen y pago' })
-    expect(await screen.findByText('900000000')).toBeVisible()
+    expect(await screen.findByText('900 000 000')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/Mercado Pago/)).not.toBeInTheDocument()
   })
@@ -309,7 +313,7 @@ describe('MisInscripcionesPage', () => {
     expect(await screen.findByRole('heading', { name: 'Luis Pérez' })).toBeInTheDocument()
     expect(screen.getByText(/Falta pagar · reserva hasta/)).toBeInTheDocument()
     expect(screen.getByText(/Cupo reservado: quedan/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Pagar S/ 210.00' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Pagar S/ 210.00' })).toBeInTheDocument()
   })
 
   it('indica cuando aún no hay inscripciones', async () => {
@@ -355,7 +359,7 @@ describe('MisInscripcionesPage', () => {
     ])
     renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
 
-    expect(await screen.findByText('900000000')).toBeVisible()
+    expect(await screen.findByText('900 000 000')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
   })
 })

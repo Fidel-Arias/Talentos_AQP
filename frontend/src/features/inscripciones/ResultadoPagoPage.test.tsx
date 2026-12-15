@@ -32,6 +32,7 @@ function inscripcion(estado: EstadoInscripcion, minutosReserva = 20): Inscripcio
     fecha_inicio: '2027-03-01',
     reserva_expira_en: new Date(Date.now() + minutosReserva * 60_000).toISOString(),
     motivo_anulacion: null,
+    capturas: [],
   }
 }
 
@@ -381,7 +382,7 @@ describe('Resultado del pago: sin pago en línea', () => {
     lista(inscripcion('pendiente_pago'))
     renderizar('/pago/error?external_reference=7')
 
-    expect(await screen.findByText('900000000')).toBeVisible()
+    expect(await screen.findByText('900 000 000')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Pagar/ })).toBeNull()
   })
 })

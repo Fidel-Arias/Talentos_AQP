@@ -42,6 +42,8 @@ jobs:
       - run: ruff format --check .
       - run: mypy app
       - run: alembic upgrade head
+      # Los modelos deben coincidir con las migraciones (p. ej., nullable en un deferred()).
+      - run: alembic check
       - run: pytest
 
   frontend:

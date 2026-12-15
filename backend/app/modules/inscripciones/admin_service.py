@@ -26,7 +26,7 @@ from app.core.errors import (
     OperacionDuplicada,
     TarifaInvalida,
 )
-from app.modules.inscripciones import repository
+from app.modules.inscripciones import captura_service, repository
 from app.modules.inscripciones.comprobante import TEXTO_MEDIO, TEXTO_PLAN, formato_soles
 from app.modules.inscripciones.models import (
     Categoria,
@@ -43,6 +43,7 @@ from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     ApoderadoAdmin,
     CanchaAdmin,
+    CapturasPendientes,
     CategoriaEntrada,
     CategoriaOferta,
     DiasNivel,
@@ -95,6 +96,7 @@ def _filtro(
     franja_id: int | None,
     estado: EstadoInscripcion | None,
     inscripcion_id: int | None = None,
+    con_captura: bool = False,
 ) -> repository.FiltroInscripciones | None:
     """Inscripciones del periodo vigente. None si todavía no hay periodo."""
     periodo = repository.periodo_vigente(db)
@@ -106,6 +108,7 @@ def _filtro(
         sede_id=sede_id,
         franja_id=franja_id,
         estado=estado,
+        con_captura=con_captura,
     )
 
 
@@ -120,9 +123,10 @@ def _admin(db: Session, detalles: list[repository.DetalleInscripcion]) -> list[I
     ids = [d.inscripcion.id for d in detalles]
     pagos = repository.pagos_por_inscripcion(db, ids)
     por_revisar = repository.pagos_por_revisar(db, ids)
+    capturas = captura_service.resumenes(db, ids, marcar_repetidas=True)
     return [
         InscripcionAdmin(
-            **respuesta_de(d, ahora).model_dump(),
+            **respuesta_de(d, ahora, capturas.get(d.inscripcion.id, ())).model_dump(),
             franja_id=d.inscripcion.franja_id,
             horario_id=d.inscripcion.horario_id,
             apoderado=ApoderadoAdmin(
@@ -148,8 +152,9 @@ def listar(
     estado: EstadoInscripcion | None,
     pagina: int,
     por_pagina: int,
+    con_captura: bool = False,
 ) -> PaginaInscripciones:
-    filtro = _filtro(db, sede_id, franja_id, estado)
+    filtro = _filtro(db, sede_id, franja_id, estado, con_captura=con_captura)
     if filtro is None:
         return PaginaInscripciones(items=[], total=0, pagina=pagina, por_pagina=por_pagina)
     detalles = repository.buscar_inscripciones(
@@ -161,6 +166,13 @@ def listar(
         pagina=pagina,
         por_pagina=por_pagina,
     )
+
+
+def capturas_pendientes(db: Session) -> CapturasPendientes:
+    """Cuántas inscripciones del periodo tienen captura y aún no tienen pago (VG-35)."""
+    filtro = _filtro(db, None, None, None, con_captura=True)
+    total = 0 if filtro is None else repository.contar_inscripciones(db, filtro)
+    return CapturasPendientes(total=total)
 
 
 def obtener(db: Session, inscripcion_id: int) -> InscripcionAdmin:
@@ -590,6 +602,7 @@ def _guardar_categoria(db: Session, categoria: Categoria, datos: CategoriaEntrad
     categoria.edad_min = datos.edad_min
     categoria.edad_max = datos.edad_max
     categoria.sexo = datos.sexo.value if datos.sexo else None
+    categoria.edad_min_femenino = datos.edad_min_femenino
     try:
         db.flush()
     except IntegrityError as error:

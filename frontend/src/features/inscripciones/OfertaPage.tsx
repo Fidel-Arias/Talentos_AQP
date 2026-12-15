@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { diasCortos, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useOferta, useSitio } from './api'
+import { publicoCategoria } from './categoria'
 import type { Categoria, Franja, Oferta, Sitio, Turno } from './tipos'
 
 // VG-6 · P-01: landing y oferta pública (RF-01, RF-02).
@@ -29,10 +30,12 @@ function TextoCupos({ cupos }: { cupos: number }) {
 interface PropsTarjeta {
   franja: Franja
   categoria?: Categoria
+  /** "Varones (todas las edades) y damas desde 18 años" en la mixta de la noche. */
+  publico?: string | null
   abiertas: boolean
 }
 
-function TarjetaFranja({ franja, categoria, abiertas }: PropsTarjeta) {
+function TarjetaFranja({ franja, categoria, publico, abiertas }: PropsTarjeta) {
   // Cupos por grupo de días: el nivel que se elige al matricular decide cuál le toca.
   const sinCupos = franja.cupos_libres <= 0 || franja.horarios.every((h) => h.cupos_libres <= 0)
   return (
@@ -40,6 +43,7 @@ function TarjetaFranja({ franja, categoria, abiertas }: PropsTarjeta) {
       <div>
         <strong>{categoria?.nombre ?? 'Categoría'}</strong>
         <span className="horas">{rangoHoras(franja.hora_inicio, franja.hora_fin)}</span>
+        {publico && <span className="publico">{publico}</span>}
       </div>
       <span className="cupos-dias">
         {franja.horarios.length === 0 ? (
@@ -73,6 +77,10 @@ function HorariosPorSede({ oferta }: { oferta: Oferta }) {
   const [sedeId, setSedeId] = useState(oferta.sedes[0]?.id)
   const sedeActual = oferta.sedes.find((s) => s.id === sedeId)
   const categorias = new Map(oferta.categorias.map((c) => [c.id, c]))
+  const publicoDe = (id: number) => {
+    const categoria = categorias.get(id)
+    return categoria ? publicoCategoria(categoria, oferta.categorias) : null
+  }
   const franjasSede = oferta.franjas
     .filter((f) => f.sede_id === sedeId)
     .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
@@ -107,6 +115,7 @@ function HorariosPorSede({ oferta }: { oferta: Oferta }) {
                     key={franja.id}
                     franja={franja}
                     categoria={categorias.get(franja.categoria_id)}
+                    publico={publicoDe(franja.categoria_id)}
                     abiertas={oferta.periodo.inscripciones_abiertas}
                   />
                 ))}
@@ -178,7 +187,7 @@ function Precios({ oferta }: { oferta: Oferta }) {
  * carga, si falla o si no hay ninguna forma de pago, no se afirma nada. */
 function textoDePago(sitio: Sitio | undefined): string | null {
   if (sitio?.pago_en_linea) return 'Paga con Yape o tarjeta'
-  if (sitio?.pago_manual) return 'Paga con Yape o transferencia'
+  if (sitio?.pago_manual) return 'Paga con Yape'
   return null
 }
 

@@ -19,6 +19,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     // Los tests usan la API de inscripciones simulada.
-    env: { VITE_USAR_MOCKS: 'true' },
+    // Con pago en línea activo: los tests del flujo con Mercado Pago lo necesitan.
+    env: { VITE_USAR_MOCKS: 'true', VITE_MOCK_PAGO_EN_LINEA: 'true' },
   },
 })
