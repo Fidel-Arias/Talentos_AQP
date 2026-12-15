@@ -124,7 +124,10 @@ describe('Resultado del pago', () => {
     expect(screen.getByText('Código de inscripción: INS-0002')).toBeInTheDocument()
   })
 
-  it('no lo ofrece si el pago falló', async () => {
+  it('no lo ofrece si el pago falló y la inscripción sigue sin pagar', async () => {
+    vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([
+      inscripcion(2, 'pendiente_pago'),
+    ])
     renderizar('/pago/error?external_reference=INS-0002')
     expect(await screen.findByText('Código de inscripción: INS-0002')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Descargar comprobante' })).toBeNull()

@@ -15,6 +15,8 @@ dependencies = [
     "argon2-cffi>=23.1",
     "pyjwt>=2.9",
     "reportlab>=4.2",
+    # SDK oficial de Mercado Pago: Checkout Pro, consulta de pagos y firma del webhook (VG-9).
+    "mercadopago>=3.7",
     # Zonas horarias para zoneinfo en Windows y en imágenes sin tzdata del sistema.
     "tzdata>=2024.1",
 ]
@@ -50,8 +52,8 @@ plugins = ["pydantic.mypy"]
 exclude = ["alembic/"]
 
 [[tool.mypy.overrides]]
-# ReportLab no publica tipos.
-module = ["reportlab.*"]
+# ReportLab y el SDK de Mercado Pago no publican tipos.
+module = ["reportlab.*", "mercadopago.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

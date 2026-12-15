@@ -160,13 +160,15 @@ def obtener_oferta(db: Session) -> Oferta:
 def obtener_sugerencias(db: Session, fecha_nacimiento: date, sexo: Sexo) -> Sugerencias:
     periodo = _periodo(db)
     edad = edad_a_fecha(fecha_nacimiento, periodo.fecha_corte_edad)
-    categoria = next((c for c in repository.categorias(db) if admite(c, edad, sexo)), None)
-    if categoria is None:
-        return Sugerencias(edad=edad, categoria=None, franjas=[])
-    franjas = _franjas_con_cupos(db, periodo, repository.franjas_ofertadas(db, categoria.id))
+    # Las categorías pueden superponerse en edad (mañana y tarde): se ofrecen todas.
+    categorias = [c for c in repository.categorias(db) if admite(c, edad, sexo)]
+    if not categorias:
+        return Sugerencias(edad=edad, categorias=[], franjas=[])
+    ofertadas = repository.franjas_ofertadas(db, [c.id for c in categorias])
+    franjas = _franjas_con_cupos(db, periodo, ofertadas)
     return Sugerencias(
         edad=edad,
-        categoria=_categoria(categoria),
+        categorias=[_categoria(c) for c in categorias],
         franjas=[f for f in franjas if f.cupos_libres > 0],
     )
 
@@ -265,6 +267,47 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     )
     _guardar(db, inscripcion)  # flush antes de responder: una violación es 409, no 201
     return inscripcion.id
+
+
+# --- Bloqueo y estado efectivo (compartidos con el panel admin y los pagos) -----------------
+
+
+def bloquear(db: Session, inscripcion_id: int) -> Inscripcion:
+    """Bloquea la franja y luego la inscripción (orden del §4.4)."""
+    actual = db.get(Inscripcion, inscripcion_id)
+    if actual is None:
+        raise NoEncontrado("La inscripción no existe.")
+    repository.bloquear_franja(db, actual.franja_id)
+    inscripcion = repository.bloquear_inscripcion(db, inscripcion_id)
+    assert inscripcion is not None
+    db.refresh(inscripcion)
+    return inscripcion
+
+
+def estado_efectivo(db: Session, inscripcion: Inscripcion) -> EstadoInscripcion:
+    """El estado con la reserva vencida que la limpieza aún no marcó ya como ``vencida``."""
+    estado = EstadoInscripcion(inscripcion.estado)
+    if (
+        estado is EstadoInscripcion.PENDIENTE_PAGO
+        and inscripcion.reserva_expira_en <= repository.ahora(db)
+    ):
+        return EstadoInscripcion.VENCIDA
+    return estado
+
+
+def tiene_otra_inscripcion_activa(db: Session, inscripcion: Inscripcion) -> bool:
+    """El alumno ya se volvió a inscribir en el periodo (pago tardío, §4.3)."""
+    return repository.tiene_inscripcion_activa(
+        db, inscripcion.alumno_id, inscripcion.periodo_id, excluir_id=inscripcion.id
+    )
+
+
+def franja_tiene_cupo(db: Session, inscripcion: Inscripcion) -> bool:
+    """Hay cupo libre en la franja de la inscripción (pago tardío, §4.3)."""
+    franja = inscripcion.franja_id
+    capacidad = repository.capacidad_por_franja(db, [franja]).get(franja, 0)
+    ocupacion = repository.ocupacion_por_franja(db, inscripcion.periodo_id, [franja])
+    return ocupacion.get(franja, 0) < capacidad
 
 
 # --- Mis inscripciones --------------------------------------------------------------------

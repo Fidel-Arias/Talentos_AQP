@@ -4,7 +4,7 @@ Cada prueba corre en una transacción que se deshace al final (fixture ``db``).
 """
 
 import secrets
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 import pytest
@@ -131,8 +131,9 @@ def _codigo() -> str:
 def test_catalogo_inicial(db: Session) -> None:
     assert set(db.scalars(select(Sede.nombre))) == {"Don Bosco", "Cayma"}
     assert db.scalar(select(func.count()).select_from(Cancha)) == 6
-    assert db.scalar(select(func.count()).select_from(Franja)) == 6
-    assert db.scalar(select(func.count()).select_from(Horario)) == 12
+    # Mañana: 3 franjas x 2 sedes. Tarde: 1 franja en Don Bosco (E-02).
+    assert db.scalar(select(func.count()).select_from(Franja)) == 7
+    assert db.scalar(select(func.count()).select_from(Horario)) == 14
     assert list(db.scalars(select(Nivel.nombre).order_by(Nivel.orden))) == [
         "Básico",
         "Intermedio",
@@ -142,13 +143,19 @@ def test_catalogo_inicial(db: Session) -> None:
     assert (senoritas.edad_min, senoritas.edad_max, senoritas.sexo) == (13, 17, "F")
 
 
-def test_capacidad_de_la_manana_es_360(db: Session) -> None:
-    capacidad = db.scalar(
-        select(func.sum(Cancha.capacidad))
-        .select_from(HorarioCancha)
-        .join(Cancha, Cancha.id == HorarioCancha.cancha_id)
-    )
-    assert capacidad == 360
+def test_capacidad_360_en_la_manana_y_120_en_la_tarde(db: Session) -> None:
+    def capacidad(manana: bool) -> int | None:
+        return db.scalar(
+            select(func.sum(Cancha.capacidad))
+            .select_from(HorarioCancha)
+            .join(Cancha, Cancha.id == HorarioCancha.cancha_id)
+            .join(Horario, Horario.id == HorarioCancha.horario_id)
+            .join(Franja, Franja.id == Horario.franja_id)
+            .where((Franja.hora_inicio < time(12)) if manana else (Franja.hora_inicio >= time(12)))
+        )
+
+    assert capacidad(manana=True) == 360
+    assert capacidad(manana=False) == 120
 
 
 def test_canchas_del_horario_son_de_su_sede(db: Session) -> None:

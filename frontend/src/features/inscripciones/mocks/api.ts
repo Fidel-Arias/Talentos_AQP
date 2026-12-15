@@ -3,11 +3,12 @@
 // - DNI 00000000 → ALUMNO_YA_REGISTRADO.
 // - Un DNI con inscripción activa → MATRICULA_DUPLICADA.
 // - Franja sin cupos → CUPO_AGOTADO. Franja de otra categoría → CATEGORIA_INCOMPATIBLE.
-// - "Pagar" vuelve a /pago/exito como si Checkout Pro hubiera aprobado el pago.
+// - "Pagar" (POST /inscripciones/{id}/pagos) vuelve a /pago/exito?external_reference=<id> como
+//   si Checkout Pro hubiera aprobado el pago. Pagar dos veces → ESTADO_NO_PERMITE.
 // - "Descargar comprobante" pide al backend el PDF de ejemplo (solo existe en desarrollo).
 // El estado se guarda en sessionStorage para sobrevivir a la redirección del pago.
 import { apiArchivo, ErrorApi } from '../../../api/client'
-import { categoriaPara, edadAFecha } from '../categoria'
+import { categoriasPara, edadAFecha } from '../categoria'
 import type { Inscripcion, Oferta, Plan } from '../tipos'
 import type { InscripcionesApi } from '../api'
 import { ofertaSimulada } from './oferta'
@@ -86,11 +87,10 @@ export const apiSimulada: InscripcionesApi = {
     await esperar()
     const { oferta } = leer()
     const edad = edadAFecha(fechaNacimiento, oferta.periodo.fecha_corte_edad)
-    const categoria = categoriaPara(oferta.categorias, edad, sexo)
-    const franjas = categoria
-      ? oferta.franjas.filter((f) => f.categoria_id === categoria.id && f.cupos_libres > 0)
-      : []
-    return structuredClone({ edad, categoria, franjas })
+    const categorias = categoriasPara(oferta.categorias, edad, sexo)
+    const ids = new Set(categorias.map((c) => c.id))
+    const franjas = oferta.franjas.filter((f) => ids.has(f.categoria_id) && f.cupos_libres > 0)
+    return structuredClone({ edad, categorias, franjas })
   },
 
   async crearInscripcion(datos) {
@@ -116,8 +116,10 @@ export const apiSimulada: InscripcionesApi = {
     }
     const franja = oferta.franjas.find((f) => f.id === datos.franja_id)
     const edad = edadAFecha(alumno.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
-    const categoria = categoriaPara(oferta.categorias, edad, alumno.sexo)
-    if (!franja || !categoria || franja.categoria_id !== categoria.id) {
+    const categoria = categoriasPara(oferta.categorias, edad, alumno.sexo).find(
+      (c) => c.id === franja?.categoria_id,
+    )
+    if (!franja || !categoria) {
       throw error(
         422,
         'CATEGORIA_INCOMPATIBLE',
@@ -183,7 +185,11 @@ export const apiSimulada: InscripcionesApi = {
     if (inscripcion.estado === 'vencida') {
       throw error(410, 'RESERVA_VENCIDA', 'La reserva de cupo venció. Vuelve a inscribirte.')
     }
-    // Simula que Mercado Pago aprobó el pago y notificó por webhook.
+    if (inscripcion.estado !== 'pendiente_pago') {
+      throw error(409, 'ESTADO_NO_PERMITE', 'La inscripción ya no admite un pago.')
+    }
+    // Simula que Mercado Pago aprobó el pago y que el webhook ya llegó (en el backend real la
+    // confirmación puede tardar unos segundos tras volver a /pago/exito).
     inscripcion.estado = 'pendiente_examen'
     guardar()
     return { init_point: `/pago/exito?external_reference=${id}` }
@@ -192,5 +198,17 @@ export const apiSimulada: InscripcionesApi = {
   descargarComprobante() {
     // Con datos de ejemplo: el backend real arma el PDF desde la inscripción.
     return apiArchivo('/inscripciones/comprobante/ejemplo')
+  },
+
+  async obtenerDatosPagoManual() {
+    await esperar()
+    // Datos ficticios: los reales solo viven en el .env de producción.
+    return {
+      titular: 'Academia de ejemplo',
+      yape: '900000000',
+      banco: 'BCP',
+      cuenta: '000-00000000-0-00',
+      cci: '00000000000000000000',
+    }
   },
 }

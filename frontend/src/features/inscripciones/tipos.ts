@@ -73,7 +73,7 @@ export type EstadoInscripcion =
 /** GET /inscripciones/oferta/sugerencias?fecha_nacimiento&sexo (público). */
 export interface Sugerencias {
   edad: number // a la fecha de corte del periodo
-  categoria: Categoria | null // null = no hay categoría para esa edad y sexo
+  categorias: Categoria[] // todas las que admiten esa edad y sexo; vacía = ninguna
   franjas: Franja[] // compatibles y con cupo
 }
 
@@ -119,7 +119,16 @@ export interface Inscripcion {
   motivo_anulacion: string | null
 }
 
-/** POST /inscripciones/{id}/checkout → preferencia de Checkout Pro (VG-9). */
+/** POST /inscripciones/{id}/pagos (201) → preferencia de Checkout Pro (VG-9). */
 export interface PreferenciaPago {
   init_point: string
+}
+
+/** GET /inscripciones/pago-manual: a dónde yapear o transferir (RF-11). null = no configurado. */
+export interface DatosPagoManual {
+  titular: string | null
+  yape: string | null
+  banco: string | null
+  cuenta: string | null
+  cci: string | null
 }

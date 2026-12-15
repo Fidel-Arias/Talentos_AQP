@@ -91,7 +91,9 @@ class Oferta(BaseModel):
 
 class Sugerencias(BaseModel):
     edad: int  # a la fecha de corte del periodo
-    categoria: CategoriaOferta | None  # None = no hay categoría para esa edad y sexo
+    # Todas las que admiten esa edad y sexo (vacía = no hay categoría). Pueden ser varias:
+    # p. ej., a los 7 años, "Niños 5–9" en la mañana y "Niños 6–11" en la tarde.
+    categorias: list[CategoriaOferta]
     franjas: list[FranjaOferta]  # compatibles y con cupo
 
 
@@ -173,6 +175,8 @@ class PagoAdmin(BaseModel):
     numero_operacion: str | None
     fecha_operacion: date | None
     aprobado_en: datetime | None
+    mp_payment_id: str | None
+    motivo_devolucion: str | None
 
 
 class InscripcionAdmin(InscripcionRespuesta):
@@ -182,6 +186,10 @@ class InscripcionAdmin(InscripcionRespuesta):
     horario_id: int | None
     apoderado: ApoderadoAdmin
     pago: PagoAdmin | None
+    # Pagos de Mercado Pago que la academia debe revisar (el frontend: "Pago por revisar"):
+    # los aprobados que no se pudieron aplicar (``por_devolver``) y los ya aplicados que
+    # Mercado Pago revirtió (contracargo, reembolso o disputa; ``aprobado`` con motivo).
+    pagos_por_devolver: list[PagoAdmin]
 
 
 class PaginaInscripciones(BaseModel):
@@ -262,3 +270,40 @@ class FranjaEntrada(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     activa: bool
+
+
+class PagoManualDatos(BaseModel):
+    """Dónde yapear o transferir (RF-11). ``None`` = no configurado en el servidor."""
+
+    titular: str | None
+    yape: str | None
+    banco: str | None
+    cuenta: str | None
+    cci: str | None
+
+
+class PeriodoAdmin(BaseModel):
+    id: int
+    nombre: str
+    fecha_inicio_clases: date
+    fecha_corte_edad: date
+    fecha_fin: date
+    minutos_reserva: int
+    inscripciones_abiertas: bool
+
+
+class PeriodoEntrada(BaseModel):
+    """Cambios del periodo vigente desde el panel (P-15, pestaña Periodo)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    fecha_inicio_clases: date
+    fecha_corte_edad: date
+    fecha_fin: date
+    inscripciones_abiertas: bool
+
+
+class PreferenciaPago(BaseModel):
+    """Dónde pagar: la URL de Checkout Pro a la que se redirige al apoderado."""
+
+    init_point: str

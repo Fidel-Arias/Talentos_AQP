@@ -70,7 +70,8 @@ Completa como mínimo:
 - `ACME_EMAIL`: correo para avisos de Let's Encrypt.
 - `POSTGRES_PASSWORD`: `openssl rand -hex 24` (solo letras y números).
 - `JWT_SECRET`: `openssl rand -base64 48`.
-- `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET`: credenciales de producción de Mercado Pago.
+- `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`: credenciales de producción de Mercado Pago (paso 8). `MP_PUBLIC_KEY` no se usa con Checkout Pro; queda para Bricks (VG-15).
+- `PAGO_TITULAR`, `PAGO_YAPE`, `PAGO_BANCO`, `PAGO_CUENTA`, `PAGO_CCI`: a dónde yapea o transfiere el apoderado (RF-11). Se muestran en Mis inscripciones junto al botón de pago. Los que queden vacíos no se muestran. Después de cambiarlos: `docker compose -f docker-compose.prod.yml up -d api`.
 
 `chmod 600 .env` para que solo root lo lea.
 
@@ -92,7 +93,7 @@ Sin periodo, la web muestra "No pudimos cargar los horarios" (la API responde 40
 docker compose -f docker-compose.prod.yml exec api python -m app.modules.inscripciones.cargar_periodo
 ```
 
-Crea el periodo 2027 provisional (1-mar a 20-dic, inscripciones abiertas). Para otras fechas: `--nombre 2027 --inicio 2027-03-01 --fin 2027-12-20 --corte 2027-03-01`. Si el periodo ya existe no lo modifica.
+Crea el periodo 2027 (4-ene, inicio de las clases de verano, a 20-dic, con inscripciones abiertas). Si el periodo ya existe no lo modifica: las fechas y la apertura de inscripciones se corrigen desde el **panel admin, pestaña Periodo**, sin SQL. Al cambiar el inicio de clases, las inscripciones activas pasan al nuevo primer día.
 
 ## 7. Crear el primer admin
 
@@ -102,6 +103,21 @@ docker compose -f docker-compose.prod.yml exec api \
 ```
 
 La contraseña se pide por consola.
+
+## 8. Activar el pago en línea (Mercado Pago)
+
+Mientras `MP_ACCESS_TOKEN` esté vacío, el botón "Pagar" responde que el pago en línea no está disponible y el resto del sitio funciona igual.
+
+1. En [Tus integraciones](https://www.mercadopago.com.pe/developers/panel/app), con la cuenta **de la academia** (no la de un integrante), abre o crea la aplicación de Checkout Pro.
+2. En **Webhooks > Configurar notificaciones**, modo productivo, registra esta URL y marca solo el evento **Pagos**:
+
+   `https://talentosaqp.pe/api/v1/webhooks/mercadopago`
+
+3. Copia la **clave secreta** del webhook en `MP_WEBHOOK_SECRET` y el **Access Token** de producción en `MP_ACCESS_TOKEN`, dentro del `.env` del VPS.
+4. Aplica los cambios: `docker compose -f docker-compose.prod.yml up -d`.
+5. Haz una prueba con un pago real pequeño antes de anunciar el sitio y revisa que la inscripción pase a "Pagado, falta examen".
+
+Sin el webhook, las familias pagan pero la matrícula **no** se confirma. Las URL de retorno salen de `DOMINIO`.
 
 ## Actualizar a una nueva versión
 
@@ -126,12 +142,35 @@ Programa uno diario con `crontab -e`:
 0 3 * * * cd /opt/talentos && sh deploy/backup.sh >> /var/log/talentos-backup.log 2>&1
 ```
 
-Copia los respaldos fuera del VPS con regularidad. Para restaurar uno:
+Antes de programarlo, protege la carpeta, porque los respaldos contienen datos personales de menores: `install -d -m 700 backups`.
+
+El script no cifra los respaldos ni borra los antiguos. Copia los respaldos fuera del VPS con regularidad. Para restaurar uno:
 
 ```bash
 gunzip -c backups/ARCHIVO.sql.gz | docker compose -f docker-compose.prod.yml exec -T db \
   sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
+
+## Verificar un despliegue
+
+```bash
+cd /opt/talentos
+git log --oneline -1                                          # debe ser el último commit de main
+docker compose -f docker-compose.prod.yml ps                  # api y db "healthy"
+docker compose -f docker-compose.prod.yml exec api alembic current   # debe decir (head)
+ls -lh backups && crontab -l                                  # respaldo reciente y tarea diaria
+```
+
+Si cambió `deploy/Caddyfile`, compruébalo y reinicia `web`, porque Caddy no recarga el archivo solo:
+
+```bash
+docker compose -f docker-compose.prod.yml exec web caddy validate --config /etc/caddy/Caddyfile
+docker compose -f docker-compose.prod.yml restart web
+```
+
+Desde fuera: `https://talentosaqp.pe/api/v1/health` responde `{"estado":"ok"}` y la portada muestra los precios vigentes.
+
+**Acceso al servidor:** usa claves SSH personales. Nunca compartas la contraseña de root por chat ni la guardes en el repositorio; si se expone, cámbiala con `passwd`.
 
 ## Notas
 

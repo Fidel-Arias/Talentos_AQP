@@ -119,7 +119,7 @@ xychart-beta
 | Contingencia (~20 % del presupuesto) | Alza de precios o tipo de cambio, servicio adicional | 140 |
 | **Total** | | **410 – 560 ≤ 700 ✓** |
 
-**Punto de equilibrio simple.** El gasto de caja anual (como máximo S/ 560, unos S/ 47 al mes) se recupera si el sistema libera unas **2.5 horas al mes** del dueño, con su hora valorizada en S/ 20 (⚠️ supuesto). El VAN y la TIR se calculan por módulo. Para inscripción y matrícula: VAN ≈ S/ 1,815, TIR ≈ 10.8 % mensual y recuperación en ≈ 6.6 meses (ver `docs/inscripciones/01-perfil-proyecto.md`, 1.12).
+**Punto de equilibrio simple.** El gasto de caja anual (como máximo S/ 560, unos S/ 47 al mes) se recupera si el sistema libera unas **2.5 horas al mes** del dueño, con su hora valorizada en S/ 20 (⚠️ supuesto). El VAN y la TIR se calculan por módulo. Para inscripción y matrícula: VAN ≈ S/ 2,575, TIR ≈ 19.4 % mensual y recuperación en ≈ 4.5 meses (ver `docs/inscripciones/01-perfil-proyecto.md`, 1.12).
 
 **Conclusión de viabilidad:** técnicamente viable, viable en caja dentro de S/ 700 y financieramente viable en el módulo ya evaluado.
 
@@ -415,7 +415,7 @@ InterServer factura mes a mes (≈ S/ 34 al mes con 3 slices): si la experiencia
 | Categoría | Selección | Justificación breve |
 |---|---|---|
 | Control de versiones | Git + GitHub | Ya en uso. PR con revisión (`CONTRIBUTING.md`) |
-| Gestión del backlog | GitHub Projects + Issues | Gratuito y enlazado a PR y commits, lo que da trazabilidad historia → código (U6). Trello y Jira obligarían a usar otra herramienta |
+| Gestión del backlog | GitHub Projects + Issues (reemplazado por Jira, cambio C-06) | Gratuito y enlazado a PR y commits, lo que da trazabilidad historia → código (U6). Trello y Jira obligarían a usar otra herramienta |
 | CI | GitHub Actions | Incluido en el plan Free, junto al repo |
 | Calidad del backend | Ruff + mypy + pytest | Estándar en Python. Si se elige Django, se suma pytest-django |
 | Calidad del frontend | ESLint + Prettier + Vitest | Nativos del ecosistema Vite |

@@ -27,7 +27,7 @@ describe('API real de inscripciones', () => {
   })
 
   it('pide las sugerencias con la fecha de nacimiento y el sexo', async () => {
-    const fetch = responder({ edad: 13, categoria: null, franjas: [] })
+    const fetch = responder({ edad: 13, categorias: [], franjas: [] })
     await apiReal.obtenerSugerencias('2013-05-10', 'F')
     expect(llamada(fetch).url).toBe(
       '/api/v1/inscripciones/oferta/sugerencias?fecha_nacimiento=2013-05-10&sexo=F',
@@ -58,6 +58,16 @@ describe('API real de inscripciones', () => {
     const fetch = responder([])
     expect(await apiReal.listarInscripciones()).toEqual([])
     expect(llamada(fetch)).toMatchObject({ url: '/api/v1/inscripciones', metodo: 'GET' })
+  })
+
+  it('inicia el pago con POST a /pagos y devuelve el init_point', async () => {
+    const fetch = responder(
+      { init_point: 'https://www.mercadopago.com.pe/checkout/v1/redirect?pref_id=1' },
+      201,
+    )
+    const preferencia = await apiReal.iniciarPago(5)
+    expect(llamada(fetch)).toMatchObject({ url: '/api/v1/inscripciones/5/pagos', metodo: 'POST' })
+    expect(preferencia.init_point).toContain('mercadopago')
   })
 
   it('traduce el error del backend', async () => {

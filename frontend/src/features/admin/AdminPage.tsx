@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import FranjasAdmin from './FranjasAdmin'
 import InscripcionesAdmin from './InscripcionesAdmin'
+import PeriodoAdmin from './PeriodoAdmin'
 import TarifasAdmin from './TarifasAdmin'
 
 // VG-11 · P-13, P-14 y P-15 (parcial): panel mínimo para el propietario y las secretarias.
@@ -10,6 +11,7 @@ const PESTANAS = {
   inscripciones: 'Inscripciones',
   precios: 'Precios',
   franjas: 'Franjas',
+  periodo: 'Periodo',
 } as const
 type Pestana = keyof typeof PESTANAS
 
@@ -36,6 +38,7 @@ export default function AdminPage() {
         {pestana === 'inscripciones' && <InscripcionesAdmin />}
         {pestana === 'precios' && <TarifasAdmin />}
         {pestana === 'franjas' && <FranjasAdmin />}
+        {pestana === 'periodo' && <PeriodoAdmin />}
       </div>
     </section>
   )
