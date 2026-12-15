@@ -17,7 +17,7 @@ def test_crea_el_periodo_y_es_idempotente(capsys: pytest.CaptureFixture[str]) ->
     assert periodo.nombre == "2027"
     assert periodo.fecha_inicio_clases.isoformat() == "2027-01-04"  # clases de verano
     assert periodo.inscripciones_abiertas is True
-    assert periodo.minutos_reserva == 30
+    assert periodo.minutos_reserva == 1440  # 24 horas: el Yape se registra a mano (C-17)
     assert "ya existe" in capsys.readouterr().out
 
 
