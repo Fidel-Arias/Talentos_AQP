@@ -9,7 +9,17 @@ import type { Categoria, Franja, Oferta, Turno } from './tipos'
 const TURNOS: { turno: Turno; nombre: string }[] = [
   { turno: 'manana', nombre: 'Mañana' },
   { turno: 'tarde', nombre: 'Tarde' },
+  { turno: 'noche', nombre: 'Noche' },
 ]
+
+/** "Lunes, miércoles y viernes" → "Lun-Mié-Vie" */
+function diasCortos(nombre: string): string {
+  return nombre
+    .replace(' y ', ', ')
+    .split(', ')
+    .map((d) => d.charAt(0).toUpperCase() + d.slice(1, 3))
+    .join('-')
+}
 
 const POCOS_CUPOS = 5
 
@@ -32,14 +42,28 @@ interface PropsTarjeta {
 }
 
 function TarjetaFranja({ franja, categoria, abiertas }: PropsTarjeta) {
-  const sinCupos = franja.cupos_libres <= 0
+  // Cupos por grupo de días: el nivel que se elige al matricular decide cuál le toca.
+  const sinCupos = franja.cupos_libres <= 0 || franja.horarios.every((h) => h.cupos_libres <= 0)
   return (
     <li className="tarjeta-franja">
       <div>
         <strong>{categoria?.nombre ?? 'Categoría'}</strong>
         <span className="horas">{rangoHoras(franja.hora_inicio, franja.hora_fin)}</span>
       </div>
-      <TextoCupos cupos={franja.cupos_libres} />
+      <span className="cupos-dias">
+        {franja.horarios.length === 0 ? (
+          <TextoCupos cupos={franja.cupos_libres} />
+        ) : (
+          franja.horarios.map((h) => (
+            <span key={h.id}>
+              <span className="dias-corto" title={h.dias.nombre}>
+                {diasCortos(h.dias.nombre)}:
+              </span>{' '}
+              <TextoCupos cupos={h.cupos_libres} />
+            </span>
+          ))
+        )}
+      </span>
       {/* Sin cupos ya se dice en el texto de arriba: no se repite con un botón apagado */}
       {!abiertas || sinCupos ? null : (
         <Link
@@ -114,9 +138,9 @@ function Niveles({ oferta }: { oferta: Oferta }) {
           ))}
       </ul>
       <p className="nota">
-        Los alumnos nuevos rinden un examen de rendimiento el primer día de clases (
-        {formatoFecha(oferta.periodo.fecha_inicio_clases)}). Según su nivel, entrenan en los días
-        indicados.
+        Al matricular eliges el nivel, y con él los días de entrenamiento. El primer día de clases (
+        {formatoFecha(oferta.periodo.fecha_inicio_clases)}) hay un examen de rendimiento: si
+        corresponde otro nivel, la academia lo cambia.
       </p>
     </section>
   )

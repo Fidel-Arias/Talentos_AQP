@@ -837,8 +837,16 @@ small.error {
   text-transform: uppercase;
 }
 
-.tarjeta-franja .cupos {
+.tarjeta-franja .cupos-dias {
+  display: flex;
+  flex-direction: column;
   grid-column: 1;
+}
+
+.dias-corto {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--texto-suave);
 }
 
 .tarjeta-franja .boton {
@@ -873,10 +881,10 @@ small.error {
 @media (min-width: 768px) {
   /* Columna fija para el botón: las filas sin cupos quedan alineadas con las demás */
   .tarjeta-franja {
-    grid-template-columns: 1fr 12rem 8rem;
+    grid-template-columns: 1fr 15rem 8rem;
   }
 
-  .tarjeta-franja .cupos,
+  .tarjeta-franja .cupos-dias,
   .tarjeta-franja .boton {
     grid-row: auto;
     grid-column: auto;
@@ -1050,6 +1058,24 @@ small.error {
   background: var(--celeste-suave);
   font-weight: 600;
   box-shadow: inset 4px 0 0 var(--azul);
+}
+
+/* Opción con una segunda línea (el nivel y sus días) */
+.opcion-doble {
+  padding-block: var(--e-2);
+}
+
+.opcion-doble small {
+  display: block;
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+/* Franja sin cupos para el nivel elegido: visible pero apagada */
+.opcion[data-sin-cupos='true'] {
+  border-style: dashed;
+  color: var(--texto-suave);
+  cursor: not-allowed;
 }
 
 .opcion input {

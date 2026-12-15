@@ -7,7 +7,7 @@ import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from '
 import { categoriasPara, edadAFecha, nombresCategorias } from './categoria'
 import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
 import ContadorReserva from './ContadorReserva'
-import type { Inscripcion, Oferta, Parentesco, Plan, Sexo } from './tipos'
+import type { Franja, Inscripcion, Nivel, Oferta, Parentesco, Plan, Sexo } from './tipos'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
 import OpcionesDePago from './OpcionesDePago'
 
@@ -28,10 +28,19 @@ interface DatosAlumno {
 }
 
 interface Eleccion {
+  nivelId: number | null
   sedeId: number | null
   franjaId: number | null
   plan: Plan | null
 }
+
+/** Cupos de la franja para los días del nivel (cada nivel entrena en un grupo de días). */
+function cuposPara(franja: Franja, nivel: Nivel | undefined): number {
+  if (!nivel) return franja.cupos_libres
+  return franja.horarios.find((h) => h.dias.codigo === nivel.dias.codigo)?.cupos_libres ?? 0
+}
+
+const textoCupos = (n: number) => (n <= 0 ? 'sin cupos' : n === 1 ? '1 cupo' : `${n} cupos`)
 
 const ALUMNO_VACIO: DatosAlumno = {
   nombres: '',
@@ -273,6 +282,8 @@ function PasoHorario({
   const [aviso, setAviso] = useState<string | null>(null)
 
   const franjas = sugerencias.data?.franjas ?? []
+  const niveles = [...oferta.niveles].sort((a, b) => a.orden - b.orden)
+  const nivelElegido = niveles.find((n) => n.id === eleccion.nivelId)
   const franjaElegida = franjas.find((f) => f.id === eleccion.franjaId)
   const sedeId = sedeElegida ?? franjaElegida?.sede_id ?? eleccion.sedeId
   const sedes = oferta.sedes.filter((s) => franjas.some((f) => f.sede_id === s.id))
@@ -282,7 +293,11 @@ function PasoHorario({
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
+    if (!nivelElegido) return setAviso('Elige el nivel del alumno.')
     if (!franjaElegida) return setAviso('Elige una sede y una franja.')
+    if (cuposPara(franjaElegida, nivelElegido) <= 0) {
+      return setAviso('Esa franja no tiene cupos para este nivel. Elige otra franja.')
+    }
     if (!eleccion.plan) return setAviso('Elige un plan.')
     onContinuar({ ...eleccion, sedeId: franjaElegida.sede_id })
   }
@@ -316,6 +331,28 @@ function PasoHorario({
             </p>
           ) : (
             <>
+              {/* El nivel decide los días de entrenamiento y, con ellos, el cupo. */}
+              <fieldset>
+                <legend>Nivel</legend>
+                {niveles.map((nivel) => (
+                  <label key={nivel.id} className="opcion opcion-doble">
+                    <input
+                      type="radio"
+                      name="nivel"
+                      checked={nivel.id === eleccion.nivelId}
+                      onChange={() => setEleccion((e) => ({ ...e, nivelId: nivel.id }))}
+                    />
+                    <span>
+                      {nivel.nombre}
+                      <small>{nivel.dias.nombre}</small>
+                    </span>
+                  </label>
+                ))}
+                <small>
+                  ¿No sabes cuál? Elige Básico. El primer día hay un examen de rendimiento y, si
+                  corresponde otro nivel, la academia lo cambia.
+                </small>
+              </fieldset>
               <fieldset>
                 <legend>Sede</legend>
                 {sedes.map((sede) => (
@@ -336,27 +373,36 @@ function PasoHorario({
               {sedeId !== null && (
                 <fieldset>
                   <legend>Franja</legend>
-                  {franjasSede.map((franja) => (
-                    <label key={franja.id} className="opcion">
-                      <input
-                        type="radio"
-                        name="franja"
-                        checked={franja.id === eleccion.franjaId}
-                        onChange={() => setEleccion((e) => ({ ...e, franjaId: franja.id }))}
-                      />
-                      {rangoHoras(franja.hora_inicio, franja.hora_fin)} ·{' '}
-                      {/* Con varias categorías (mañana y tarde) se dice a cuál es cada franja */}
-                      {sugerencias.data.categorias.length > 1 &&
-                        `${sugerencias.data.categorias.find((c) => c.id === franja.categoria_id)?.nombre} · `}
-                      {franja.cupos_libres === 1 ? '1 cupo' : `${franja.cupos_libres} cupos`}
-                    </label>
-                  ))}
+                  {franjasSede.map((franja) => {
+                    const cupos = cuposPara(franja, nivelElegido)
+                    return (
+                      <label
+                        key={franja.id}
+                        className="opcion"
+                        data-sin-cupos={nivelElegido !== undefined && cupos <= 0}
+                      >
+                        <input
+                          type="radio"
+                          name="franja"
+                          checked={franja.id === eleccion.franjaId}
+                          disabled={nivelElegido !== undefined && cupos <= 0}
+                          onChange={() => setEleccion((e) => ({ ...e, franjaId: franja.id }))}
+                        />
+                        {rangoHoras(franja.hora_inicio, franja.hora_fin)} ·{' '}
+                        {/* Con varias categorías (mañana y tarde) se dice a cuál es cada franja */}
+                        {sugerencias.data.categorias.length > 1 &&
+                          `${sugerencias.data.categorias.find((c) => c.id === franja.categoria_id)?.nombre} · `}
+                        {textoCupos(cupos)}
+                      </label>
+                    )
+                  })}
                 </fieldset>
               )}
-              <p className="nota">
-                Los días (lunes-miércoles-viernes o martes-jueves-sábado) se definen con el examen
-                de rendimiento del primer día de clases.
-              </p>
+              {nivelElegido && (
+                <p className="nota">
+                  Entrena {nivelElegido.dias.nombre.toLowerCase()}. Los cupos son los de esos días.
+                </p>
+              )}
             </>
           )}
 
@@ -504,6 +550,14 @@ export function ResumenInscripcion({ inscripcion }: { inscripcion: Inscripcion }
         {inscripcion.sede} · {inscripcion.categoria} ·{' '}
         {rangoHoras(inscripcion.hora_inicio, inscripcion.hora_fin)}
       </dd>
+      {inscripcion.nivel && (
+        <>
+          <dt>Nivel y días</dt>
+          <dd>
+            {inscripcion.nivel} · {inscripcion.dias}
+          </dd>
+        </>
+      )}
       <dt>Primer día</dt>
       <dd>
         {formatoFecha(inscripcion.fecha_inicio)}, {inscripcion.hora_inicio} (examen de rendimiento)
@@ -562,6 +616,7 @@ export default function InscripcionPage() {
   const [paso, setPaso] = useState(1)
   const [alumno, setAlumno] = useState<DatosAlumno>(ALUMNO_VACIO)
   const [eleccion, setEleccion] = useState<Eleccion>({
+    nivelId: null,
     sedeId: null,
     franjaId: franjaDeLaOferta,
     plan: null,
@@ -576,6 +631,7 @@ export default function InscripcionPage() {
       {
         alumno: { ...alumno, sexo: alumno.sexo as Sexo },
         franja_id: eleccion.franjaId!,
+        nivel_id: eleccion.nivelId!,
         plan: eleccion.plan!,
         consentimiento: {
           parentesco,

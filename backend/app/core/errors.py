@@ -93,6 +93,12 @@ class HorarioInvalido(ErrorDominio):
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class NivelSinHorario(ErrorDominio):
+    codigo = "NIVEL_SIN_HORARIO"
+    mensaje = "Ese nivel no entrena en la franja elegida. Elige otro nivel u otra franja."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class PeriodoInvalido(ErrorDominio):
     codigo = "PERIODO_INVALIDO"
     mensaje = "Las fechas del periodo no son válidas."

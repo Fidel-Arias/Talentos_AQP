@@ -62,7 +62,13 @@ def test_oferta(client: TestClient) -> None:
         "hora_fin": "09:30",
         "turno": "manana",
         "cupos_libres": CAPACIDAD,
+        "horarios": franja["horarios"],
     }
+    # Cupos por grupo de días: 2 canchas × 15 = 30 en cada uno (el nivel decide cuál).
+    assert [(x["dias"]["codigo"], x["cupos_libres"]) for x in franja["horarios"]] == [
+        ("LMV", 30),
+        ("MJS", 30),
+    ]
 
 
 def test_cupos_libres_descuentan_lo_ocupado_pero_no_las_reservas_vencidas(
@@ -171,8 +177,8 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
         "hora_fin": "09:30",
         "plan": "mensual",
         "estado": "pendiente_pago",
-        "nivel": None,
-        "dias": None,
+        "nivel": "Básico",  # lo eligió el apoderado; el examen puede corregirlo
+        "dias": "Martes, jueves y sábado",
         "monto_matricula_centimos": 3500,
         "monto_plan_centimos": 17500,
         "monto_total_centimos": 21000,
@@ -198,8 +204,80 @@ def test_cupo_agotado(
     assert respuesta.status_code == 409
     assert respuesta.json() == {
         "codigo": "CUPO_AGOTADO",
-        "mensaje": "La franja ya no tiene cupos disponibles.",
+        "mensaje": "Ya no hay cupos para ese nivel en la franja elegida.",
     }
+
+
+def _ocupar_horario(periodo: int, franja: int, dias: str, n: int) -> None:
+    """``n`` inscripciones pagadas de otros alumnos en el horario de esos días."""
+    h.llenar(periodo, franja, n, "pendiente_examen")
+    with SessionLocal() as db:
+        db.execute(
+            text(
+                "UPDATE inscripciones i SET horario_id = ho.id,"
+                " nivel_id = (SELECT n.id FROM niveles n WHERE n.grupo_dias_id = g.id LIMIT 1)"
+                " FROM horarios ho JOIN grupos_dias g ON g.id = ho.grupo_dias_id"
+                " WHERE ho.franja_id = :franja AND g.codigo = :dias"
+                " AND i.franja_id = :franja AND i.horario_id IS NULL"
+            ),
+            {"franja": franja, "dias": dias},
+        )
+        db.commit()
+
+
+def test_el_cupo_es_por_grupo_de_dias(
+    client: TestClient, periodo: int, apoderado: tuple[int, dict[str, str]]
+) -> None:
+    """Mañana: 30 por grupo de días. Lleno M-J-S, Básico no entra pero Avanzado (L-M-V) sí."""
+    franja = h.franja_id()
+    _ocupar_horario(periodo, franja, "MJS", 30)
+
+    oferta = client.get(f"{URL}/oferta").json()
+    cupos = next(f for f in oferta["franjas"] if f["id"] == franja)["horarios"]
+    assert {x["dias"]["codigo"]: x["cupos_libres"] for x in cupos} == {"MJS": 0, "LMV": 30}
+
+    basico = client.post(URL, json=h.cuerpo(), headers=apoderado[1])
+    assert basico.status_code == 409
+    assert basico.json()["codigo"] == "CUPO_AGOTADO"
+
+    avanzado = client.post(
+        URL, json=h.cuerpo(nivel_id=h.nivel_id("Avanzado")), headers=apoderado[1]
+    )
+    assert avanzado.status_code == 201, avanzado.json()
+    assert avanzado.json()["dias"] == "Lunes, miércoles y viernes"
+
+
+def _activar_horario_lmv(activo: bool) -> None:
+    with SessionLocal() as db:
+        db.execute(
+            text(
+                "UPDATE horarios SET activo = :activo FROM grupos_dias g"
+                " WHERE g.id = horarios.grupo_dias_id AND g.codigo = 'LMV'"
+                " AND horarios.franja_id = :franja"
+            ),
+            {"franja": h.franja_id(), "activo": activo},
+        )
+        db.commit()
+
+
+def test_nivel_sin_horario_en_la_franja(
+    client: TestClient, periodo: int, apoderado: tuple[int, dict[str, str]]
+) -> None:
+    _activar_horario_lmv(False)
+    try:
+        respuesta = client.post(
+            URL, json=h.cuerpo(nivel_id=h.nivel_id("Avanzado")), headers=apoderado[1]
+        )
+    finally:
+        _activar_horario_lmv(True)  # el catálogo es compartido por todos los tests
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "NIVEL_SIN_HORARIO"
+
+
+@pytest.mark.usefixtures("periodo")
+def test_nivel_inexistente(client: TestClient, apoderado: tuple[int, dict[str, str]]) -> None:
+    respuesta = client.post(URL, json=h.cuerpo(nivel_id=999999), headers=apoderado[1])
+    assert respuesta.status_code == 404
 
 
 def test_las_reservas_vencidas_no_ocupan_cupo(
