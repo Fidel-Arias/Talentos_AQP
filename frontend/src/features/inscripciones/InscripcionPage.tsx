@@ -12,7 +12,12 @@ import { formatoDuracion, formatoFecha, formatoSoles, rangoHoras } from '../../l
 import { useSesion } from '../auth/sesion'
 import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from './api'
 import { categoriasPara, edadAFecha, nombresCategorias } from './categoria'
-import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
+import {
+  TEXTO_CONSENTIMIENTO,
+  TEXTO_CONSENTIMIENTO_ADULTO,
+  VERSION_CONSENTIMIENTO,
+  VERSION_CONSENTIMIENTO_ADULTO,
+} from './consentimiento'
 import ContadorReserva from './ContadorReserva'
 import type { Franja, Inscripcion, Nivel, Oferta, Parentesco, Plan, Sexo } from './tipos'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
@@ -24,7 +29,8 @@ import OpcionesDePago from './OpcionesDePago'
 
 const TOTAL_PASOS = 4
 const NOMBRES_PASOS = ['Alumno', 'Horario', 'Consentimiento', 'Pago'] as const
-const EDAD_MAXIMA = 17
+// Desde esta edad (a la fecha de corte) el alumno se inscribe él mismo, como titular.
+const MAYORIA_DE_EDAD = 18
 const PATRON_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/
 
 interface DatosAlumno {
@@ -43,8 +49,10 @@ interface Eleccion {
 }
 
 /** Cupos de la franja para los días del nivel (cada nivel entrena en un grupo de días). */
+/** Cupos de los días del nivel. Sin nivel aún, los del grupo de días con más cupos: el total
+ * de la franja suma los dos grupos (L-M-V y M-J-S) y no es lo que puede usar un alumno. */
 function cuposPara(franja: Franja, nivel: Nivel | undefined): number {
-  if (!nivel) return franja.cupos_libres
+  if (!nivel) return Math.max(0, ...franja.horarios.map((h) => h.cupos_libres))
   return franja.horarios.find((h) => h.dias.codigo === nivel.dias.codigo)?.cupos_libres ?? 0
 }
 
@@ -144,8 +152,8 @@ function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, strin
   } else {
     const edad = edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
     const minima = edadMinima(oferta)
-    if (edad < minima || edad > EDAD_MAXIMA) {
-      errores.fecha_nacimiento = `La academia recibe alumnos de ${minima} a ${EDAD_MAXIMA} años.`
+    if (edad < minima) {
+      errores.fecha_nacimiento = `La academia recibe alumnos desde los ${minima} años.`
     } else if (datos.sexo && categoriasPara(oferta.categorias, edad, datos.sexo).length === 0) {
       errores.sexo = 'No hay categoría disponible para esta edad.'
     }
@@ -206,12 +214,8 @@ function PasoAlumno({
   const edad = datos.fecha_nacimiento
     ? edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
     : null
-  // Los adultos (categoría "Varones 18+") aún no se inscriben por la web: no se les promete.
-  const esAdulto = edad !== null && edad > EDAD_MAXIMA
   const categorias =
-    edad !== null && datos.sexo && !esAdulto
-      ? categoriasPara(oferta.categorias, edad, datos.sexo)
-      : []
+    edad !== null && datos.sexo ? categoriasPara(oferta.categorias, edad, datos.sexo) : []
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -258,13 +262,6 @@ function PasoAlumno({
           error={errores.fecha_nacimiento}
           onChange={cambiar('fecha_nacimiento')}
         />
-        {esAdulto && (
-          <p className="info">
-            Si el alumno tiene 18 años o más, comunícate con la academia para inscribirlo.
-            {/* Mensaje genérico: no lleva el DNI ni ningún dato del alumno. */}
-            <EnlaceWhatsapp mensaje="Hola, quiero inscribir en la academia a un alumno de 18 años o más. ¿Cómo lo hago?" />
-          </p>
-        )}
         <fieldset aria-invalid={Boolean(errores.sexo)}>
           <legend>Sexo</legend>
           {(
@@ -437,7 +434,7 @@ function PasoHorario({
                         {/* Con varias categorías (mañana y tarde) se dice a cuál es cada franja */}
                         {sugerencias.data.categorias.length > 1 &&
                           `${sugerencias.data.categorias.find((c) => c.id === franja.categoria_id)?.nombre} · `}
-                        {textoCupos(cupos)}
+                        {nivelElegido ? textoCupos(cupos) : `hasta ${textoCupos(cupos)}`}
                       </label>
                     )
                   })}
@@ -494,12 +491,15 @@ function PasoHorario({
 // --- Paso 3: consentimiento ------------------------------------------------------
 
 function PasoConsentimiento({
+  adulto,
   minutosReserva,
   error,
   enviando,
   onAtras,
   onReservar,
 }: {
+  /** 18 años o más: acepta él mismo (titular); no tiene apoderado. */
+  adulto: boolean
   minutosReserva: number
   error: ErrorInscripcion | null
   enviando: boolean
@@ -507,7 +507,10 @@ function PasoConsentimiento({
   onReservar: (parentesco: Parentesco) => void
 }) {
   const { usuario } = useSesion()
-  const [parentesco, setParentesco] = useState<Parentesco | ''>('')
+  const [eleccion, setParentesco] = useState<Parentesco | ''>('')
+  const parentesco: Parentesco | '' = adulto ? 'titular' : eleccion
+  const texto = adulto ? TEXTO_CONSENTIMIENTO_ADULTO : TEXTO_CONSENTIMIENTO
+  const version = adulto ? VERSION_CONSENTIMIENTO_ADULTO : VERSION_CONSENTIMIENTO
   const [acepta, setAcepta] = useState(false)
 
   function enviar(evento: FormEvent) {
@@ -522,35 +525,43 @@ function PasoConsentimiento({
         {usuario && (
           // Los datos del apoderado salen de su cuenta: no se pide su DNI.
           <div className="info">
-            <strong>Apoderado:</strong> {usuario.nombres} {usuario.apellidos}
+            <strong>{adulto ? 'Alumno titular de la cuenta:' : 'Apoderado:'}</strong>{' '}
+            {usuario.nombres} {usuario.apellidos}
             <br />
             {usuario.correo}
             {usuario.telefono && ` · ${usuario.telefono}`}
           </div>
         )}
-        <label>
-          Soy su
-          <select
-            name="parentesco"
-            value={parentesco}
-            required
-            onChange={(e) => setParentesco(e.target.value as Parentesco)}
-          >
-            <option value="" disabled>
-              Elige una opción
-            </option>
-            <option value="madre">Madre</option>
-            <option value="padre">Padre</option>
-            <option value="tutor">Tutor o tutora legal</option>
-          </select>
-        </label>
+        {adulto ? (
+          <p className="info">
+            El alumno tiene 18 años o más: se inscribe él mismo con esta cuenta y acepta el
+            tratamiento de sus datos.
+          </p>
+        ) : (
+          <label>
+            Soy su
+            <select
+              name="parentesco"
+              value={eleccion}
+              required
+              onChange={(e) => setParentesco(e.target.value as Parentesco)}
+            >
+              <option value="" disabled>
+                Elige una opción
+              </option>
+              <option value="madre">Madre</option>
+              <option value="padre">Padre</option>
+              <option value="tutor">Tutor o tutora legal</option>
+            </select>
+          </label>
+        )}
         <details>
           <summary>Leer el tratamiento de datos personales (Ley 29733)</summary>
           <div className="texto-consentimiento">
-            {TEXTO_CONSENTIMIENTO.split('\n\n').map((parrafo) => (
+            {texto.split('\n\n').map((parrafo) => (
               <p key={parrafo}>{parrafo}</p>
             ))}
-            <small>Versión {VERSION_CONSENTIMIENTO}</small>
+            <small>Versión {version}</small>
           </div>
         </details>
         <label className="opcion">
@@ -561,7 +572,9 @@ function PasoConsentimiento({
             required
             onChange={(e) => setAcepta(e.target.checked)}
           />
-          Declaro ser su representante legal y acepto el tratamiento de sus datos personales.
+          {adulto
+            ? 'Soy el alumno, tengo 18 años o más y acepto el tratamiento de mis datos personales.'
+            : 'Declaro ser su representante legal y acepto el tratamiento de sus datos personales.'}
         </label>
         <p className="info">
           Al continuar, separamos su cupo por {formatoDuracion(minutosReserva)}.
@@ -687,7 +700,8 @@ export default function InscripcionPage() {
         consentimiento: {
           parentesco,
           declara_representacion: true,
-          version: VERSION_CONSENTIMIENTO,
+          version:
+            parentesco === 'titular' ? VERSION_CONSENTIMIENTO_ADULTO : VERSION_CONSENTIMIENTO,
         },
       },
       {
@@ -757,6 +771,10 @@ export default function InscripcionPage() {
       )}
       {paso === 3 && (
         <PasoConsentimiento
+          adulto={
+            edadAFecha(alumno.fecha_nacimiento, oferta.data.periodo.fecha_corte_edad) >=
+            MAYORIA_DE_EDAD
+          }
           minutosReserva={oferta.data.periodo.minutos_reserva}
           error={error}
           enviando={crear.isPending}

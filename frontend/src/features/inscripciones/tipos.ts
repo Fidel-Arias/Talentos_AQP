@@ -74,7 +74,7 @@ export interface Oferta {
 // --- Inscripción (VG-7) -------------------------------------------------------
 
 export type Plan = 'mensual' | 'semestral' | 'anual'
-export type Parentesco = 'madre' | 'padre' | 'tutor'
+export type Parentesco = 'madre' | 'padre' | 'tutor' | 'titular' // titular: el propio alumno adulto
 export type EstadoInscripcion =
   'pendiente_pago' | 'pendiente_examen' | 'matriculada' | 'vencida' | 'en_revision' | 'anulada'
 

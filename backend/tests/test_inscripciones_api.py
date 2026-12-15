@@ -53,9 +53,8 @@ def test_oferta(client: TestClient) -> None:
         ("Intermedio", "MJS"),
         ("Avanzado", "LMV"),
     ]
-    # 6 de mañana + 3 de tarde; la de noche (Varones 18+) está inactiva hasta que el cliente
-    # decida cómo se inscriben los adultos.
-    assert len(oferta["franjas"]) == 9
+    # 6 de mañana + 3 de tarde + 1 de noche (Varones 18+, se inscriben como titulares).
+    assert len(oferta["franjas"]) == 10
     franja = next(f for f in oferta["franjas"] if f["id"] == h.franja_id())
     assert franja == {
         "id": franja["id"],
@@ -108,7 +107,7 @@ def test_oferta_sin_periodo(client: TestClient) -> None:
         ("2014-01-10", "M", 13, [], 0),  # de 13 a 17 solo hay señoritas
         ("2010-03-01", "F", 17, ["Señoritas 13–17", "Señoritas 15–17"], 3),  # cumple 17 al corte
         ("2010-03-02", "F", 16, ["Señoritas 13–17", "Señoritas 15–17"], 3),
-        ("2000-01-01", "M", 27, [], 0),  # adultos: aún no se inscriben por la web
+        ("2000-01-01", "M", 27, ["Varones 18+"], 1),  # adultos: noche, solo Don Bosco
         ("2000-01-01", "F", 27, [], 0),
         ("2021-01-01", "M", 6, ["Niños 6–9", "Niños 6–11"], 3),  # 6 años: mañana o tarde
         ("2022-01-01", "M", 5, [], 0),  # 5 años: aún no tiene categoría (afiche: 06-09)
@@ -150,20 +149,9 @@ def test_franja_de_la_tarde_solo_en_don_bosco(client: TestClient) -> None:
     ]
     # Don Bosco usa sus 4 canchas en la tarde: 60 cupos por grupo de días (4 x 15).
     assert all(f["cupos_libres"] == 120 for f in tarde)
-    # La noche (Varones 18+) está inactiva: no se ofrece.
-    assert [f for f in oferta["franjas"] if f["turno"] == "noche"] == []
-
-
-@pytest.mark.usefixtures("periodo")
-def test_sugerencias_de_un_adulto_no_ofrecen_nada_aunque_activen_la_franja(
-    client: TestClient, activar_franja: Callable[[int], None]
-) -> None:
-    activar_franja(h.franja_id(categoria="Varones 18+"))
-    datos = client.get(
-        f"{URL}/oferta/sugerencias", params={"fecha_nacimiento": "2000-01-01", "sexo": "M"}
-    ).json()
-    # Coherente con la inscripción, que lo rechaza: no se sugiere lo que no se puede reservar.
-    assert datos == {"edad": 27, "categorias": [], "franjas": []}
+    # La noche: Varones 18+, solo en Don Bosco.
+    noche = [f for f in oferta["franjas"] if f["turno"] == "noche"]
+    assert [(sedes[f["sede_id"]], f["hora_inicio"][:5]) for f in noche] == [("Don Bosco", "18:00")]
 
 
 def test_sugerencias_omiten_franjas_sin_cupo(client: TestClient, periodo: int) -> None:
@@ -397,22 +385,57 @@ def _filas_de_inscripcion() -> tuple[int, int, int]:
         )
 
 
+def _como_titular(cuerpo: dict[str, Any]) -> dict[str, Any]:
+    """El consentimiento de un adulto: lo acepta él mismo, con el texto de adultos."""
+    cuerpo["consentimiento"] = {
+        **cuerpo["consentimiento"],
+        "parentesco": "titular",
+        "version": consentimiento.VERSION_ADULTO,
+    }
+    return cuerpo
+
+
 @pytest.mark.usefixtures("periodo")
-@pytest.mark.parametrize("categoria", ["Varones 18+", "Señoritas 15–17"])
-def test_mayor_de_edad_no_se_inscribe_ni_con_la_franja_activa(
-    client: TestClient,
-    apoderado: tuple[int, dict[str, str]],
-    activar_franja: Callable[[int], None],
-    categoria: str,
+def test_un_adulto_se_inscribe_como_titular_en_la_noche(
+    client: TestClient, apoderado: tuple[int, dict[str, str]]
 ) -> None:
-    franja = h.franja_id(categoria=categoria)
-    activar_franja(franja)  # alguien la activó desde el panel
+    franja = h.franja_id(categoria="Varones 18+")
+    assert franja in [f["id"] for f in client.get(f"{URL}/oferta").json()["franjas"]]
+    adulto = {"fecha_nacimiento": "1995-05-10", "sexo": "M", "nombres": "José"}
+    sugerencias = client.get(
+        f"{URL}/oferta/sugerencias", params={"fecha_nacimiento": "1995-05-10", "sexo": "M"}
+    ).json()
+    assert [c["nombre"] for c in sugerencias["categorias"]] == ["Varones 18+"]
+
+    respuesta = client.post(
+        URL, json=_como_titular(h.cuerpo(franja_id=franja, alumno=adulto)), headers=apoderado[1]
+    )
+    assert respuesta.status_code == 201, respuesta.json()
+    assert respuesta.json()["categoria"] == "Varones 18+"
+    with SessionLocal() as db:
+        parentesco = db.scalar(text("SELECT parentesco FROM consentimientos"))
+    assert parentesco == "titular"
+
+
+@pytest.mark.usefixtures("periodo")
+def test_un_adulto_no_puede_tener_representante(
+    client: TestClient, apoderado: tuple[int, dict[str, str]]
+) -> None:
+    franja = h.franja_id(categoria="Varones 18+")
     cuerpo = h.cuerpo(franja_id=franja, alumno={"fecha_nacimiento": "2000-01-01", "sexo": "M"})
-    respuesta = client.post(URL, json=cuerpo, headers=apoderado[1])
+    respuesta = client.post(URL, json=cuerpo, headers=apoderado[1])  # parentesco "madre"
     assert respuesta.status_code == 422
-    assert respuesta.json()["codigo"] == "MAYOR_DE_EDAD"
-    assert "academia" in respuesta.json()["mensaje"]
+    assert respuesta.json()["codigo"] == "CONSENTIMIENTO_NO_CORRESPONDE"
     assert _filas_de_inscripcion() == (0, 0, 0)  # se rechaza antes de crear nada
+
+
+@pytest.mark.usefixtures("periodo")
+def test_un_menor_no_puede_ser_titular(
+    client: TestClient, apoderado: tuple[int, dict[str, str]]
+) -> None:
+    respuesta = client.post(URL, json=_como_titular(h.cuerpo()), headers=apoderado[1])
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo"] == "CONSENTIMIENTO_NO_CORRESPONDE"
 
 
 @pytest.mark.usefixtures("periodo")
@@ -420,11 +443,12 @@ def test_la_mayoria_de_edad_se_mide_a_la_fecha_de_corte(
     client: TestClient, apoderado: tuple[int, dict[str, str]]
 ) -> None:
     franja = h.franja_id(categoria="Señoritas 15–17")
-    # Cumple 18 justo en la fecha de corte (01/03/2027): ya es mayor de edad.
+    # Cumple 18 justo en la fecha de corte (01/03/2027): ya es mayor de edad, así que su
+    # madre ya no puede aceptar por ella.
     cumple_18 = h.cuerpo(franja_id=franja, alumno={"fecha_nacimiento": "2009-03-01"})
     respuesta = client.post(URL, json=cumple_18, headers=apoderado[1])
     assert respuesta.status_code == 422
-    assert respuesta.json()["codigo"] == "MAYOR_DE_EDAD"
+    assert respuesta.json()["codigo"] == "CONSENTIMIENTO_NO_CORRESPONDE"
     # Un día menos: tiene 17 años y se inscribe.
     tiene_17 = h.cuerpo(franja_id=franja, alumno={"fecha_nacimiento": "2009-03-02"})
     assert client.post(URL, json=tiene_17, headers=apoderado[1]).status_code == 201
@@ -589,3 +613,6 @@ def test_el_texto_del_consentimiento_es_el_del_frontend() -> None:
     assert f"VERSION_CONSENTIMIENTO = '{consentimiento.VERSION_VIGENTE}'" in fuente
     texto_frontend = fuente.split("TEXTO_CONSENTIMIENTO = `", 1)[1].split("`", 1)[0]
     assert texto_frontend == consentimiento.TEXTOS[consentimiento.VERSION_VIGENTE]
+    assert f"VERSION_CONSENTIMIENTO_ADULTO = '{consentimiento.VERSION_ADULTO}'" in fuente
+    texto_adulto = fuente.split("TEXTO_CONSENTIMIENTO_ADULTO = `", 1)[1].split("`", 1)[0]
+    assert texto_adulto == consentimiento.TEXTOS[consentimiento.VERSION_ADULTO]
