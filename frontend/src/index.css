@@ -358,6 +358,16 @@ img {
   padding: var(--e-6) var(--e-4) var(--e-5);
 }
 
+@media (max-width: 767px) {
+  .pie-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pie-marca {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (min-width: 768px) {
   .pie-columnas {
     grid-template-columns: 2fr 1fr 1fr;
@@ -371,7 +381,14 @@ img {
 }
 
 .pie-marca img {
-  width: 56px;
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  border: 3px solid var(--amarillo);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: contain;
+  box-shadow: 0 6px 16px rgb(35 33 94 / 30%);
   flex-shrink: 0;
 }
 
@@ -1130,6 +1147,43 @@ small.error {
 
 .comprobante {
   margin-top: var(--e-3);
+}
+
+/* Pago manual (RF-11): Yape o transferencia directa, plegado para no competir con "Pagar" */
+.pago-manual {
+  margin-top: var(--e-3);
+  padding: var(--e-3);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--amarillo);
+  border-radius: var(--radio);
+  background: var(--gris-fondo);
+}
+
+.pago-manual summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-tactil);
+  font-weight: 700;
+  color: var(--azul);
+  cursor: pointer;
+}
+
+.pago-manual dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-1) var(--e-3);
+  margin: var(--e-2) 0;
+}
+
+.pago-manual dt {
+  color: var(--texto-suave);
+}
+
+.pago-manual dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 400px) {

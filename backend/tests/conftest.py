@@ -25,13 +25,16 @@ os.environ["DATABASE_URL"] = _url.render_as_string(hide_password=False)
 import pytest  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from ayudas import usuario  # noqa: E402
+from ayudas_pagos import SECRETO, PasarelaFalsa, instalar  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from alembic import command  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.modules.auth.limitador import limitador_login  # noqa: E402
 from app.modules.inscripciones.models import Periodo  # noqa: E402
+from app.modules.inscripciones.pago_service import limitador_pagos  # noqa: E402
 
 _BACKEND = Path(__file__).resolve().parent.parent
 
@@ -66,6 +69,7 @@ _TABLAS_DE_PRUEBA = (
 def _limpiar() -> Iterator[None]:
     yield
     limitador_login.reiniciar()
+    limitador_pagos.reiniciar()
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {_TABLAS_DE_PRUEBA} RESTART IDENTITY"))
         conn.execute(text("UPDATE horarios SET entrenador_id = NULL"))
@@ -117,3 +121,20 @@ def periodo() -> int:
 @pytest.fixture
 def apoderado() -> tuple[int, dict[str, str]]:
     return usuario()
+
+
+# --- Pagos (VG-9) -------------------------------------------------------------------------
+
+
+@pytest.fixture
+def pasarela(client: TestClient) -> PasarelaFalsa:
+    """Mercado Pago falso inyectado en la app del ``client``."""
+    falsa = PasarelaFalsa()
+    instalar(client.app, falsa)
+    return falsa
+
+
+@pytest.fixture
+def secreto_webhook(monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.setattr(get_settings(), "mp_webhook_secret", SECRETO)
+    return SECRETO

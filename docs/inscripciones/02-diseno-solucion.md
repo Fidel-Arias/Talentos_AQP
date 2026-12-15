@@ -170,10 +170,10 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 | `GET /alumnos` | Apoderado | Mis alumnos, con su nivel vigente (para renovar) | RF-04 |
 | `POST /` | Apoderado | Crear una inscripción (alumno nuevo o `alumno_id` para renovar) y reservar el cupo | RF-04 a RF-08 |
 | `GET /` · `GET /{id}` | Apoderado | Mis inscripciones y su estado | RF-12 |
-| `POST /{id}/pagos` | Apoderado | Pagar con el token de Yape (o tarjeta) del formulario de Mercado Pago | RF-09, RF-10 |
+| `POST /{id}/pagos` | Apoderado | Entrega 1: crea la preferencia de Checkout Pro y devuelve `init_point` (VG-9). Versión 2: pagar con el token del formulario (VG-15) | RF-09, RF-10 |
 | `GET /{id}/carnet` | Apoderado | Datos del carnet digital con código QR | RF-13 |
 | `GET /carnets/{codigo}/verificacion` | Público | Validar un carnet escaneado (muestra solo el nombre y la vigencia) | RF-13 |
-| `POST /webhooks/mercadopago` | Mercado Pago | Notificación de pago | RF-10 |
+| `POST /api/v1/webhooks/mercadopago` (fuera del prefijo) | Mercado Pago | Notificación de pago firmada | RF-10 |
 | `GET /entrenador/examenes-pendientes` | Entrenador | Alumnos pagados pendientes de examen en sus franjas | RF-21 |
 | `POST /entrenador/examenes` | Entrenador | Registrar el nivel y asignar el horario | RF-21 |
 | `GET /entrenador/alumnos` | Entrenador | Alumnos de sus horarios | RF-18 |
@@ -307,6 +307,25 @@ sequenceDiagram
   S->>DB: Marca el evento como procesado. COMMIT (si algo falla, ROLLBACK y Mercado Pago reintenta)
   R-->>MP: 200
 ```
+
+#### Entrega 1: Checkout Pro (VG-9)
+
+El diagrama anterior describe el formulario embebido. En la Entrega 1 cambian estos puntos:
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Inicio del pago | `POST /{id}/pagos` crea la preferencia y el navegador va a `init_point` | Checkout Pro es una redirección |
+| Fila en `pagos` | Se crea al llegar la notificación, no al iniciar el pago | Antes de pagar no se sabe si será Yape o tarjeta |
+| Vencimiento | La preferencia vence junto con la reserva y excluye el pago en efectivo | Reduce los pagos tardíos |
+| Firma | La valida el SDK oficial con `x-signature`, `x-request-id` y `data.id` de la **URL** | El cuerpo no está firmado: nunca se usa para decidir |
+| Idempotencia | El evento se registra con `ON CONFLICT DO NOTHING`, pero el pago **siempre** se vuelve a consultar y conciliar | Conciliar dos veces no tiene efecto; saltarse un evento sí podría perder una aprobación |
+| Notificaciones fuera de orden | Un pago aprobado o por devolver no vuelve a un estado anterior | Mercado Pago no garantiza el orden |
+| Pago que no se puede aplicar | Queda `por_devolver` y el panel admin lo muestra como "Pago por revisar" | Sin cupo, monto distinto, segundo pago o inscripción anulada. La regla final depende de VG-12 |
+| Página de retorno | Muestra el estado de la inscripción, no el que trae la URL | La URL la puede escribir cualquiera |
+| Contracargo, reembolso o disputa | El pago sigue `aprobado` con un motivo y el panel lo muestra como "Pago por revisar". La matrícula no se anula sola | La academia decide. La gestión completa es VG-28 |
+| Límites | 5 intentos de pago por minuto por usuario; la conexión a la base se libera antes de llamar a Mercado Pago; 1 MB por petición en Caddy y 64 KB en el webhook, cuyo cuerpo solo se lee con la firma ya verificada | Evita que una cuenta o un anónimo detenga el sitio |
+
+Códigos nuevos: `PAGO_NO_DISPONIBLE` (503), `ERROR_PASARELA` (502) y `FIRMA_INVALIDA` (401).
 
 ### 6.3 Examen de rendimiento y asignación de horario (CU-11)
 

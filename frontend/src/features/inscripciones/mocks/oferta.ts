@@ -1,6 +1,6 @@
 // Datos simulados para desarrollar sin el backend de VG-8.
-// Siguen la carga inicial del diseño de datos (§8.1): 2 sedes, 3 categorías,
-// 3 niveles y las franjas de la mañana. Los cupos son de ejemplo.
+// Siguen la carga inicial del diseño de datos (§8.1): 2 sedes, 4 categorías, 3 niveles,
+// las franjas de la mañana y la de la tarde (solo Don Bosco, E-02). Los cupos son de ejemplo.
 import type { Oferta } from '../tipos'
 
 export function ofertaSimulada(): Oferta {
@@ -21,6 +21,7 @@ export function ofertaSimulada(): Oferta {
       { id: 1, nombre: 'Señoritas 13–17', edad_min: 13, edad_max: 17, sexo: 'F' },
       { id: 2, nombre: 'Niños 5–9', edad_min: 5, edad_max: 9, sexo: null },
       { id: 3, nombre: 'Niños 10–12', edad_min: 10, edad_max: 12, sexo: null },
+      { id: 4, nombre: 'Niños 6–11', edad_min: 6, edad_max: 11, sexo: null },
     ],
     niveles: [
       {
@@ -96,6 +97,15 @@ export function ofertaSimulada(): Oferta {
         hora_fin: '11:30',
         turno: 'manana',
         cupos_libres: 18,
+      },
+      {
+        id: 7,
+        sede_id: 1,
+        categoria_id: 4,
+        hora_inicio: '13:30',
+        hora_fin: '15:00',
+        turno: 'tarde',
+        cupos_libres: 120,
       },
     ],
   }

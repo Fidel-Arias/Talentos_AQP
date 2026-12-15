@@ -1,7 +1,7 @@
 # Fase 2 — Unidad 6. Implementación del Proyecto
 ## Módulo de Inscripción y Matrícula (MVP)
 
-> **Estado:** v0.1 (2026-12-14). Es un documento **vivo**: la bitácora (sección 6) y la ficha de calidad (sección 5) se completan al cierre de cada día. Plazo: 14 y 15 de diciembre de 2026.
+> **Estado:** v0.2 (2026-12-15, mañana). Es un documento **vivo**: la bitácora (sección 6) y la ficha de calidad (sección 5) se completan al cierre de cada día. Plazo: 14 y 15 de diciembre de 2026.
 > **Unidad 5 (Diseño para IA):** no aplica, porque el módulo no usa modelos de IA. El chatbot (VG-21) está fuera del alcance.
 
 ---
@@ -19,14 +19,14 @@ El backlog del equipo está en **Jira** (proyecto **VG**, "Talentos Academica - 
 |---|---|---|---|---|
 | VG-23 | Esqueleto del repositorio | RNF-08 | André | `feature/esqueleto-base` (mergeada, PR #2) |
 | VG-25 | Registro e inicio de sesión con correo y contraseña | RNF-05, acceso (`PLAN.md` §3) | André | `feature/auth` (mergeada, PR #3) |
-| VG-5 | Modelo de datos, migraciones y catálogo inicial | RF-14 (carga inicial), RNF-02 | Daniel | `feature/modelo-datos` (PR #5) |
-| VG-8 | API de oferta e inscripción con reserva de cupo | RF-01 a RF-08, RNF-02 | André (reasignada el 14-dic) | `feature/inscripciones-api` |
+| VG-5 | Modelo de datos, migraciones y catálogo inicial | RF-14 (carga inicial), RNF-02 | Daniel | `feature/modelo-datos` (mergeada, PR #5; corrección en PR #14) |
+| VG-8 | API de oferta e inscripción con reserva de cupo | RF-01 a RF-08, RNF-02 | André (reasignada el 14-dic) | `feature/inscripciones-api` (mergeada, PR #12) |
 | VG-6 | Landing y oferta pública | RF-01, RF-02, RNF-07 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
 | VG-7 | Asistente de inscripción (frontend) | RF-03 a RF-09, RNF-06 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
-| VG-9 | Pago con Checkout Pro y webhook | RF-09, RF-10, RNF-03, RNF-04 | Fidel | `feature/pagos-mercadopago` |
-| VG-10 | Comprobante de matrícula en PDF | RF-12, RF-13 (en su versión PDF) | André | `feature/comprobante-pdf` |
-| VG-11 | Panel admin mínimo: inscritos y pago manual | RF-11, RF-15 (parcial), RF-16, RF-17 | André | `feature/admin-basico` |
-| VG-24 | Despliegue con dominio y HTTPS | RNF-09 | Fidel | `feature/despliegue` |
+| VG-9 | Pago con Checkout Pro y webhook | RF-09, RF-10, RNF-03, RNF-04 | Fidel | `feature/vg9-checkout-pro` (mergeada, PR #25). Falta probarla con credenciales de prueba |
+| VG-10 | Comprobante de matrícula en PDF | RF-12, RF-13 (en su versión PDF) | André | `feature/comprobante-pdf` (mergeada, PR #11). ⚠️ Solo el generador del PDF: falta `GET /inscripciones/{id}/comprobante` |
+| VG-11 | Panel admin mínimo: inscritos y pago manual | RF-11, RF-15 (parcial), RF-16, RF-17 | André | `feature/admin-basico` (mergeada, PR #13) |
+| VG-24 | Despliegue con dominio y HTTPS | RNF-09 | Fidel | PR #16 y #20 (mergeadas). Sitio en línea; falta registrar el webhook |
 | VG-12, VG-13 | Datos pendientes y documento de alcance con el cliente | — | Vladimir | — |
 
 **Fuera de la Entrega 1** (épica VG-14): RF-18, RF-19 y RF-21 (examen y vista del entrenador, VG-26 y VG-16), el carnet con QR (VG-19), los correos (VG-27), las devoluciones y la auditoría completa (VG-28), el login con Google (VG-29) y el pago dentro del sitio con Bricks (VG-15).
@@ -96,7 +96,15 @@ Talentos_AQP/
   - PR #3: acceso (VG-25).
   - PR #4: landing y asistente con datos simulados (VG-6 y VG-7).
   - PR #5: modelo de datos y catálogo inicial (VG-5), con CI en verde.
-  - Rama `feature/inscripciones-matricula`: documentos de las Fases 1 y 2.
+  - PR #6, #8 y #9: documentos de las Fases 1 y 2. PR #7: fin de línea y dependencias.
+  - PR #11 a #14: comprobante (VG-10), API de inscripción (VG-8), panel admin (VG-11) y un solo pago pendiente por inscripción (VG-30).
+  - PR #15, #17 y #18: diseño visual (VG-31).
+- **Evidencia al 2026-12-15 (mañana):**
+  - PR #16 y #20: despliegue con Docker Compose y HTTPS, y carga del periodo (VG-24).
+  - PR #21: tarifas nuevas (matrícula S/ 35, mensualidad S/ 175). PR #22: pie de página en celular.
+  - PR #19 y #23: pases de `develop` a `main`.
+  - PR #24: franja de la tarde para niños de 6 a 11 años (VG-12).
+  - PR #25: pago con Checkout Pro y webhook firmado (VG-9).
 
 ---
 
@@ -105,9 +113,11 @@ Talentos_AQP/
 | Elemento | Descripción |
 |---|---|
 | Análisis estático | **Ruff**: estilo, errores comunes, imports, modernización y simplificación. **mypy** en modo estricto. **oxlint** en el frontend. Se propone agregar a Ruff las reglas `C90` (complejidad ciclomática) y `S` (seguridad, equivalentes a Bandit), y ejecutar una vez **SonarQube** (local con Docker o SonarQube Cloud, según el plan disponible para repositorios privados) para documentar hallazgos |
-| Hallazgos principales | *(Se completa al ejecutar el análisis antes de la entrega del 15-dic)* |
+| Hallazgos principales | Al 15-dic, `ruff check`, `mypy --strict` y `oxlint` no reportan problemas en `develop`. Falta ejecutar SonarQube y las reglas `C90` y `S`. La revisión manual de VG-9 encontró y corrigió tres casos: el CSV mostraba un pago rechazado igual que uno hecho, una referencia de más de 18 dígitos provocaba un error 500 y la página de resultado dejaba de esperar si la reserva acababa de vencer |
+| Auditoría de seguridad del pago | 15-dic, sobre el PR #25, con la skill `security-audit` de Cloudflare (lectura del código, sin reproducir ataques). Ningún hallazgo crítico ni alto y tres medios, corregidos en `fix/auditoria-pagos`: contracargos que no se veían en el panel, conexiones a la base retenidas durante la llamada a Mercado Pago y peticiones sin tamaño máximo. La hizo el mismo asistente que diseñó el cambio, así que falta una revisión independiente. No cubrió el resto del sistema ni las dependencias |
+| Pruebas automáticas | 295 en el backend (pytest, contra PostgreSQL 16) y 87 en el frontend (Vitest), todas en verde al 15-dic con las correcciones de la auditoría. La prueba de concurrencia de cupos usa 20 inscripciones; RNF-02 pide 100 |
 | Integración continua | **GitHub Actions** en cada PR y push a `develop` y `main`. Backend: ruff, formato, mypy, `alembic upgrade head` contra PostgreSQL 16 y pytest. Frontend: lint, tests y build. Corridas en verde para los PR #2 a #5 |
-| Despliegue | Contenedores Docker con Docker Compose. El despliegue al VPS de InterServer (Nueva Jersey) es la historia VG-24. Un entorno de **staging** en el mismo VPS queda como mejora si el tiempo lo permite |
+| Despliegue | Contenedores Docker con Docker Compose. Sitio en línea en `https://talentosaqp.pe` desde el 15-dic (VG-24), con respaldo diario de la base. La actualización es manual ([guía](../despliegue.md)). Un entorno de **staging** en el mismo VPS queda como mejora si el tiempo lo permite |
 
 ---
 
@@ -118,17 +128,34 @@ El proyecto dura dos días; la bitácora se completa al cierre de cada uno.
 | Día | Historias | Completado | Pendiente / desviación |
 |---|---|---|---|
 | Día 1 (14-dic-2026) | VG-23 esqueleto, VG-25 acceso, VG-5 modelo, VG-6 landing, VG-7 asistente | Las 5 mergeadas en `develop` (PR #2 a #5); documentación de las Fases 1 y 2 (PR #6, #8); LF y dependencias (PR #7). 21 de 50 puntos (42 %) | −8 pp frente al plan. **Cambio de alcance:** Entrega 1 (Checkout Pro, comprobante PDF, sin vista del entrenador). VG-8 pasó de Daniel a André. Ver [Unidad 7](07-seguimiento-control.md) |
-| Día 2 (15-dic-2026) | VG-8, VG-10, VG-11 (André), VG-9, VG-24 (Fidel) | | |
+| Día 2 (15-dic-2026, corte de la mañana) | VG-9 y VG-24 (Fidel), VG-12 (Daniel) | VG-8 y VG-11 se adelantaron a la noche del 14-dic. Sitio en producción con HTTPS y tarifas nuevas. Pago con Checkout Pro en `develop`. Franja de la tarde. Primer respaldo de la base y respaldo diario programado | VG-9: probar con credenciales de prueba y pasar a `main`. VG-10: falta el endpoint de descarga, aunque Jira la marca como finalizada. VG-24: registrar el webhook. Ver [Unidad 7](07-seguimiento-control.md) |
 
 ---
 
 ## 7. Fragmentos de código relevantes
 
-Se agregan a medida que se implementan. Solo los que ilustran una decisión de diseño:
-1. Reserva de cupo con `SELECT … FOR UPDATE` en el orden franja → horario → inscripción (VG-8).
-2. Índice único parcial `ux_inscripcion_activa`, que impide dos inscripciones activas por alumno y periodo (VG-5).
-3. Procesamiento idempotente del webhook en una sola transacción (VG-9).
-4. Rotación del refresh token con detección de reutilización (VG-25).
+Solo los que ilustran una decisión de diseño:
+
+| # | Fragmento | Dónde | Por qué |
+|---|---|---|---|
+| 1 | Reserva de cupo con `SELECT … FOR UPDATE` (VG-8) | `inscripciones/service.py`, `crear_inscripcion` | Dos familias no pueden tomar el último cupo a la vez |
+| 2 | Índice único parcial `ux_inscripcion_activa` (VG-5) | `inscripciones/models/inscripcion.py` | La base impide dos inscripciones activas por alumno y periodo |
+| 3 | Conciliación idempotente del webhook (VG-9) | `inscripciones/pago_service.py`, `procesar_pago` | Un aviso repetido, simultáneo o atrasado no duplica ni deshace un pago |
+| 4 | Rotación del refresh token con detección de reutilización (VG-25) | `auth/service.py` | Un token robado y reutilizado revoca toda la familia de sesiones |
+
+**Fragmento 3: consultar primero, bloquear después.** La notificación es solo una señal; el estado y el monto salen de Mercado Pago:
+
+```python
+pago_mp = pasarela.consultar_pago(payment_id)   # fuera de cualquier bloqueo
+repository.registrar_evento(db, evento.evento_id, "payment", payment_id, evento.payload)
+if pago_mp is None:
+    logger.warning("Mercado Pago no tiene el pago %s.", payment_id)
+else:
+    _conciliar(db, pago_mp)                     # bloquea franja → inscripción
+repository.marcar_evento_procesado(db, evento.evento_id)
+```
+
+Si la consulta falla, se deshace todo, también el evento, y Mercado Pago reintenta.
 
 ---
 
@@ -139,6 +166,6 @@ Se agregan a medida que se implementan. Solo los que ilustran una decisión de d
 | La estructura de carpetas refleja la arquitectura definida en el diseño de la solución | Sí (sección 2) |
 | Existe evidencia de control de versiones con historial de commits significativos | Sí (sección 4) |
 | Se ejecutó al menos una herramienta de análisis estático, con hallazgos documentados y atendidos | Parcial: Ruff, mypy y oxlint corren en cada PR; falta documentar los hallazgos (sección 5) |
-| Existe un pipeline de CI que ejecuta las pruebas automáticamente y, en lo posible, un despliegue automatizado | CI: sí. Despliegue automatizado: pendiente (VG-24) |
+| Existe un pipeline de CI que ejecuta las pruebas automáticamente y, en lo posible, un despliegue automatizado | CI: sí. Despliegue: con un script de instalación y actualización manual; no se dispara desde la CI |
 | Existe una bitácora de avance por día con desviaciones registradas | Sí, en curso (sección 6) |
-| Los fragmentos de código incluidos están comentados y justificados | Pendiente (sección 7) |
+| Los fragmentos de código incluidos están comentados y justificados | Sí (sección 7) |

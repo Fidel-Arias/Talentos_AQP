@@ -93,6 +93,12 @@ class HorarioInvalido(ErrorDominio):
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class PeriodoInvalido(ErrorDominio):
+    codigo = "PERIODO_INVALIDO"
+    mensaje = "Las fechas del periodo no son válidas."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class TarifaInvalida(ErrorDominio):
     codigo = "TARIFA_INVALIDA"
     mensaje = "No se puede registrar ese precio."
@@ -145,6 +151,30 @@ class DemasiadosIntentos(ErrorDominio):
     codigo = "DEMASIADOS_INTENTOS"
     mensaje = "Demasiados intentos. Espera un minuto y vuelve a intentarlo."
     http_status = status.HTTP_429_TOO_MANY_REQUESTS
+
+
+class PagoNoDisponible(ErrorDominio):
+    """Faltan las credenciales de Mercado Pago: no se cobra ni se acepta un webhook sin firma."""
+
+    codigo = "PAGO_NO_DISPONIBLE"
+    mensaje = "El pago en línea no está disponible por ahora. Comunícate con la academia."
+    http_status = status.HTTP_503_SERVICE_UNAVAILABLE
+
+
+class ErrorPasarela(ErrorDominio):
+    """Mercado Pago no respondió o respondió algo inesperado."""
+
+    codigo = "ERROR_PASARELA"
+    mensaje = "No pudimos conectar con Mercado Pago. Inténtalo de nuevo en unos minutos."
+    http_status = status.HTTP_502_BAD_GATEWAY
+
+
+class FirmaInvalida(ErrorDominio):
+    """El webhook no trae una firma válida: no se guarda ni se procesa nada."""
+
+    codigo = "FIRMA_INVALIDA"
+    mensaje = "La firma de la notificación no es válida."
+    http_status = status.HTTP_401_UNAUTHORIZED
 
 
 def _respuesta(http_status: int, codigo: str, mensaje: str, **extra: Any) -> JSONResponse:

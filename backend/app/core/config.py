@@ -28,6 +28,16 @@ class Settings(BaseSettings):
     mp_access_token: str = ""
     mp_public_key: str = ""
     mp_webhook_secret: str = ""
+    # URL pública del sitio (sin "/" final): a donde Mercado Pago devuelve al apoderado.
+    url_publica: str = "http://localhost:5173"
+
+    # Pago manual (RF-11, P-06): a dónde yapea o transfiere el apoderado. Solo en .env de
+    # producción, nunca en el repo. Vacíos = el sitio no muestra esa opción.
+    pago_titular: str = ""
+    pago_yape: str = ""
+    pago_banco: str = ""
+    pago_cuenta: str = ""
+    pago_cci: str = ""
 
     @model_validator(mode="after")
     def _validar_secretos(self) -> "Settings":

@@ -6,7 +6,7 @@ import { inscripcionesApi } from '../inscripciones/api'
 import { ofertaSimulada } from '../inscripciones/mocks/oferta'
 import AdminPage from './AdminPage'
 import { adminApi } from './api'
-import type { FranjaAdmin, InscripcionAdmin, PaginaInscripciones, Tarifa } from './tipos'
+import type { FranjaAdmin, InscripcionAdmin, PagoAdmin, PaginaInscripciones, Tarifa } from './tipos'
 
 // VG-11: panel admin mínimo (PC).
 
@@ -34,6 +34,7 @@ function inscripcion(cambios: Partial<InscripcionAdmin> = {}): InscripcionAdmin 
     horario_id: null,
     apoderado: { nombres: 'Rosa', apellidos: 'Quispe', correo: 'rosa@x.pe', telefono: '987654321' },
     pago: null,
+    pagos_por_devolver: [],
     ...cambios,
   }
 }
@@ -116,6 +117,68 @@ afterEach(() => vi.restoreAllMocks())
 
 const abrir = async (codigo = 'INS-0007') =>
   fireEvent.click(await screen.findByRole('button', { name: `Ver ${codigo}` }))
+
+const pagoPorDevolver: PagoAdmin = {
+  medio: 'tarjeta_pasarela',
+  estado: 'por_devolver',
+  monto_confirmado_centimos: 21000,
+  numero_operacion: null,
+  fecha_operacion: null,
+  aprobado_en: '2026-12-15T15:00:00Z',
+  mp_payment_id: '1234567890',
+  motivo_devolucion: 'La reserva venció antes de confirmarse el pago.',
+}
+
+describe('Pagos por devolver (VG-9)', () => {
+  it('muestra una alerta por cada pago por revisar en el detalle', async () => {
+    listar.mockResolvedValue(
+      pagina([
+        inscripcion({
+          pagos_por_devolver: [
+            pagoPorDevolver,
+            {
+              ...pagoPorDevolver,
+              medio: 'yape_pasarela',
+              mp_payment_id: '999',
+              motivo_devolucion: null,
+            },
+          ],
+        }),
+      ]),
+    )
+    renderizar()
+    await abrir()
+
+    const alertas = screen.getAllByRole('alert')
+    expect(alertas).toHaveLength(2)
+    expect(alertas[0]).toHaveTextContent('Pago por revisar')
+    expect(alertas[0]).toHaveTextContent('S/ 210.00')
+    expect(alertas[0]).toHaveTextContent('Tarjeta (Mercado Pago)')
+    expect(alertas[0]).toHaveTextContent('1234567890')
+    expect(alertas[0]).toHaveTextContent('La reserva venció antes de confirmarse el pago.')
+    expect(alertas[1]).toHaveTextContent('Yape (Mercado Pago)')
+    expect(alertas[1]).toHaveTextContent('999')
+  })
+
+  it('no muestra alertas si no hay pagos por devolver', async () => {
+    renderizar()
+    await abrir()
+    expect(screen.queryByText('Pago por revisar')).toBeNull()
+  })
+
+  it('marca en la lista las inscripciones con pagos por revisar', async () => {
+    listar.mockResolvedValue(
+      pagina([
+        inscripcion({ pagos_por_devolver: [pagoPorDevolver] }),
+        inscripcion({ id: 8, codigo: 'INS-0008' }),
+      ]),
+    )
+    renderizar()
+    const fila = (await screen.findByText('INS-0007')).closest('tr')!
+    expect(within(fila).getByText('Pago por revisar')).toBeInTheDocument()
+    expect(screen.getAllByText('Pago por revisar')).toHaveLength(1)
+  })
+})
 
 describe('Inscripciones', () => {
   it('lista y filtra por sede, franja y estado', async () => {

@@ -14,6 +14,8 @@ export interface PagoAdmin {
   numero_operacion: string | null
   fecha_operacion: string | null
   aprobado_en: string | null
+  mp_payment_id: string | null // número de pago en Mercado Pago
+  motivo_devolucion: string | null // por qué hay que revisarlo: devolverlo, o Mercado Pago lo revirtió (pago por revisar)
 }
 
 export interface InscripcionAdmin extends Inscripcion {
@@ -21,6 +23,8 @@ export interface InscripcionAdmin extends Inscripcion {
   horario_id: number | null
   apoderado: { nombres: string; apellidos: string; correo: string; telefono: string | null }
   pago: PagoAdmin | null
+  /** Pagos que la secretaria debe revisar: aprobados que no se aplican (por devolver) o ya aplicados que Mercado Pago revirtió (VG-9). */
+  pagos_por_devolver: PagoAdmin[]
 }
 
 export interface PaginaInscripciones {
@@ -51,6 +55,22 @@ export interface Tarifa {
   vigente_desde: string
   vigente_hasta: string | null
 }
+
+/** GET/PATCH /inscripciones/admin/periodo */
+export interface Periodo {
+  id: number
+  nombre: string
+  fecha_inicio_clases: string
+  fecha_corte_edad: string
+  fecha_fin: string
+  minutos_reserva: number
+  inscripciones_abiertas: boolean
+}
+
+export type CambioPeriodo = Pick<
+  Periodo,
+  'fecha_inicio_clases' | 'fecha_corte_edad' | 'fecha_fin' | 'inscripciones_abiertas'
+>
 
 export interface NuevaTarifa {
   concepto: Concepto

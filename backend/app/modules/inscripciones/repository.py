@@ -6,6 +6,7 @@ from datetime import date, datetime, time
 from typing import Any, NamedTuple
 
 from sqlalchemy import ColumnElement, DateTime, Select, and_, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert as insertar_pg
 from sqlalchemy.orm import Session, aliased
 
 from app.modules.auth.models import Usuario
@@ -24,6 +25,7 @@ from app.modules.inscripciones.models import (
     Periodo,
     Sede,
     Tarifa,
+    WebhookEvento,
 )
 from app.modules.inscripciones.models.enums import (
     ESTADOS_ACTIVOS,
@@ -71,16 +73,16 @@ def niveles_con_dias(db: Session) -> list[tuple[Nivel, GrupoDias]]:
     return [(nivel, grupo) for nivel, grupo in filas]
 
 
-def franjas_ofertadas(db: Session, categoria_id: int | None = None) -> Sequence[Franja]:
-    """Franjas activas de sedes activas."""
+def franjas_ofertadas(db: Session, categoria_ids: Sequence[int] | None = None) -> Sequence[Franja]:
+    """Franjas activas de sedes activas (opcionalmente, solo de esas categorías)."""
     consulta = (
         select(Franja)
         .join(Sede, Sede.id == Franja.sede_id)
         .where(Franja.activa, Sede.activa)
         .order_by(Franja.sede_id, Franja.hora_inicio, Franja.id)
     )
-    if categoria_id is not None:
-        consulta = consulta.where(Franja.categoria_id == categoria_id)
+    if categoria_ids is not None:
+        consulta = consulta.where(Franja.categoria_id.in_(categoria_ids))
     return db.scalars(consulta).all()
 
 
@@ -402,3 +404,58 @@ def horarios_de_franjas(db: Session, franja_ids: Sequence[int]) -> list[tuple[Ho
         .order_by(Horario.franja_id, GrupoDias.codigo)
     )
     return [(horario, grupo) for horario, grupo in filas]
+
+
+def pagos_por_revisar(db: Session, inscripcion_ids: Sequence[int]) -> dict[int, list[Pago]]:
+    """Los pagos de cada inscripción que la academia debe revisar, en una sola consulta.
+
+    Son los ``por_devolver`` y los ``aprobado`` con ``motivo_devolucion`` (Mercado Pago los
+    revirtió: contracargo, reembolso o disputa).
+    """
+    pagos = db.scalars(
+        select(Pago)
+        .where(
+            Pago.inscripcion_id.in_(inscripcion_ids),
+            or_(
+                Pago.estado == EstadoPago.POR_DEVOLVER,
+                and_(Pago.estado == EstadoPago.APROBADO, Pago.motivo_devolucion.is_not(None)),
+            ),
+        )
+        .order_by(Pago.id)
+    )
+    resultado: dict[int, list[Pago]] = {}
+    for pago in pagos:
+        resultado.setdefault(pago.inscripcion_id, []).append(pago)
+    return resultado
+
+
+# --- Pagos de la pasarela y webhooks (VG-9) -----------------------------------------------
+
+
+def pago_por_mp_id(db: Session, mp_payment_id: str) -> Pago | None:
+    return db.scalars(select(Pago).where(Pago.mp_payment_id == mp_payment_id)).first()
+
+
+def pago_de_inscripcion(db: Session, inscripcion_id: int, estado: EstadoPago) -> Pago | None:
+    return db.scalars(
+        select(Pago).where(Pago.inscripcion_id == inscripcion_id, Pago.estado == estado).limit(1)
+    ).first()
+
+
+def registrar_evento(
+    db: Session, evento_id: str, tipo: str, mp_payment_id: str, payload: dict[str, Any]
+) -> None:
+    """``INSERT ... ON CONFLICT DO NOTHING``: un evento repetido no falla ni se duplica."""
+    db.execute(
+        insertar_pg(WebhookEvento)
+        .values(evento_id=evento_id, tipo=tipo, mp_payment_id=mp_payment_id, payload=payload)
+        .on_conflict_do_nothing(index_elements=["proveedor", "evento_id"])
+    )
+
+
+def marcar_evento_procesado(db: Session, evento_id: str) -> None:
+    db.execute(
+        update(WebhookEvento)
+        .where(WebhookEvento.proveedor == "mercadopago", WebhookEvento.evento_id == evento_id)
+        .values(procesado_en=func.now())
+    )

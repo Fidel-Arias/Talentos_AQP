@@ -42,7 +42,15 @@ from app.modules.inscripciones.schemas import (
     TarifaAdmin,
     TarifaEntrada,
 )
-from app.modules.inscripciones.service import hhmm, hoy_en_lima, respuesta_de
+from app.modules.inscripciones.service import (
+    bloquear,
+    estado_efectivo,
+    franja_tiene_cupo,
+    hhmm,
+    hoy_en_lima,
+    respuesta_de,
+    tiene_otra_inscripcion_activa,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +100,9 @@ def _pago(pago: Pago | None) -> PagoAdmin | None:
 
 def _admin(db: Session, detalles: list[repository.DetalleInscripcion]) -> list[InscripcionAdmin]:
     ahora = repository.ahora(db)
-    pagos = repository.pagos_por_inscripcion(db, [d.inscripcion.id for d in detalles])
+    ids = [d.inscripcion.id for d in detalles]
+    pagos = repository.pagos_por_inscripcion(db, ids)
+    por_revisar = repository.pagos_por_revisar(db, ids)
     return [
         InscripcionAdmin(
             **respuesta_de(d, ahora).model_dump(),
@@ -105,6 +115,10 @@ def _admin(db: Session, detalles: list[repository.DetalleInscripcion]) -> list[I
                 telefono=d.apoderado.telefono,
             ),
             pago=_pago(pagos.get(d.inscripcion.id)),
+            pagos_por_devolver=[
+                PagoAdmin.model_validate(p, from_attributes=True)
+                for p in por_revisar.get(d.inscripcion.id, [])
+            ],
         )
         for d in detalles
     ]
@@ -175,7 +189,8 @@ def exportar_csv(
         encabezado.append("DNI")
     encabezado += [
         "Apoderado", "Teléfono", "Correo", "Sede", "Categoría", "Horario", "Nivel", "Días",
-        "Estado", "Plan", "Total", "Medio de pago", "N.º de operación", "Fecha de operación",
+        "Estado", "Plan", "Total", "Medio de pago", "Estado del pago", "N.º de operación",
+        "Fecha de operación",
     ]  # fmt: skip
     escritor.writerow(encabezado)
     for i in filas:
@@ -195,6 +210,7 @@ def exportar_csv(
             i.plan,
             formato_soles(i.monto_total_centimos),
             i.pago.medio if i.pago else None,
+            i.pago.estado if i.pago else None,
             i.pago.numero_operacion if i.pago else None,
             i.pago.fecha_operacion.isoformat() if i.pago and i.pago.fecha_operacion else None,
         ]
@@ -206,34 +222,12 @@ def exportar_csv(
 # --- Acciones sobre una inscripción ---------------------------------------------------------
 
 
-def _bloquear(db: Session, inscripcion_id: int) -> Inscripcion:
-    """Bloquea la franja y luego la inscripción (orden del §4.4)."""
-    actual = db.get(Inscripcion, inscripcion_id)
-    if actual is None:
-        raise NoEncontrado("La inscripción no existe.")
-    repository.bloquear_franja(db, actual.franja_id)
-    inscripcion = repository.bloquear_inscripcion(db, inscripcion_id)
-    assert inscripcion is not None
-    db.refresh(inscripcion)
-    return inscripcion
-
-
-def _estado_efectivo(db: Session, inscripcion: Inscripcion) -> EstadoInscripcion:
-    estado = EstadoInscripcion(inscripcion.estado)
-    if (
-        estado is EstadoInscripcion.PENDIENTE_PAGO
-        and inscripcion.reserva_expira_en <= repository.ahora(db)
-    ):
-        return EstadoInscripcion.VENCIDA
-    return estado
-
-
 def registrar_pago_manual(
     db: Session, admin_id: int, inscripcion_id: int, datos: PagoManualEntrada
 ) -> InscripcionAdmin:
     """Yape directo o transferencia (RF-11): aprueba el pago y pasa a ``pendiente_examen``."""
-    inscripcion = _bloquear(db, inscripcion_id)
-    estado = _estado_efectivo(db, inscripcion)
+    inscripcion = bloquear(db, inscripcion_id)
+    estado = estado_efectivo(db, inscripcion)
     if estado not in (EstadoInscripcion.PENDIENTE_PAGO, EstadoInscripcion.VENCIDA):
         raise EstadoNoPermite("La inscripción ya tiene un pago aprobado o está anulada.")
 
@@ -250,16 +244,11 @@ def registrar_pago_manual(
         # Pago tardío (§4.3): solo si sigue habiendo cupo y el alumno no se volvió a inscribir.
         # ⚠️ Sin cupo, el pago no se registra: qué hacer con ese dinero está pendiente con
         # el cliente (VG-12), porque la academia no hace devoluciones.
-        if repository.tiene_inscripcion_activa(
-            db, inscripcion.alumno_id, inscripcion.periodo_id, excluir_id=inscripcion.id
-        ):
+        if tiene_otra_inscripcion_activa(db, inscripcion):
             raise MatriculaDuplicada(
                 "La reserva venció y el alumno ya tiene otra inscripción activa en el periodo."
             )
-        franja = inscripcion.franja_id
-        capacidad = repository.capacidad_por_franja(db, [franja]).get(franja, 0)
-        ocupacion = repository.ocupacion_por_franja(db, inscripcion.periodo_id, [franja])
-        if ocupacion.get(franja, 0) >= capacidad:
+        if not franja_tiene_cupo(db, inscripcion):
             raise CupoAgotado(
                 "La reserva venció y la franja ya no tiene cupos. El pago no se registró."
             )
@@ -296,8 +285,8 @@ def anular(db: Session, inscripcion_id: int, datos: AnulacionEntrada) -> Inscrip
 
     El pago aprobado, si lo hay, no cambia: la academia no hace devoluciones (VG-28).
     """
-    inscripcion = _bloquear(db, inscripcion_id)
-    if _estado_efectivo(db, inscripcion) not in ANULABLES:
+    inscripcion = bloquear(db, inscripcion_id)
+    if estado_efectivo(db, inscripcion) not in ANULABLES:
         raise EstadoNoPermite("La inscripción ya está vencida o anulada.")
     inscripcion.estado = EstadoInscripcion.ANULADA
     inscripcion.motivo_anulacion = datos.motivo
