@@ -34,7 +34,7 @@ export default function AdminPage() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-label={PESTANAS[pestana]}>
+      <div key={pestana} role="tabpanel" aria-label={PESTANAS[pestana]} className="panel-cambio">
         {pestana === 'inscripciones' && <InscripcionesAdmin />}
         {pestana === 'precios' && <TarifasAdmin />}
         {pestana === 'franjas' && <FranjasAdmin />}
