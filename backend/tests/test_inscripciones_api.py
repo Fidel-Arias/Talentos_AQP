@@ -512,3 +512,20 @@ def test_el_texto_del_consentimiento_es_el_del_frontend() -> None:
     assert f"VERSION_CONSENTIMIENTO = '{consentimiento.VERSION_VIGENTE}'" in fuente
     texto_frontend = fuente.split("TEXTO_CONSENTIMIENTO = `", 1)[1].split("`", 1)[0]
     assert texto_frontend == consentimiento.TEXTOS[consentimiento.VERSION_VIGENTE]
+
+
+@pytest.mark.usefixtures("periodo")
+def test_varon_adulto_en_la_noche(client: TestClient) -> None:
+    """La franja de noche (Don Bosco, 18:00) es de varones de 18 años en adelante."""
+    noche = h.franja_id(categoria="Varones 18+")
+    _, cabecera = h.usuario()
+    adulto = {"alumno": {"fecha_nacimiento": "1995-05-10", "sexo": "M", "nombres": "José"}}
+    respuesta = client.post(URL, json=h.cuerpo(franja_id=noche, **adulto), headers=cabecera)
+    assert respuesta.status_code == 201, respuesta.json()
+    assert respuesta.json()["categoria"] == "Varones 18+"
+
+    # Una mujer adulta no entra a esa franja.
+    _, otra = h.usuario()
+    mujer = {"alumno": {"fecha_nacimiento": "1995-05-10", "sexo": "F", "dni": "71234599"}}
+    rechazo = client.post(URL, json=h.cuerpo(franja_id=noche, **mujer), headers=otra)
+    assert rechazo.status_code == 422

@@ -22,6 +22,7 @@ export function ofertaSimulada(): Oferta {
       { id: 2, nombre: 'Niños 6–9', edad_min: 6, edad_max: 9, sexo: null },
       { id: 3, nombre: 'Niños 10–12', edad_min: 10, edad_max: 12, sexo: null },
       { id: 4, nombre: 'Niños 6–11', edad_min: 6, edad_max: 11, sexo: null },
+      { id: 5, nombre: 'Varones 18+', edad_min: 18, edad_max: 99, sexo: 'M' },
     ],
     niveles: [
       {

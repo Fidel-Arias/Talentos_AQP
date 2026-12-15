@@ -24,8 +24,6 @@ import OpcionesDePago from './OpcionesDePago'
 
 const TOTAL_PASOS = 4
 const NOMBRES_PASOS = ['Alumno', 'Horario', 'Consentimiento', 'Pago'] as const
-const EDAD_MINIMA = 5
-const EDAD_MAXIMA = 17
 const PATRON_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/
 
 interface DatosAlumno {
@@ -139,8 +137,10 @@ function validarAlumno(datos: DatosAlumno, oferta: Oferta): Record<string, strin
     errores.fecha_nacimiento = 'Este dato es obligatorio.'
   } else {
     const edad = edadAFecha(datos.fecha_nacimiento, oferta.periodo.fecha_corte_edad)
-    if (edad < EDAD_MINIMA || edad > EDAD_MAXIMA) {
-      errores.fecha_nacimiento = `La academia recibe alumnos de ${EDAD_MINIMA} a ${EDAD_MAXIMA} años.`
+    // Las edades salen de las categorías (editables en el panel), no de límites fijos:
+    // así entran, por ejemplo, los varones de 18 años en adelante de la noche.
+    if (!oferta.categorias.some((c) => edad >= c.edad_min && edad <= c.edad_max)) {
+      errores.fecha_nacimiento = `No hay una categoría para ${edad} años.`
     } else if (datos.sexo && categoriasPara(oferta.categorias, edad, datos.sexo).length === 0) {
       errores.sexo = 'No hay categoría disponible para esta edad.'
     }

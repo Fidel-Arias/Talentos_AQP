@@ -128,7 +128,16 @@ describe('InscripcionPage', () => {
 
     escribir('Fecha de nacimiento', '2024-01-01')
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(screen.getByText(/de 5 a 17 años/)).toBeInTheDocument()
+    expect(screen.getByText('No hay una categoría para 3 años.')).toBeInTheDocument()
+  })
+
+  it('acepta a un varón adulto en la categoría de la noche', async () => {
+    renderizar(<InscripcionPage />)
+    await screen.findByRole('heading', { name: 'Datos del alumno' })
+    escribir('Fecha de nacimiento', '1995-05-10')
+    fireEvent.click(screen.getByLabelText('Hombre'))
+    expect(screen.getByRole('status')).toHaveTextContent('Varones 18+')
+    expect(screen.queryByText(/No hay una categoría/)).not.toBeInTheDocument()
   })
 
   it('completa los pasos y muestra el resumen con el monto del servidor y la reserva', async () => {
