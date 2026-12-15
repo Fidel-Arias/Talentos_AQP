@@ -160,13 +160,15 @@ def obtener_oferta(db: Session) -> Oferta:
 def obtener_sugerencias(db: Session, fecha_nacimiento: date, sexo: Sexo) -> Sugerencias:
     periodo = _periodo(db)
     edad = edad_a_fecha(fecha_nacimiento, periodo.fecha_corte_edad)
-    categoria = next((c for c in repository.categorias(db) if admite(c, edad, sexo)), None)
-    if categoria is None:
-        return Sugerencias(edad=edad, categoria=None, franjas=[])
-    franjas = _franjas_con_cupos(db, periodo, repository.franjas_ofertadas(db, categoria.id))
+    # Las categorías pueden superponerse en edad (mañana y tarde): se ofrecen todas.
+    categorias = [c for c in repository.categorias(db) if admite(c, edad, sexo)]
+    if not categorias:
+        return Sugerencias(edad=edad, categorias=[], franjas=[])
+    ofertadas = repository.franjas_ofertadas(db, [c.id for c in categorias])
+    franjas = _franjas_con_cupos(db, periodo, ofertadas)
     return Sugerencias(
         edad=edad,
-        categoria=_categoria(categoria),
+        categorias=[_categoria(c) for c in categorias],
         franjas=[f for f in franjas if f.cupos_libres > 0],
     )
 
