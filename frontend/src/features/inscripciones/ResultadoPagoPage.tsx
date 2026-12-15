@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { formatoFecha, rangoHoras } from '../../lib/formato'
 import { useMisInscripciones } from './api'
 import BotonComprobante from './BotonComprobante'
+import EnlaceWhatsapp from './EnlaceWhatsapp'
 import OpcionesDePago from './OpcionesDePago'
 import { reservaVigente } from './estados'
 import type { Inscripcion } from './tipos'
@@ -63,10 +64,15 @@ function SinConfirmar({
     }
     if (!vigente) {
       return (
-        <p role="status">
-          Tu reserva venció y todavía no vemos el pago. Si te cobraron, comunícate con la academia y
-          te ayudaremos. No pagues otra vez.
-        </p>
+        <>
+          <p role="status">
+            Tu reserva venció y todavía no vemos el pago. Si te cobraron, comunícate con la academia
+            y te ayudaremos. No pagues otra vez.
+          </p>
+          <EnlaceWhatsapp
+            mensaje={`Hola, mi reserva de la inscripción ${i.codigo} venció y todavía no veo mi pago confirmado. Si me cobraron, ¿pueden ayudarme?`}
+          />
+        </>
       )
     }
     return (
@@ -153,9 +159,14 @@ export default function ResultadoPagoPage() {
         <SinConfirmar inscripcion={inscripcion} resultado={resultado} agotado={agotado} />
       )}
       {inscripcion?.estado === 'anulada' && (
-        <p role="status">
-          Esta inscripción fue anulada. Si te cobraron, comunícate con la academia.
-        </p>
+        <>
+          <p role="status">
+            Esta inscripción fue anulada. Si te cobraron, comunícate con la academia.
+          </p>
+          <EnlaceWhatsapp
+            mensaje={`Hola, mi inscripción ${inscripcion.codigo} figura anulada. Si me cobraron, ¿pueden ayudarme?`}
+          />
+        </>
       )}
       <p>
         <Link to="/mis-inscripciones">Ver mis inscripciones</Link>

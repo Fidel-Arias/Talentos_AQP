@@ -15,6 +15,7 @@ import { categoriasPara, edadAFecha, nombresCategorias } from './categoria'
 import { TEXTO_CONSENTIMIENTO, VERSION_CONSENTIMIENTO } from './consentimiento'
 import ContadorReserva from './ContadorReserva'
 import type { Franja, Inscripcion, Nivel, Oferta, Parentesco, Plan, Sexo } from './tipos'
+import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
 import OpcionesDePago from './OpcionesDePago'
 
@@ -71,6 +72,10 @@ function AvisoError({ error }: { error: ErrorInscripcion | null }) {
       <p>{error.mensaje}</p>
       {error.accion === 'mis_inscripciones' && (
         <Link to="/mis-inscripciones">Ver mis inscripciones</Link>
+      )}
+      {/* Mensaje genérico: no lleva el DNI ni ningún dato del menor. */}
+      {error.accion === 'contactar' && (
+        <EnlaceWhatsapp mensaje="Hola, tuve un problema al inscribir a un alumno en la web de Talentos AQP y necesito ayuda." />
       )}
     </div>
   )

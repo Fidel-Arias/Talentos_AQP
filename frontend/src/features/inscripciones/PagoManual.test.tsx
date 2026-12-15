@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { inscripcionesApi } from './api'
 import PagoManual from './PagoManual'
-import type { DatosPagoManual, Inscripcion } from './tipos'
+import type { DatosPagoManual, Inscripcion, Sitio } from './tipos'
 
 const INSCRIPCION = {
   id: 7,
@@ -98,5 +98,60 @@ describe('PagoManual', () => {
     renderizar(true)
     expect((await screen.findByText('900000000')).closest('details')).toHaveAttribute('open')
     expect(screen.getByText('Cómo pagar: Yape o transferencia')).toBeInTheDocument()
+  })
+})
+
+const SITIO: Sitio = { whatsapp: '51900000000', pago_en_linea: true, pago_manual: true }
+const textoDe = (enlace: HTMLElement) =>
+  new URL(enlace.getAttribute('href')!).searchParams.get('text')
+
+describe('PagoManual: voucher por WhatsApp', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('ofrece enviar el voucher con el código y el monto, sin datos del menor', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
+      ...VACIO,
+      yape: '900000000',
+    })
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    renderizar(true)
+
+    const enlace = await screen.findByRole('link', { name: 'Enviar voucher por WhatsApp' })
+    expect(enlace.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/51900000000\?text=/)
+    const mensaje = textoDe(enlace)
+    expect(mensaje).toMatch(/^Hola/)
+    expect(mensaje).toContain('INS-0007')
+    expect(mensaje).toContain('S/ 210.00')
+    expect(mensaje).not.toMatch(/Ana|Pérez|DNI|7•/)
+    expect(enlace.closest('details')).not.toBeNull()
+  })
+
+  it('recuerda adjuntar la captura porque el enlace no puede hacerlo', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
+      ...VACIO,
+      yape: '900000000',
+    })
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    renderizar(true)
+
+    await screen.findByRole('link', { name: 'Enviar voucher por WhatsApp' })
+    expect(screen.getByText(/adjunta la captura/i)).toBeInTheDocument()
+  })
+
+  it('sin número de WhatsApp queda como antes', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
+      ...VACIO,
+      yape: '900000000',
+    })
+    const pedir = vi
+      .spyOn(inscripcionesApi, 'obtenerSitio')
+      .mockResolvedValue({ ...SITIO, whatsapp: null })
+    renderizar(true)
+
+    await screen.findByText('900000000')
+    await vi.waitFor(() => expect(pedir).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.queryByText(/adjunta la captura/i)).toBeNull()
   })
 })

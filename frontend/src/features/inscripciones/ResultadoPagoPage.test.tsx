@@ -7,7 +7,7 @@ import { inscripcionesApi } from './api'
 import { apiSimulada, reiniciarSimulacion } from './mocks/api'
 import { BotonPagar } from './InscripcionPage'
 import ResultadoPagoPage from './ResultadoPagoPage'
-import type { EstadoInscripcion, Inscripcion } from './tipos'
+import type { EstadoInscripcion, Inscripcion, Sitio } from './tipos'
 
 // VG-9: página de retorno de Mercado Pago. El resultado de la URL nunca prueba el pago:
 // el estado que se muestra sale de la inscripción en el backend (la confirmación llega por webhook).
@@ -306,5 +306,56 @@ describe('Resultado del pago: sin pago en línea', () => {
 
     expect(await screen.findByText('900000000')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Pagar/ })).toBeNull()
+  })
+})
+
+describe('Resultado del pago: contacto por WhatsApp', () => {
+  const SITIO: Sitio = { whatsapp: '51900000000', pago_en_linea: true, pago_manual: true }
+  const textoDe = (enlace: HTMLElement) =>
+    new URL(enlace.getAttribute('href')!).searchParams.get('text')
+
+  it('con la reserva vencida y sin pago visible ofrece escribir con el código', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    lista(inscripcion('vencida', -5))
+    renderizar('/pago/pendiente?external_reference=7')
+    await screen.findByText(/confirmando tu pago/i)
+
+    await avanzar(61_000)
+
+    const estado = await estadoVisible()
+    expect(estado).toHaveTextContent(/comunícate con la academia/i)
+    const enlace = await screen.findByRole('link', { name: 'Escribir por WhatsApp' })
+    expect(textoDe(enlace)).toContain('INS-0007')
+    expect(textoDe(enlace)).not.toMatch(/Ana|Pérez/)
+  })
+
+  it('con la inscripción anulada ofrece escribir con el código', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    lista(inscripcion('anulada'))
+    renderizar('/pago/error?external_reference=7')
+
+    expect(await screen.findByText(/fue anulada/)).toBeInTheDocument()
+    const enlace = await screen.findByRole('link', { name: 'Escribir por WhatsApp' })
+    expect(textoDe(enlace)).toContain('INS-0007')
+  })
+
+  it('con la reserva vencida y el error no dice "comunícate" y no ofrece el contacto', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
+    lista(inscripcion('vencida', -5))
+    renderizar('/pago/error?external_reference=7')
+
+    await screen.findByText(/tu reserva venció/)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('link', { name: 'Escribir por WhatsApp' })).toBeNull()
+  })
+
+  it('sin número de WhatsApp los avisos quedan como antes', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue({ ...SITIO, whatsapp: null })
+    lista(inscripcion('anulada'))
+    renderizar('/pago/error?external_reference=7')
+
+    await screen.findByText(/fue anulada/)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('link', { name: 'Escribir por WhatsApp' })).toBeNull()
   })
 })

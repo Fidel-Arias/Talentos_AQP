@@ -321,6 +321,14 @@ class CanchaAdmin(BaseModel):
     activa: bool
 
 
+class Sitio(BaseModel):
+    """Público: contacto y formas de pago que ofrece el sitio. Sin datos de pago ni secretos."""
+
+    whatsapp: str | None
+    pago_en_linea: bool
+    pago_manual: bool
+
+
 class PagoManualDatos(BaseModel):
     """Dónde yapear o transferir (RF-11). ``None`` = no configurado en el servidor."""
 
