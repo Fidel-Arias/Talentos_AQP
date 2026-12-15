@@ -8,7 +8,17 @@ Todo corre con Docker Compose en un solo VPS (2 núcleos / 4 GB alcanza):
 | `api` | `backend/Dockerfile.prod` (FastAPI + uvicorn) | Aplica migraciones al arrancar y atiende la API | ninguno |
 | `db` | `postgres:16-alpine` | Base de datos (volumen `db_data`) | ninguno |
 
-Archivos: `docker-compose.prod.yml`, `deploy/Caddyfile`, `docker.env.example`, `deploy/backup.sh`.
+Archivos: `docker-compose.prod.yml`, `deploy/Caddyfile`, `docker.env.example`, `deploy/instalar.sh`, `deploy/backup.sh`.
+
+## Vía rápida
+
+Con el DNS ya apuntando al VPS y el proyecto en `/opt/talentos`:
+
+```bash
+cd /opt/talentos && sh deploy/instalar.sh
+```
+
+El script instala Docker, abre el firewall, crea `.env` con la contraseña de BD y `JWT_SECRET` aleatorios (solo pide el correo para Let's Encrypt), revisa el DNS y levanta todo. Luego completa las claves de Mercado Pago en `.env` y crea el admin (paso 6). Los pasos manuales equivalentes están abajo.
 
 ## 1. DNS (en el panel donde compraste el dominio)
 
@@ -37,7 +47,15 @@ Con Git (recomendado, para actualizar después con `git pull`):
 git clone -b main git@github.com:Fidel-Arias/Talentos_AQP.git /opt/talentos
 ```
 
-O sube el zip y descomprímelo en `/opt/talentos`.
+O sube el zip desde tu PC y descomprímelo:
+
+```bash
+# En tu PC
+scp talentos-aqp-produccion.zip root@IP_DEL_VPS:/opt/
+# En el VPS
+apt-get update && apt-get install -y unzip
+cd /opt && unzip talentos-aqp-produccion.zip   # crea /opt/talentos
+```
 
 ## 4. Configurar `.env`
 
