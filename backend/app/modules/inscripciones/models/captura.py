@@ -41,7 +41,7 @@ class CapturaPago(IdMixin, Base):
     )
     subida_por: Mapped[int] = mapped_column(BigInteger, ForeignKey("usuarios.id"))
     # Imagen re-codificada, sin metadatos. Diferida: los listados nunca la cargan.
-    contenido: Mapped[bytes] = deferred(mapped_column(LargeBinary))
+    contenido: Mapped[bytes] = deferred(mapped_column(LargeBinary, nullable=False))
     tipo_mime: Mapped[str] = mapped_column(String(20))
     tamano_bytes: Mapped[int] = mapped_column(Integer)
     # SHA-256 del archivo original: el panel avisa si la misma imagen está en otra inscripción.
