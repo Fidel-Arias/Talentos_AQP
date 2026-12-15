@@ -415,10 +415,18 @@ small.error {
   align-items: center;
 }
 
-.portada img {
-  display: block;
-  width: 100%;
-  border-radius: var(--radio);
+/* Escudo grande solo en pantallas anchas; en celular ya está en la cabecera */
+.escudo-portada {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .escudo-portada {
+    display: block;
+    justify-self: center;
+    width: auto;
+    max-height: 360px;
+  }
 }
 
 .portada h1 {
