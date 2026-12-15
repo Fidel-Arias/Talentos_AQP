@@ -49,7 +49,7 @@ Las decisiones de arquitectura, tecnología y presupuesto del sistema integral e
 | 3. Diseño de datos | [03-diseno-datos.md](03-diseno-datos.md) | Borrador v0.2, auditado (sección 13) |
 | 4. Diseño de interfaces | [04-diseno-interfaces.md](04-diseno-interfaces.md) | v0.3: alcance de la Entrega 1 y auditoría del diseño visual (VG-31). Falta validar con el propietario |
 | 5. Diseño para IA | — | No aplica (opcional en el libro) |
-| 6. Implementación | [06-implementacion.md](06-implementacion.md) | En curso: 8 de 10 historias completas (74 % de los puntos); VG-9 y VG-24 avanzadas, sin cerrar |
-| 7. Seguimiento y control | [07-seguimiento-control.md](07-seguimiento-control.md) | Corte 2 parcial (15-dic): 74 % completo; falta desplegar, probar el pago en línea y datos del cliente |
+| 6. Implementación | [06-implementacion.md](06-implementacion.md) | En curso: 8 de 10 historias completas (74 % de los puntos); VG-9 y VG-24 en producción, pendientes de la cuenta de Mercado Pago de la academia |
+| 7. Seguimiento y control | [07-seguimiento-control.md](07-seguimiento-control.md) | Corte 2 parcial (15-dic): 74 % completo; pago probado. Falta bloquear los pagos de prueba y datos del cliente |
 
 Fase 3 (Informe Final): por iniciar.

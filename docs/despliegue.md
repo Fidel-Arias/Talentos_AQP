@@ -120,6 +120,24 @@ El pago en línea se activa solo cuando `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` 
 
 Sin el webhook, las familias pagan pero la matrícula **no** se confirma. Las URL de retorno salen de `DOMINIO`.
 
+### Probar con credenciales de prueba
+
+> ⚠️ Con credenciales de prueba en producción, cualquiera puede matricularse gratis con una tarjeta de prueba. Antes de empezar, desmarca **Inscripciones abiertas** en el panel. Al terminar, vacía `MP_ACCESS_TOKEN` y aplica el cambio.
+
+1. Registra la misma URL en la pestaña **Modo de prueba** del webhook: cada modo tiene la suya.
+2. Usa **Simular notificación**. Debe responder 200.
+3. Paga desde una ventana de incógnito, con un correo distinto al de la cuenta que cobra. Usa una [tarjeta de prueba](https://www.mercadopago.com.pe/developers/es/docs/your-integrations/test/cards), el titular `APRO` y el documento `123456789`. El titular decide el resultado: `APRO` aprueba, `OTHE` rechaza y `CONT` deja el pago pendiente.
+
+| Respuesta del webhook | Qué revisar |
+|---|---|
+| 200 | Aviso recibido. **No** significa que el pago se aprobó |
+| 401 | `MP_WEBHOOK_SECRET` no es la clave secreta de esa aplicación |
+| 404, 307 o 308 | La URL: sin `http`, sin `www` y sin barra final |
+| 502 | Si el aviso no aparece en `docker compose -f docker-compose.prod.yml logs api`, la URL es incorrecta. Si aparece, falló la consulta a Mercado Pago |
+| 503 | Falta `MP_ACCESS_TOKEN` o `MP_WEBHOOK_SECRET` |
+
+El correo que pide el formulario de pago lo usa Mercado Pago para enviar su propio comprobante. El sistema todavía no envía correos (VG-27).
+
 ## Actualizar a una nueva versión
 
 ```bash
