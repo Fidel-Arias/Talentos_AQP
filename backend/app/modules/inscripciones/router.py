@@ -10,7 +10,7 @@ from app.db.session import DbSession
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
-from app.modules.inscripciones import pago_service, periodo_service, service
+from app.modules.inscripciones import comprobante_service, pago_service, periodo_service, service
 from app.modules.inscripciones.comprobante import datos_de_ejemplo, generar_comprobante_pdf
 from app.modules.inscripciones.models.enums import Sexo
 from app.modules.inscripciones.pasarela import PasarelaPagos, obtener_pasarela
@@ -103,3 +103,11 @@ def comprobante_de_ejemplo() -> Response:
     """PDF con datos ficticios para revisar el diseño del comprobante."""
     datos = datos_de_ejemplo()
     return respuesta_pdf(generar_comprobante_pdf(datos), f"comprobante-{datos.codigo}.pdf")
+
+
+@router.get("/{inscripcion_id}/comprobante", response_class=Response)
+def comprobante(inscripcion_id: int, apoderado: ApoderadoDep, db: DbSession) -> Response:
+    """PDF del comprobante de una inscripción del apoderado. Si es de otro, 404; si está
+    vencida o anulada, 409."""
+    pdf, nombre = comprobante_service.comprobante_pdf(db, apoderado.usuario_id, inscripcion_id)
+    return respuesta_pdf(pdf, nombre)
