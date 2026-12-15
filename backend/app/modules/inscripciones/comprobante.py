@@ -4,8 +4,8 @@ Reemplaza al carnet digital en la Entrega 1 (diseño de interfaces, tabla 4-2, P
 apoderado lo descarga en el celular y lo presenta en la academia para recoger el carné.
 
 La generación no depende de la base de datos: recibe un ``DatosComprobante`` ya armado.
-El endpoint real (``GET /inscripciones/{id}/comprobante``) arma los datos desde la
-inscripción y verifica que sea del apoderado o de un admin.
+El endpoint real (``GET /inscripciones/{id}/comprobante``, en ``comprobante_service.py``)
+arma los datos desde la inscripción y verifica que sea del apoderado.
 
 Se usa ReportLab porque es Python puro (WeasyPrint necesita librerías del sistema en
 Docker). Con las fuentes estándar del PDF (Helvetica) se cubren tildes y la ñ.
