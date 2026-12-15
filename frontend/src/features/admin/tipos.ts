@@ -14,6 +14,8 @@ export interface PagoAdmin {
   numero_operacion: string | null
   fecha_operacion: string | null
   aprobado_en: string | null
+  mp_payment_id: string | null // número de pago en Mercado Pago
+  motivo_devolucion: string | null // por qué hay que devolverlo (pago por revisar)
 }
 
 export interface InscripcionAdmin extends Inscripcion {
@@ -21,6 +23,8 @@ export interface InscripcionAdmin extends Inscripcion {
   horario_id: number | null
   apoderado: { nombres: string; apellidos: string; correo: string; telefono: string | null }
   pago: PagoAdmin | null
+  /** Pagos aprobados que no se pueden aplicar y la secretaria debe revisar o devolver (VG-9). */
+  pagos_por_devolver: PagoAdmin[]
 }
 
 export interface PaginaInscripciones {

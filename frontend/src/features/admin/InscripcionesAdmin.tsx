@@ -169,7 +169,15 @@ export default function InscripcionesAdmin() {
                     {i.sede} · {rangoHoras(i.hora_inicio, i.hora_fin)}
                   </td>
                   <td>{i.nivel ?? '—'}</td>
-                  <td>{textoEstado(i)}</td>
+                  <td>
+                    {textoEstado(i)}
+                    {i.pagos_por_devolver.length > 0 && (
+                      <>
+                        <br />
+                        <strong className="chip chip-pendiente">Pago por revisar</strong>
+                      </>
+                    )}
+                  </td>
                   <td>
                     <Pago inscripcion={i} />
                   </td>

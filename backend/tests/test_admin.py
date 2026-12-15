@@ -1,5 +1,7 @@
 """Panel admin mínimo (VG-11): inscritos, pago manual, anulación, horario, tarifas y franjas."""
 
+import csv
+import io
 from collections.abc import Iterator
 from datetime import date, timedelta
 from typing import Any
@@ -152,7 +154,10 @@ def test_pago_manual_correcto(client: TestClient, admin: tuple[int, Cabecera]) -
         "numero_operacion": "12345678",
         "fecha_operacion": hoy_en_lima().isoformat(),
         "aprobado_en": datos["pago"]["aprobado_en"],
+        "mp_payment_id": None,
+        "motivo_devolucion": None,
     }
+    assert datos["pagos_por_devolver"] == []
     with SessionLocal() as db:
         pago = db.scalars(select(Pago)).one()
         codigo = db.scalar(text("SELECT codigo_carnet FROM inscripciones"))
@@ -371,6 +376,36 @@ def test_csv_sin_dni_por_defecto(client: TestClient, admin: tuple[int, Cabecera]
     ).content.decode("utf-8")
     assert "DNI" in con_dni.splitlines()[0]
     assert "71234512" in con_dni
+
+
+@pytest.mark.usefixtures("periodo")
+def test_csv_indica_el_estado_del_pago(client: TestClient, admin: tuple[int, Cabecera]) -> None:
+    pagada = _inscribir(client)
+    rechazada = _inscribir(client, dni="71234513")
+    sin_pago = _inscribir(client, dni="71234514")
+    r = client.post(
+        f"{ADMIN}/inscripciones/{pagada['id']}/pago-manual", json=_pago(), headers=admin[1]
+    )
+    assert r.status_code == 200
+    with SessionLocal() as db:
+        db.execute(
+            text(
+                "INSERT INTO pagos (inscripcion_id, medio, monto_centimos, estado, mp_payment_id)"
+                " VALUES (:i, 'tarjeta_pasarela', 21000, 'rechazado', '9001')"
+            ),
+            {"i": rechazada["id"]},
+        )
+        db.commit()
+
+    contenido = client.get(f"{ADMIN}/inscripciones.csv", headers=admin[1]).content.decode("utf-8")
+
+    filas = list(csv.reader(io.StringIO(contenido.lstrip("\ufeff"))))
+    columna = filas[0].index("Estado del pago")
+    assert filas[0][columna - 1] == "Medio de pago"
+    por_codigo = {f[0]: f for f in filas[1:]}
+    assert por_codigo[pagada["codigo"]][columna] == "aprobado"
+    assert por_codigo[rechazada["codigo"]][columna] == "rechazado"
+    assert por_codigo[sin_pago["codigo"]][columna] == ""
 
 
 # --- Tarifas y franjas (el catálogo no se borra entre tests: se restaura) ----------------

@@ -70,7 +70,7 @@ Completa como mínimo:
 - `ACME_EMAIL`: correo para avisos de Let's Encrypt.
 - `POSTGRES_PASSWORD`: `openssl rand -hex 24` (solo letras y números).
 - `JWT_SECRET`: `openssl rand -base64 48`.
-- `MP_ACCESS_TOKEN`, `MP_PUBLIC_KEY`, `MP_WEBHOOK_SECRET`: credenciales de producción de Mercado Pago.
+- `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`: credenciales de producción de Mercado Pago (paso 8). `MP_PUBLIC_KEY` no se usa con Checkout Pro; queda para Bricks (VG-15).
 
 `chmod 600 .env` para que solo root lo lea.
 
@@ -102,6 +102,21 @@ docker compose -f docker-compose.prod.yml exec api \
 ```
 
 La contraseña se pide por consola.
+
+## 8. Activar el pago en línea (Mercado Pago)
+
+Mientras `MP_ACCESS_TOKEN` esté vacío, el botón "Pagar" responde que el pago en línea no está disponible y el resto del sitio funciona igual.
+
+1. En [Tus integraciones](https://www.mercadopago.com.pe/developers/panel/app), con la cuenta **de la academia** (no la de un integrante), abre o crea la aplicación de Checkout Pro.
+2. En **Webhooks > Configurar notificaciones**, modo productivo, registra esta URL y marca solo el evento **Pagos**:
+
+   `https://talentosaqp.pe/api/v1/webhooks/mercadopago`
+
+3. Copia la **clave secreta** del webhook en `MP_WEBHOOK_SECRET` y el **Access Token** de producción en `MP_ACCESS_TOKEN`, dentro del `.env` del VPS.
+4. Aplica los cambios: `docker compose -f docker-compose.prod.yml up -d`.
+5. Haz una prueba con un pago real pequeño antes de anunciar el sitio y revisa que la inscripción pase a "Pagado, falta examen".
+
+Sin el webhook, las familias pagan pero la matrícula **no** se confirma. Las URL de retorno salen de `DOMINIO`.
 
 ## Actualizar a una nueva versión
 

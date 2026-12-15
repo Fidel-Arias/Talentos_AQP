@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     mp_access_token: str = ""
     mp_public_key: str = ""
     mp_webhook_secret: str = ""
+    # URL pública del sitio (sin "/" final): a donde Mercado Pago devuelve al apoderado.
+    url_publica: str = "http://localhost:5173"
 
     @model_validator(mode="after")
     def _validar_secretos(self) -> "Settings":
