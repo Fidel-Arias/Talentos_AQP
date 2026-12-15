@@ -78,6 +78,16 @@ describe('API real de inscripciones', () => {
     expect(preferencia.init_point).toContain('mercadopago')
   })
 
+  it('verifica el pago con POST a /pagos/verificar', async () => {
+    const fetch = responder({ id: 5, estado: 'pendiente_examen' })
+    const actualizada = await apiReal.verificarPago(5)
+    expect(llamada(fetch)).toMatchObject({
+      url: '/api/v1/inscripciones/5/pagos/verificar',
+      metodo: 'POST',
+    })
+    expect(actualizada.estado).toBe('pendiente_examen')
+  })
+
   it('traduce el error del backend', async () => {
     responder({ codigo: 'CUPO_AGOTADO', mensaje: 'La franja ya no tiene cupos disponibles.' }, 409)
     const error = await apiReal.listarInscripciones().catch((e: unknown) => e)

@@ -51,8 +51,14 @@ function renderizar(ruta: string) {
 const lista = (...i: Inscripcion[]) =>
   vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue(i)
 
+// Por defecto la verificación contra Mercado Pago falla: la página no debe depender de ella.
+let verificar: ReturnType<typeof vi.spyOn>
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
+  verificar = vi
+    .spyOn(inscripcionesApi, 'verificarPago')
+    .mockRejectedValue(new ErrorApi(502, { codigo: 'ERROR_PASARELA', mensaje: 'Falla' }))
 })
 
 afterEach(() => {
@@ -179,6 +185,77 @@ describe('Resultado del pago: espera de la confirmación', () => {
 
     expect(await estadoVisible()).toHaveTextContent(/comunícate con la academia/i)
     expect(screen.queryByRole('button', { name: /Pagar/ })).toBeNull()
+  })
+})
+
+describe('Resultado del pago: verificación contra Mercado Pago (respaldo del webhook)', () => {
+  it('verifica al llegar y luego cada 12 s, no cada 3 s', async () => {
+    lista(inscripcion('pendiente_pago', 120))
+    renderizar('/pago/exito?external_reference=7')
+    await screen.findByText(/confirmando tu pago/i)
+    await vi.waitFor(() => expect(verificar).toHaveBeenCalledTimes(1))
+    expect(verificar).toHaveBeenCalledWith(7)
+
+    await avanzar(6_000)
+    expect(verificar).toHaveBeenCalledTimes(1)
+    await avanzar(7_000)
+    expect(verificar).toHaveBeenCalledTimes(2)
+    await avanzar(12_000)
+    expect(verificar).toHaveBeenCalledTimes(3)
+  })
+
+  it('con la verificación fallando la página sigue consultando la lista y confirma', async () => {
+    vi.spyOn(inscripcionesApi, 'listarInscripciones')
+      .mockResolvedValueOnce([inscripcion('pendiente_pago')])
+      .mockResolvedValue([inscripcion('pendiente_examen')])
+    renderizar('/pago/pendiente?external_reference=7')
+    await screen.findByText(/confirmando tu pago/i)
+
+    await avanzar(3100)
+
+    expect(await screen.findByText('Pago confirmado')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('si la verificación confirma el pago, la página lo muestra y deja de verificar', async () => {
+    lista(inscripcion('pendiente_pago', 120))
+    verificar.mockResolvedValue(inscripcion('pendiente_examen'))
+    renderizar('/pago/exito?external_reference=7')
+
+    expect(await screen.findByText('Pago confirmado')).toBeInTheDocument()
+    const llamadas = verificar.mock.calls.length
+    await avanzar(40_000)
+    expect(verificar).toHaveBeenCalledTimes(llamadas)
+  })
+
+  it('deja de verificar a los 60 s', async () => {
+    lista(inscripcion('pendiente_pago', 120))
+    renderizar('/pago/exito?external_reference=7')
+    await screen.findByText(/confirmando tu pago/i)
+
+    await avanzar(61_000)
+    const llamadas = verificar.mock.calls.length
+    expect(llamadas).toBeLessThanOrEqual(6)
+    await avanzar(40_000)
+    expect(verificar).toHaveBeenCalledTimes(llamadas)
+  })
+
+  it('verifica también una inscripción vencida (pago tardío)', async () => {
+    lista(inscripcion('vencida', -5))
+    renderizar('/pago/exito?external_reference=7')
+    await vi.waitFor(() => expect(verificar).toHaveBeenCalledWith(7))
+  })
+
+  it('no verifica con el resultado error ni con la inscripción ya confirmada', async () => {
+    lista(inscripcion('pendiente_pago'))
+    const { unmount } = renderizar('/pago/error?external_reference=7')
+    await screen.findByRole('button', { name: /Pagar/ })
+    unmount()
+    lista(inscripcion('pendiente_examen'))
+    renderizar('/pago/exito?external_reference=7')
+    await screen.findByText('Pago confirmado')
+    await avanzar(15_000)
+    expect(verificar).not.toHaveBeenCalled()
   })
 })
 

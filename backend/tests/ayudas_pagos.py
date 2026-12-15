@@ -26,6 +26,7 @@ class PasarelaFalsa:
     def __init__(self) -> None:
         self.preferencias: list[SolicitudPreferencia] = []
         self.consultas: list[str] = []
+        self.busquedas: list[str] = []
         self.pagos: dict[str, PagoPasarela] = {}
         self.error: Exception | None = None
         # Para las pruebas de concurrencia: las consultas esperan a que lleguen todas.
@@ -44,6 +45,12 @@ class PasarelaFalsa:
         if self.error is not None:
             raise self.error
         return self.pagos.get(pago_id)
+
+    def buscar_pagos(self, referencia: str) -> list[PagoPasarela]:
+        self.busquedas.append(referencia)
+        if self.error is not None:
+            raise self.error
+        return [p for p in self.pagos.values() if p.referencia == referencia]
 
     def pago(
         self,

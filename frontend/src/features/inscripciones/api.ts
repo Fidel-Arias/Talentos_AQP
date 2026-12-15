@@ -28,6 +28,13 @@ export interface InscripcionesApi {
    * 503 PAGO_NO_DISPONIBLE, 502 ERROR_PASARELA.
    */
   iniciarPago(id: number): Promise<PreferenciaPago>
+  /**
+   * Consulta a Mercado Pago los pagos de la inscripción y los aplica (POST
+   * /inscripciones/{id}/pagos/verificar): respaldo si el webhook no llegó. Devuelve la
+   * inscripción actualizada. Errores: 429 DEMASIADOS_INTENTOS, 503 PAGO_NO_DISPONIBLE,
+   * 502 ERROR_PASARELA.
+   */
+  verificarPago(id: number): Promise<Inscripcion>
   /** Comprobante de matrícula en PDF (VG-10). Solo el dueño de la inscripción o un admin. */
   descargarComprobante(id: number): Promise<Blob>
   /** Yape y cuenta de la academia para el pago manual (RF-11). */
@@ -46,6 +53,7 @@ export const apiReal: InscripcionesApi = {
   crearInscripcion: (datos) => apiPost<Inscripcion>('/inscripciones', datos),
   listarInscripciones: () => apiGet<Inscripcion[]>('/inscripciones'),
   iniciarPago: (id) => apiPost<PreferenciaPago>(`/inscripciones/${id}/pagos`, {}),
+  verificarPago: (id) => apiPost<Inscripcion>(`/inscripciones/${id}/pagos/verificar`, {}),
   descargarComprobante: (id) => apiArchivo(`/inscripciones/${id}/comprobante`),
   obtenerDatosPagoManual: () => apiGet<DatosPagoManual>('/inscripciones/pago-manual'),
   obtenerSitio: () => apiGet<Sitio>('/inscripciones/sitio'),
@@ -127,5 +135,18 @@ export function useIniciarPago() {
     mutationFn: (id: number) => inscripcionesApi.iniciarPago(id),
     // Checkout Pro de Mercado Pago (VG-9): se sale de la aplicación para pagar.
     onSuccess: ({ init_point }) => window.location.assign(init_point),
+  })
+}
+
+/** "Ya pagué": verifica el pago en Mercado Pago y deja la lista con la inscripción al día. */
+export function useVerificarPago() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => inscripcionesApi.verificarPago(id),
+    onSuccess: (actualizada) => {
+      queryClient.setQueryData<Inscripcion[]>(claves.inscripciones, (lista) =>
+        lista?.map((i) => (i.id === actualizada.id ? actualizada : i)),
+      )
+    },
   })
 }

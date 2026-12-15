@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { formatoSoles, rangoHoras } from '../../lib/formato'
 import { useDatosPagoManual, useMisInscripciones } from './api'
 import BotonComprobante from './BotonComprobante'
+import BotonVerificarPago from './BotonVerificarPago'
 import ContadorReserva from './ContadorReserva'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { tieneComprobante, textoEstado } from './estados'
@@ -38,7 +39,11 @@ function AvisoYaPague({ codigo }: { codigo: string }) {
 }
 
 function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
+  const { data: pagoManual } = useDatosPagoManual()
   const pendiente = inscripcion.estado === 'pendiente_pago'
+  // Misma condición que el botón Pagar (OpcionesDePago): se asume pago en línea mientras carga.
+  const hayPagoEnLinea = !pagoManual || pagoManual.pago_en_linea
+  const porVerificar = (pendiente || inscripcion.estado === 'vencida') && hayPagoEnLinea
   return (
     <li className="tarjeta-inscripcion">
       <h2>
@@ -58,6 +63,7 @@ function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
           <OpcionesDePago inscripcion={inscripcion} />
         </>
       )}
+      {porVerificar && <BotonVerificarPago inscripcion={inscripcion} />}
       {inscripcion.estado === 'vencida' && (
         <>
           <AvisoYaPague codigo={inscripcion.codigo} />

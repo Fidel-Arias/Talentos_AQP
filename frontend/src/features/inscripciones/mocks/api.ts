@@ -223,6 +223,16 @@ export const apiSimulada: InscripcionesApi = {
     return { init_point: `/pago/exito?external_reference=${id}` }
   },
 
+  async verificarPago(id) {
+    await esperar()
+    const e = leer()
+    vencerReservas(e)
+    const inscripcion = e.inscripciones.find((i) => i.id === id)
+    if (!inscripcion) throw error(404, 'NO_ENCONTRADO', 'La inscripción no existe.')
+    // Sin Mercado Pago de verdad: iniciarPago ya confirma la inscripción en la simulación.
+    return structuredClone(publica(inscripcion))
+  },
+
   descargarComprobante() {
     // Con datos de ejemplo: el backend real arma el PDF desde la inscripción.
     return apiArchivo('/inscripciones/comprobante/ejemplo')
