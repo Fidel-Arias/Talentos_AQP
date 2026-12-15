@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.modules.auth.models import Rol, Usuario
+from app.modules.inscripciones import repository
 from app.modules.inscripciones.models import (
     Alumno,
     Cancha,
@@ -131,31 +132,123 @@ def _codigo() -> str:
 def test_catalogo_inicial(db: Session) -> None:
     assert set(db.scalars(select(Sede.nombre))) == {"Don Bosco", "Cayma"}
     assert db.scalar(select(func.count()).select_from(Cancha)) == 6
-    # Mañana: 3 franjas x 2 sedes. Tarde: 1 franja en Don Bosco (E-02).
-    assert db.scalar(select(func.count()).select_from(Franja)) == 7
-    assert db.scalar(select(func.count()).select_from(Horario)) == 14
+    # Mañana: 3 franjas x 2 sedes. Tarde: 3 en Don Bosco. Noche: 1 en Don Bosco.
+    assert db.scalar(select(func.count()).select_from(Franja)) == 10
+    assert db.scalar(select(func.count()).select_from(Horario)) == 20  # 2 por franja (LMV, MJS)
     assert list(db.scalars(select(Nivel.nombre).order_by(Nivel.orden))) == [
         "Básico",
         "Intermedio",
         "Avanzado",
     ]
-    senoritas = db.scalars(select(Categoria).where(Categoria.nombre == "Señoritas 13–17")).one()
-    assert (senoritas.edad_min, senoritas.edad_max, senoritas.sexo) == (13, 17, "F")
 
 
-def test_capacidad_360_en_la_manana_y_120_en_la_tarde(db: Session) -> None:
-    def capacidad(manana: bool) -> int | None:
+def test_categorias_iniciales_con_edades_y_sexo(db: Session) -> None:
+    filas = db.execute(
+        select(Categoria.nombre, Categoria.edad_min, Categoria.edad_max, Categoria.sexo)
+    )
+    assert {tuple(fila) for fila in filas} == {
+        ("Niños 6–9", 6, 9, None),
+        ("Niños 10–12", 10, 12, None),
+        ("Niños 6–11", 6, 11, None),
+        ("Señoritas 13–17", 13, 17, "F"),
+        ("Señoritas 12–14", 12, 14, "F"),
+        ("Señoritas 15–17", 15, 17, "F"),
+        ("Varones 18+", 18, 99, "M"),
+    }
+
+
+def test_franjas_iniciales_con_sus_horas(db: Session) -> None:
+    filas = db.execute(
+        select(Sede.nombre, Categoria.nombre, Franja.hora_inicio, Franja.hora_fin)
+        .join(Sede, Sede.id == Franja.sede_id)
+        .join(Categoria, Categoria.id == Franja.categoria_id)
+    )
+    manana = [
+        ("Señoritas 13–17", time(8), time(9, 30)),
+        ("Niños 6–9", time(9, 30), time(11)),
+        ("Niños 10–12", time(11), time(12, 30)),
+    ]
+    don_bosco = [
+        ("Niños 6–11", time(13, 30), time(15)),
+        ("Señoritas 12–14", time(15), time(16, 30)),
+        ("Señoritas 15–17", time(16, 30), time(18)),
+        ("Varones 18+", time(18), time(19, 30)),
+    ]
+    esperado = {("Don Bosco", *f) for f in manana + don_bosco} | {("Cayma", *f) for f in manana}
+    assert {tuple(fila) for fila in filas} == esperado
+
+
+def test_la_franja_de_varones_18_queda_inactiva_y_las_demas_activas(db: Session) -> None:
+    # Pendiente con el cliente: cómo se inscriben los adultos (consentimiento y edad del form).
+    filas = db.execute(
+        select(Categoria.nombre, Franja.activa).join(Categoria, Categoria.id == Franja.categoria_id)
+    ).all()
+    assert {nombre for nombre, activa in filas if not activa} == {"Varones 18+"}
+    assert sum(1 for _, activa in filas if activa) == 9
+
+
+def test_cupos_por_horario_30_en_la_manana_y_60_en_la_tarde_y_noche(db: Session) -> None:
+    filas = db.execute(
+        select(Franja.hora_inicio, Sede.nombre, func.sum(Cancha.capacidad))
+        .select_from(HorarioCancha)
+        .join(Cancha, Cancha.id == HorarioCancha.cancha_id)
+        .join(Horario, Horario.id == HorarioCancha.horario_id)
+        .join(Franja, Franja.id == Horario.franja_id)
+        .join(Sede, Sede.id == Franja.sede_id)
+        .group_by(Horario.id, Franja.hora_inicio, Sede.nombre)
+    ).all()
+    assert len(filas) == 20
+    for hora_inicio, _sede, cupos in filas:
+        assert cupos == (30 if hora_inicio < time(12) else 60)
+
+
+def test_capacidad_360_en_la_manana_360_en_la_tarde_y_120_en_la_noche(db: Session) -> None:
+    def capacidad(desde: time, hasta: time) -> int | None:
         return db.scalar(
             select(func.sum(Cancha.capacidad))
             .select_from(HorarioCancha)
             .join(Cancha, Cancha.id == HorarioCancha.cancha_id)
             .join(Horario, Horario.id == HorarioCancha.horario_id)
             .join(Franja, Franja.id == Horario.franja_id)
-            .where((Franja.hora_inicio < time(12)) if manana else (Franja.hora_inicio >= time(12)))
+            .where(Franja.hora_inicio >= desde, Franja.hora_inicio < hasta)
         )
 
-    assert capacidad(manana=True) == 360
-    assert capacidad(manana=False) == 120
+    # Mañana: 6 franjas x 2 horarios x 30. Tarde: 3 x 2 x 60. Noche: 1 x 2 x 60.
+    assert capacidad(time(0), time(12)) == 360
+    assert capacidad(time(12), time(18)) == 360
+    assert capacidad(time(18), time(23, 59)) == 120
+
+
+def test_el_catalogo_no_pone_una_cancha_en_dos_franjas_a_la_vez(db: Session) -> None:
+    filas = db.execute(
+        select(
+            Franja.id,
+            Horario.grupo_dias_id,
+            HorarioCancha.cancha_id,
+            Franja.hora_inicio,
+            Franja.hora_fin,
+        )
+        .join(Horario, Horario.franja_id == Franja.id)
+        .join(HorarioCancha, HorarioCancha.horario_id == Horario.id)
+    ).all()
+    assert len(filas) > 0
+    # Comprobación aparte de la consulta del panel, también con las franjas inactivas
+    # (para que activar Varones 18+ no cree choques): se cruzan si cada una empieza antes de
+    # que termine la otra; terminar y empezar a la misma hora no es cruzarse.
+    cruces = [
+        (a, b)
+        for i, a in enumerate(filas)
+        for b in filas[i + 1 :]
+        if a.id != b.id
+        and a.grupo_dias_id == b.grupo_dias_id
+        and a.cancha_id == b.cancha_id
+        and a.hora_inicio < b.hora_fin
+        and b.hora_inicio < a.hora_fin
+    ]
+    assert cruces == []
+    # Lo mismo con la consulta que usa el panel.
+    for franja_id in db.scalars(select(Franja.id)):
+        assert repository.choque_de_cancha(db, franja_id) is None
 
 
 def test_canchas_del_horario_son_de_su_sede(db: Session) -> None:

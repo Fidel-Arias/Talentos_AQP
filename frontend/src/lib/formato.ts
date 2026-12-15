@@ -87,3 +87,12 @@ export function formatoFechaHora(isoInstante: string): string {
   )
   return `${formatoFecha(`${partes.year}-${partes.month}-${partes.day}`)}, ${partes.hour}:${partes.minute}`
 }
+
+/** "Lunes, miércoles y viernes" → "Lun-Mié-Vie" */
+export function diasCortos(nombre: string): string {
+  return nombre
+    .replace(' y ', ', ')
+    .split(', ')
+    .map((d) => d.charAt(0).toUpperCase() + d.slice(1, 3))
+    .join('-')
+}

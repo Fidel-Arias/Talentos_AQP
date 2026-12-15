@@ -112,6 +112,8 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | C-12 | 15-dic | Alcance | El pago en línea excluye el **efectivo** en agentes y cajeros | Puede tardar más que los 30 minutos de la reserva | La familia paga con Yape o tarjeta | PR #25, VG-9 |
 | C-13 | 15-dic | Costo ⚠️ | El VPS en uso muestra 1 CPU y unos 4 GB, no los 3 vCPU y 6 GB de C-07 | Sin explicación todavía | Alcanza para la carga actual. Verificar el plan contratado y su costo | VG-24 |
 | C-14 | 15-dic | Gestión | Despliegue automático al mezclar en `main` | Los despliegues a mano dependían de una sola persona | Todo lo que llegue a `main` va a producción: hay que proteger la rama | VG-24 |
+| C-15 | 15-dic | Alcance | El apoderado **elige el nivel** al matricular y los cupos se cuentan por grupo de días. Antes lo definía solo el examen (RF-06) | Pedido del cliente (E-03.6) | La inscripción nace con horario. El examen puede corregirlo | PR #38 |
+| C-16 | 15-dic | Alcance | Horarios oficiales de los afiches, editables desde el panel | Afiches de la academia (E-03) | 720 cupos en la oferta. Varones 18+ queda inactiva: falta su consentimiento (P-29) | PR #38, VG-12 |
 
 ---
 

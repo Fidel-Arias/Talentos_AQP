@@ -93,6 +93,12 @@ class HorarioInvalido(ErrorDominio):
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class NivelSinHorario(ErrorDominio):
+    codigo = "NIVEL_SIN_HORARIO"
+    mensaje = "Ese nivel no entrena en la franja elegida. Elige otro nivel u otra franja."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class PeriodoInvalido(ErrorDominio):
     codigo = "PERIODO_INVALIDO"
     mensaje = "Las fechas del periodo no son válidas."
@@ -114,6 +120,17 @@ class ReservaVencida(ErrorDominio):
 class CategoriaIncompatible(ErrorDominio):
     codigo = "CATEGORIA_INCOMPATIBLE"
     mensaje = "La franja elegida no corresponde a la categoría del alumno."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+class MayorDeEdad(ErrorDominio):
+    """Adultos: pendiente con el cliente cómo se inscriben (consentimiento propio)."""
+
+    codigo = "MAYOR_DE_EDAD"
+    mensaje = (
+        "Por ahora las inscripciones por la web son solo para menores de 18 años."
+        " Comunícate con la academia para inscribirte."
+    )
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 

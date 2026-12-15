@@ -45,6 +45,7 @@ describe('API real de inscripciones', () => {
         sexo: 'F',
       },
       franja_id: 1,
+      nivel_id: 1,
       plan: 'mensual',
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     }

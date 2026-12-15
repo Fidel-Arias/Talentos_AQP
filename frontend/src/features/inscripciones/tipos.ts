@@ -4,7 +4,7 @@
 // Montos en céntimos (INTEGER) y horas "HH:MM" en hora de Lima.
 
 export type Sexo = 'F' | 'M'
-export type Turno = 'manana' | 'tarde'
+export type Turno = 'manana' | 'tarde' | 'noche'
 
 export interface Periodo {
   nombre: string // "2027"
@@ -50,6 +50,14 @@ export interface Franja {
   hora_inicio: string // "08:00"
   hora_fin: string
   turno: Turno
+  cupos_libres: number // de toda la franja
+  /** Grupos de días de la franja. El nivel elegido decide cuál le toca y su cupo. */
+  horarios: HorarioFranja[]
+}
+
+export interface HorarioFranja {
+  id: number
+  dias: { codigo: string; nombre: string }
   cupos_libres: number
 }
 
@@ -89,6 +97,7 @@ export interface AlumnoNuevo {
 export interface NuevaInscripcion {
   alumno: AlumnoNuevo
   franja_id: number
+  nivel_id: number
   plan: Plan
   consentimiento: {
     parentesco: Parentesco
