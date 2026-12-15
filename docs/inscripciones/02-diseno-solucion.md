@@ -322,6 +322,8 @@ El diagrama anterior describe el formulario embebido. En la Entrega 1 cambian es
 | Notificaciones fuera de orden | Un pago aprobado o por devolver no vuelve a un estado anterior | Mercado Pago no garantiza el orden |
 | Pago que no se puede aplicar | Queda `por_devolver` y el panel admin lo muestra como "Pago por revisar" | Sin cupo, monto distinto, segundo pago o inscripción anulada. La regla final depende de VG-12 |
 | Página de retorno | Muestra el estado de la inscripción, no el que trae la URL | La URL la puede escribir cualquiera |
+| Contracargo, reembolso o disputa | El pago sigue `aprobado` con un motivo y el panel lo muestra como "Pago por revisar". La matrícula no se anula sola | La academia decide. La gestión completa es VG-28 |
+| Límites | 5 intentos de pago por minuto por usuario; la conexión a la base se libera antes de llamar a Mercado Pago; 1 MB por petición en Caddy y 64 KB en el webhook, cuyo cuerpo solo se lee con la firma ya verificada | Evita que una cuenta o un anónimo detenga el sitio |
 
 Códigos nuevos: `PAGO_NO_DISPONIBLE` (503), `ERROR_PASARELA` (502) y `FIRMA_INVALIDA` (401).
 
