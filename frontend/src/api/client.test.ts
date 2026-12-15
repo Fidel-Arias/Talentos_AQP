@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { apiGet, ErrorApi, fijarSesion, type RespuestaToken } from './client'
+import { apiGet, ErrorApi, fijarSesion, puedeHaberSesion, type RespuestaToken } from './client'
 
 function sesion(token: string): RespuestaToken {
   return {
@@ -69,5 +69,16 @@ describe('cliente de la API', () => {
     expect(error).toBeInstanceOf(ErrorApi)
     expect((error as ErrorApi).status).toBe(401)
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('marca de sesión', () => {
+  it('se guarda al iniciar sesión y se borra al cerrarla, sin guardar el token', () => {
+    fijarSesion(sesion('token-secreto'))
+    expect(puedeHaberSesion()).toBe(true)
+    expect(JSON.stringify({ ...localStorage })).not.toContain('token-secreto')
+
+    fijarSesion(null)
+    expect(puedeHaberSesion()).toBe(false)
   })
 })
