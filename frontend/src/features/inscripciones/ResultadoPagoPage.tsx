@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { formatoFecha, rangoHoras } from '../../lib/formato'
-import { useMisInscripciones } from './api'
+import { useMisInscripciones, useVerificarPago } from './api'
 import BotonComprobante from './BotonComprobante'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import OpcionesDePago from './OpcionesDePago'
@@ -14,6 +14,8 @@ import type { Inscripcion } from './tipos'
 
 const CADA_MS = 3_000
 const MAXIMO_MS = 60_000
+// El respaldo del webhook consulta a Mercado Pago, con un límite de 10 por minuto en el backend.
+const VERIFICAR_CADA_MS = 12_000
 
 function Confirmada({ inscripcion: i }: { inscripcion: Inscripcion }) {
   const examen = i.estado === 'pendiente_examen'
@@ -126,11 +128,27 @@ export default function ResultadoPagoPage() {
     return estado === 'pendiente_pago' || estado === 'vencida' ? CADA_MS : false
   })
   const inscripcion = buscar(inscripciones, referencia)
+  const { mutate: verificar } = useVerificarPago()
 
   useEffect(() => {
     const id = setTimeout(() => setAgotado(true), MAXIMO_MS)
     return () => clearTimeout(id)
   }, [])
+
+  // Respaldo del webhook: al llegar y luego cada 12 s se pregunta a Mercado Pago por el pago.
+  // Un error de la verificación no se muestra: la consulta de la lista sigue su curso.
+  const verificarId =
+    (resultado === 'exito' || resultado === 'pendiente') &&
+    (inscripcion?.estado === 'pendiente_pago' || inscripcion?.estado === 'vencida') &&
+    !agotado
+      ? inscripcion.id
+      : null
+  useEffect(() => {
+    if (verificarId === null) return
+    verificar(verificarId)
+    const id = setInterval(() => verificar(verificarId), VERIFICAR_CADA_MS)
+    return () => clearInterval(id)
+  }, [verificarId, verificar])
 
   const confirmada =
     inscripcion && ['pendiente_examen', 'matriculada', 'en_revision'].includes(inscripcion.estado)

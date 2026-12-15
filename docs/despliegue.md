@@ -120,6 +120,8 @@ El pago en línea se activa solo cuando `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` 
 
 Sin el webhook, las familias pagan pero la matrícula **no** se confirma. Las URL de retorno salen de `DOMINIO`.
 
+**Respaldo si el webhook falla.** La preferencia de pago ahora envía `notification_url` (solo con `DOMINIO` en https), y la web verifica el pago por su cuenta: la página a la que vuelve la familia consulta a Mercado Pago al llegar y cada ~12 s, y Mis inscripciones tiene el botón **Ya pagué: actualizar estado**. Así, un webhook perdido ya no deja una matrícula pagada como pendiente. Aun así, **mantén el webhook configurado en el panel**: es la vía principal y cubre a quien cierra la ventana antes de volver.
+
 ### Probar con credenciales de prueba
 
 > ⚠️ Con credenciales de prueba en producción, cualquiera puede matricularse gratis con una tarjeta de prueba. Antes de empezar, desmarca **Inscripciones abiertas** en el panel. Al terminar, vacía `MP_ACCESS_TOKEN` y aplica el cambio.
@@ -135,6 +137,8 @@ Sin el webhook, las familias pagan pero la matrícula **no** se confirma. Las UR
 | 404, 307 o 308 | La URL: sin `http`, sin `www` y sin barra final |
 | 502 | Si el aviso no aparece en `docker compose -f docker-compose.prod.yml logs api`, la URL es incorrecta. Si aparece, falló la consulta a Mercado Pago |
 | 503 | Falta `MP_ACCESS_TOKEN` o `MP_WEBHOOK_SECRET` |
+
+**Pago aprobado en Mercado Pago pero la inscripción sigue pendiente.** Pide a la familia pulsar **Ya pagué: actualizar estado** en Mis inscripciones. Si no cambia, revisa `docker compose -f docker-compose.prod.yml logs api | grep -i webhook`: un 401 indica `MP_WEBHOOK_SECRET` incorrecto. Comprueba también que la URL del panel sea exactamente `https://talentosaqp.pe/api/v1/webhooks/mercadopago`: con `www` responde 301 y Mercado Pago no sigue redirecciones.
 
 El correo que pide el formulario de pago lo usa Mercado Pago para enviar su propio comprobante. El sistema todavía no envía correos (VG-27).
 
