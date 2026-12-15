@@ -8,7 +8,7 @@ from app.db.session import DbSession
 from app.modules.auth.dependencies import require_role
 from app.modules.auth.models import Rol
 from app.modules.auth.seguridad import ClaimsAcceso
-from app.modules.inscripciones import admin_service
+from app.modules.inscripciones import admin_service, periodo_service
 from app.modules.inscripciones.models.enums import EstadoInscripcion
 from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
@@ -18,6 +18,8 @@ from app.modules.inscripciones.schemas import (
     InscripcionAdmin,
     PaginaInscripciones,
     PagoManualEntrada,
+    PeriodoAdmin,
+    PeriodoEntrada,
     TarifaAdmin,
     TarifaEntrada,
 )
@@ -117,3 +119,15 @@ def franjas(db: DbSession) -> list[FranjaAdminRespuesta]:
 def cambiar_franja(franja_id: int, datos: FranjaEntrada, db: DbSession) -> FranjaAdminRespuesta:
     """Activa o desactiva una franja en la oferta."""
     return admin_service.cambiar_franja(db, franja_id, datos.activa)
+
+
+@router.get("/periodo")
+def periodo(db: DbSession) -> PeriodoAdmin:
+    """El periodo vigente: fechas y si las inscripciones están abiertas."""
+    return periodo_service.obtener_periodo(db)
+
+
+@router.patch("/periodo")
+def cambiar_periodo(datos: PeriodoEntrada, db: DbSession) -> PeriodoAdmin:
+    """Cambia fechas y apertura del periodo; mueve el primer día de las inscripciones activas."""
+    return periodo_service.cambiar_periodo(db, datos)

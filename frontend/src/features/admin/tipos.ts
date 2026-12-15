@@ -56,6 +56,22 @@ export interface Tarifa {
   vigente_hasta: string | null
 }
 
+/** GET/PATCH /inscripciones/admin/periodo */
+export interface Periodo {
+  id: number
+  nombre: string
+  fecha_inicio_clases: string
+  fecha_corte_edad: string
+  fecha_fin: string
+  minutos_reserva: number
+  inscripciones_abiertas: boolean
+}
+
+export type CambioPeriodo = Pick<
+  Periodo,
+  'fecha_inicio_clases' | 'fecha_corte_edad' | 'fecha_fin' | 'inscripciones_abiertas'
+>
+
 export interface NuevaTarifa {
   concepto: Concepto
   monto_centimos: number
