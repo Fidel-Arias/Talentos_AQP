@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } fr
 import { useSesion } from '../features/auth/sesion'
 import { useSitio } from '../features/inscripciones/api'
 import EnlaceWhatsapp from '../features/inscripciones/EnlaceWhatsapp'
+import WhatsappFlotante from '../features/inscripciones/WhatsappFlotante'
 
 // Título de la pestaña según la página (sin prefijo técnico ni nombres de ruta).
 const TITULOS: [string, string][] = [
@@ -181,6 +182,8 @@ export default function Layout() {
         <Outlet />
       </main>
       <Pie />
+      {/* En el panel trabaja la academia: no necesita escribirse a sí misma. */}
+      {!pathname.startsWith('/admin') && <WhatsappFlotante />}
     </>
   )
 }

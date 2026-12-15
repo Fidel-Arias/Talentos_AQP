@@ -9,7 +9,7 @@ Sistema web para una academia de vóley (Arequipa, Perú). Trabajo real para un 
 - Backend: FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL. Frontend: React + Vite + TypeScript.
 - Monolito modular: `backend/app/modules/{auth,alumnos,horarios,pagos}`, cada uno con router → service → repository.
 - Auth: Google OAuth 2.0 (Authorization Code + PKCE) **y** correo + contraseña (Argon2id). Access JWT corto; refresh token opaco en cookie httpOnly, guardado hasheado en tabla `sesiones`, con rotación.
-- Pagos: **solo Mercado Pago**. Entrega 1: **Checkout Pro** (redirección; Yape o tarjeta) + pago manual (Yape directo o transferencia). Versión 2: Card Payment Brick y tarjetas guardadas vía Customers (VG-15). Nunca guardar ni loguear datos de tarjeta ni el código de Yape. Webhooks con firma verificada e idempotentes.
+- Pagos: **solo Yape directo** (decisión del cliente, 15-dic-2026, por la comisión de Mercado Pago): la familia escanea el QR o yapea al número, envía la captura por WhatsApp y la academia registra el pago en el panel. El código de Mercado Pago (Checkout Pro y webhook) sigue en el repo, **apagado**: se activa solo si hay `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET`. Nunca guardar ni loguear datos de tarjeta ni el código de Yape. Webhooks con firma verificada e idempotentes.
 - Plazo: la Entrega 1 se entrega el **15-dic-2026**. Backlog y responsables en Jira (proyecto VG).
 - Moneda: PEN. Zona horaria: America/Lima.
 
