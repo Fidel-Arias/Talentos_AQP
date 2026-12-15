@@ -141,6 +141,9 @@ export const apiPost = <T>(ruta: string, cuerpo?: unknown) =>
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   })
 
+export const apiPatch = <T>(ruta: string, cuerpo: unknown) =>
+  api<T>(ruta, { method: 'PATCH', body: JSON.stringify(cuerpo) })
+
 /** GET de un archivo (por ejemplo, un PDF) con la sesión del usuario. */
 export async function apiArchivo(ruta: string): Promise<Blob> {
   const respuesta = await enviar(ruta, {}, true)
