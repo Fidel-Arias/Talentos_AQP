@@ -23,17 +23,17 @@ El backlog del equipo está en **Jira** (proyecto **VG**, "Talentos Academica - 
 | VG-8 | API de oferta e inscripción con reserva de cupo | RF-01 a RF-08, RNF-02 | André (reasignada el 14-dic) | `feature/inscripciones-api` (mergeada, PR #12) |
 | VG-6 | Landing y oferta pública | RF-01, RF-02, RNF-07 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
 | VG-7 | Asistente de inscripción (frontend) | RF-03 a RF-09, RNF-06 | André | `feature/landing-inscripcion` (mergeada, PR #4) |
-| VG-9 | Pago con Checkout Pro y webhook | RF-09, RF-10, RNF-03, RNF-04 | Fidel | PR #25 y #30 (mergeadas). **Reemplazada por el cambio C-17** (pago solo Yape); se retira en VG-33 |
+| VG-9 | Pago con Checkout Pro y webhook | RF-09, RF-10, RNF-03, RNF-04 | Fidel | PR #25 y #30 (mergeadas). **Desactivada por el cambio C-17** (comisión); se apaga en producción en VG-33 |
 | VG-10 | Comprobante de matrícula en PDF | RF-12, RF-13 (en su versión PDF) | André y Daniel | PR #11 (generador) y PR #28 (descarga), mergeadas |
 | VG-11 | Panel admin mínimo: inscritos y pago manual | RF-11, RF-15 (parcial), RF-16, RF-17 | André | `feature/admin-basico` (mergeada, PR #13) |
 | VG-24 | Despliegue con dominio y HTTPS | RNF-09 | Fidel | PR #16 y #20 (mergeadas). Sitio en línea y webhook registrado en modo de prueba |
 | VG-12, VG-13 | Datos pendientes y documento de alcance con el cliente | — | Vladimir | — |
-| VG-37 | Documentación del cambio C-17 (pago solo Yape) | RF-10, RF-11, RNF-10 | Daniel | `feature/pago-solo-yape` |
-| VG-32 | Backend: capturas de Yape y estado `pago_por_revisar` | RF-10, RF-11, RNF-10 | André | Por iniciar |
-| VG-33 | Retiro de Mercado Pago del código y de producción | RNF-03 | Fidel | Por iniciar |
-| VG-34 | Frontend del apoderado: pagar con Yape y subir la captura | RF-10, RNF-06 | Daniel | Por iniciar |
-| VG-35 | Panel admin: bandeja de Yapes por revisar | RF-11 | Fidel | Por iniciar |
-| VG-36 | Alcance, Perfil económico y validación con el cliente del C-17 | — | Vladimir | Por iniciar |
+| VG-37 | Documentación del cambio C-17 (captura del Yape en la plataforma) | RF-10, RF-11, RNF-10 | Daniel | `feature/pago-solo-yape` (PR #47) |
+| VG-32 | Backend: tabla `capturas_pago`, subida y descarga de la captura | RF-10, RF-11, RNF-10 | André | `feature/captura-pago` |
+| VG-33 | Desactivar Mercado Pago en producción y release | RNF-03 | Fidel | Por iniciar |
+| VG-34 | Frontend del apoderado: "Subir captura" en lugar del WhatsApp | RF-10, RNF-06 | Daniel | `feature/captura-pago` |
+| VG-35 | Panel admin: ver la captura, marca y filtro | RF-11 | Fidel | `feature/captura-pago` |
+| VG-36 | Alcance y validación con el cliente del C-17 | — | Vladimir | Por iniciar |
 
 **Fuera de la Entrega 1** (épica VG-14): RF-18, RF-19 y RF-21 (examen y vista del entrenador, VG-26 y VG-16), el carnet con QR (VG-19), los correos (VG-27), las devoluciones y la auditoría completa (VG-28), el login con Google (VG-29). El pago dentro del sitio con Bricks (VG-15) queda descartado por el cambio C-17.
 

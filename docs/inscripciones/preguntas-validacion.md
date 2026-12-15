@@ -32,6 +32,6 @@ Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de 
 | P-27 | Si un pago en línea llega cuando la reserva ya venció y no queda cupo, ¿qué se hace con el dinero? | E-02.6 confirma que no hay matrícula, pero no qué pasa con lo pagado. El sistema lo deja como "Pago por revisar" | |
 | P-28 | ¿Qué WhatsApp o teléfono se muestra para enviar el voucher y resolver problemas de pago? | La web pide contactar a la academia | Resuelta el 15-dic: el cliente dio un WhatsApp de atención, **distinto del número de Yape**. No se copia aquí; va en `CONTACTO_WHATSAPP` |
 | P-29 | ¿Los varones mayores de 18 se inscriben ellos mismos? ¿Con qué texto de consentimiento? | El texto actual es para representantes de menores. Mientras tanto la franja está inactiva y la web los deriva al WhatsApp | Resuelta el 15-dic: se inscriben como titulares con un consentimiento para adultos (PR #41) |
-| P-30 | ¿Quién revisa los Yapes en el panel y en qué horario? ¿En cuánto tiempo como máximo? | Con el cambio C-17 la matrícula espera la revisión; la familia necesita saber cuándo (R-17a) | |
+| P-30 | ¿Quién registra los pagos en el panel y cada cuánto revisa las capturas? | Si se registra tarde y la reserva vence, la familia puede perder el cupo (R-17a) | |
 | P-31 | ¿El número de Yape de la academia es de persona o de negocio? ¿Tiene QR para mostrar en la web? | El paso de pago muestra el número y el titular; un QR acelera el pago | |
-| P-32 | ¿Cuánto tiempo se guardan las capturas de Yape? | Tienen datos personales (Ley 29733). Propuesta: las aprobadas, igual que los pagos; las rechazadas, 90 días | |
+| P-32 | ¿Cuánto tiempo se guardan las capturas de pago? | Tienen datos personales (Ley 29733). Propuesta: tanto como el pago | |

@@ -272,7 +272,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 
 ### P-06 Pago con Yape
 
-> **Reemplazado por el cambio C-17 (15-dic-2026):** P-06 y P-07 pasan a ser "Paga con Yape y sube la captura" y "Pago enviado o rechazado"; P-13 y P-14 suman la bandeja "Pagos por revisar" (§6). El diseño vigente está en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md).
+> **Cambio C-17 (15-dic-2026):** sin pago en línea. En P-06, el botón "Enviar voucher por WhatsApp" pasa a ser "Subir captura", y P-13 y P-14 muestran la captura. Ver [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) §6.4.
 
 ```
 ┌──────────────────────────────────┐
