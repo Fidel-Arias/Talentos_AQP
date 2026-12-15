@@ -272,7 +272,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 
 ### P-06 Pago con Yape
 
-> **Cambio C-17 (15-dic-2026):** sin pago en línea. En P-06, el botón "Enviar voucher por WhatsApp" pasa a ser "Subir captura", y P-13 y P-14 muestran la captura. Ver [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) §6.4.
+> **Cambio C-17 (15-dic-2026):** sin pago en línea. P-06 vigente es la tarjeta de Yape con QR (más abajo); el tercer paso es "Sube aquí la captura del pago", y P-13 y P-14 muestran la captura. Ver [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) §6.4.
 
 ```
 ┌──────────────────────────────────┐
@@ -509,7 +509,19 @@ Las validaciones del frontend son una **ayuda** al usuario. El backend repite to
 | Pagar con tarjeta | Enlace | — | Muestra la pestaña de tarjeta del mismo formulario |
 | Yapear directo | Sección desplegable | — | Muestra el número de la academia, el monto exacto y el código de la inscripción para el mensaje; advierte que la confirmación es manual |
 
-**P-06 en la Entrega 1 (Checkout Pro):**
+**P-06 vigente: solo Yape con código QR (C-17, 15-dic)**
+
+| Elemento | Detalle |
+|---|---|
+| Bloque morado Yape | Logo, código QR sobre blanco, nombre del titular y número con botón para copiar |
+| Datos del pago | Monto exacto y código de la inscripción con botón para copiar |
+| Pasos | Escanear el QR o yapear al número · escribir el código en el mensaje · **subir la captura aquí mismo** (hasta 3, JPG/PNG/WebP de 5 MB; se guardan como WebP). Muestra "Captura enviada el …" |
+| En celular | Nadie puede escanear su propia pantalla: se ofrece guardar el QR para subirlo en Yape, o copiar el número |
+| Alerta | La separación de cupos está sujeta a modificaciones si no se paga en el plazo de 24 a 48 horas |
+| WhatsApp flotante | Para dudas, ya no para enviar la captura. Fijo en todas las páginas, salvo el panel. En computadora abre WhatsApp Web; en celular, la aplicación. Usa `CONTACTO_WHATSAPP` |
+| Confirmación | La academia ve la captura en el panel y registra el pago (P-14). La inscripción no cambia sola |
+
+**P-06 con Checkout Pro (apagado desde C-17):**
 
 | Elemento | Tipo | Validación | Acción asociada |
 |---|---|---|---|
