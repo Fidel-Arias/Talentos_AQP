@@ -65,6 +65,8 @@ flowchart LR
 
 ## 4. Pagos con Mercado Pago
 
+> **Cambio C-17 (15-dic-2026):** la academia deja Mercado Pago por la comisión. El pago es **solo con Yape al número de la academia y captura revisada en el panel**. Lo que sigue queda como historia del diseño; el diseño vigente está en [`inscripciones/cambios/C-17-pago-solo-yape.md`](inscripciones/cambios/C-17-pago-solo-yape.md).
+
 > **Entrega 1 (decisión del equipo, 14-dic):** se usa **Checkout Pro**. El backend crea una preferencia con el monto del servidor y `external_reference` = id de la inscripción; el apoderado paga en la página de Mercado Pago (Yape o tarjeta) y vuelve por las `back_urls`. El pago se confirma por webhook. También se registra el pago manual (Yape directo o transferencia). Lo que sigue describe la **versión 2** con Bricks (VG-15).
 
 - El formulario de tarjeta es el **Card Payment Brick**: los campos viven en un iframe de Mercado Pago, el navegador recibe un **token** y el backend cobra con ese token. El servidor **nunca** ve ni guarda el número de tarjeta (PCI SAQ-A).

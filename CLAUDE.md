@@ -9,7 +9,7 @@ Sistema web para una academia de vóley (Arequipa, Perú). Trabajo real para un 
 - Backend: FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL. Frontend: React + Vite + TypeScript.
 - Monolito modular: `backend/app/modules/{auth,alumnos,horarios,pagos}`, cada uno con router → service → repository.
 - Auth: Google OAuth 2.0 (Authorization Code + PKCE) **y** correo + contraseña (Argon2id). Access JWT corto; refresh token opaco en cookie httpOnly, guardado hasheado en tabla `sesiones`, con rotación.
-- Pagos: **solo Mercado Pago**. Entrega 1: **Checkout Pro** (redirección; Yape o tarjeta) + pago manual (Yape directo o transferencia). Versión 2: Card Payment Brick y tarjetas guardadas vía Customers (VG-15). Nunca guardar ni loguear datos de tarjeta ni el código de Yape. Webhooks con firma verificada e idempotentes.
+- Pagos: **solo Yape al número de la academia, con captura** (cambio C-17, `docs/inscripciones/cambios/C-17-pago-solo-yape.md`). El apoderado sube la captura, la inscripción queda en `pago_por_revisar` con el cupo guardado y el admin la aprueba (número de operación) o la rechaza con motivo. Mercado Pago se retira (VG-33); sus tablas y pagos históricos se conservan. Capturas: solo JPEG/PNG/WebP ≤ 5 MB validados por contenido, sin metadatos, visibles solo para el dueño y los admins; nunca loguear su contenido.
 - Plazo: la Entrega 1 se entrega el **15-dic-2026**. Backlog y responsables en Jira (proyecto VG).
 - Moneda: PEN. Zona horaria: America/Lima.
 
@@ -19,7 +19,6 @@ Sistema web para una academia de vóley (Arequipa, Perú). Trabajo real para un 
 - Conventional Commits.
 - Secretos solo en `.env` (nunca en el repo). Mantener `.env.example` actualizado.
 - Cada endpoint nuevo con tests (pytest). Cada migración con Alembic, nunca editar una migración ya mergeada.
-- En pagos usar siempre credenciales de prueba de Mercado Pago salvo en producción.
 
 ## Comandos
 

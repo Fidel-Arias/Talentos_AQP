@@ -333,8 +333,8 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | RF-08 | El sistema debe exigir que el apoderado acepte el consentimiento de tratamiento de datos personales antes de enviar la inscripción | Must |
 | **Matrícula y pago** | | |
 | RF-09 | El sistema debe permitir elegir el plan (mensual, semestral o anual) y mostrar el resumen a pagar: matrícula anual más el plan | Must |
-| RF-10 | El sistema debe permitir pagar en línea con **Yape** (y tarjeta, opcional) mediante la pasarela y confirmar la matrícula automáticamente cuando la pasarela notifique el pago aprobado | Must |
-| RF-11 | El sistema debe permitir que el administrador registre un pago por Yape hecho directo al número de la academia, con el número de operación del voucher, para confirmar la matrícula | Should |
+| RF-10 | El sistema debe permitir que el apoderado pague **con Yape al número de la academia** y **suba la captura** del pago. La inscripción queda en "pago por revisar" y su cupo se conserva hasta que el administrador decida (cambio C-17; antes: pago en línea por la pasarela) | Must |
+| RF-11 | El sistema debe permitir que el administrador **vea la captura** del Yape y la **apruebe** registrando el número de operación (confirma la matrícula) o la **rechace con un motivo** que ve el apoderado (cambio C-17) | Must |
 | RF-12 | El sistema debe informar al apoderado, al confirmarse la matrícula, la sede, la franja y la fecha de inicio (día del examen de rendimiento), en pantalla y por correo | Must |
 | RF-13 | El sistema debe generar un carnet digital de asistencia y pagos (datos del alumno, sede, franja, nivel cuando se asigne y código QR) descargable por el apoderado | Should |
 | RF-21 | El sistema debe permitir que el entrenador registre el resultado del examen de rendimiento (nivel) y asignar al alumno el horario con los días de ese nivel, en su sede y franja, si hay cupo. Si no hay, pasa a revisión del administrador | Must |
@@ -353,13 +353,14 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 |---|---|---|
 | RNF-01 | Eficiencia de desempeño | Las páginas de consulta y de inscripción responden en menos de 2 s (p95) con 50 usuarios concurrentes |
 | RNF-02 | Fiabilidad (integridad) | Cero sobrecupos en una prueba de 100 inscripciones concurrentes sobre un horario con 15 cupos (control transaccional) |
-| RNF-03 | Seguridad | El sistema no recibe ni almacena número de tarjeta ni CVV: el pago se tokeniza en la pasarela |
-| RNF-04 | Seguridad | Los webhooks de la pasarela se aceptan solo con firma válida y se procesan de forma idempotente (un evento repetido no duplica la matrícula) |
+| RNF-03 | Seguridad | El sistema no recibe ni almacena datos de tarjeta ni códigos de aprobación de Yape: solo la imagen de la captura (cambio C-17) |
+| RNF-04 | Seguridad | ~~Los webhooks de la pasarela se aceptan solo con firma válida y se procesan de forma idempotente~~ **Retirado por el cambio C-17:** ya no hay pasarela ni webhooks |
 | RNF-05 | Seguridad / privacidad | Solo el administrador y el apoderado titular acceden a los datos de un alumno, y el entrenador solo a los de sus horarios. Los cambios de estado de matrículas y pagos quedan auditados (usuario y fecha) |
 | RNF-06 | Usabilidad | Un apoderado completa la inscripción y el pago desde el celular en 10 minutos o menos sin ayuda. Éxito de al menos 80 % en una prueba con 5 apoderados |
 | RNF-07 | Compatibilidad | Funciona en navegadores móviles actuales (Android e iOS) desde 360 px de ancho |
 | RNF-08 | Mantenibilidad | Respeta la arquitectura router → service → repository, CI en verde (lint y tipos) y cobertura de al menos 70 % en los servicios de inscripción y pagos |
 | RNF-09 | Disponibilidad | Al menos 99 % de disponibilidad mensual durante la temporada de matrícula |
+| RNF-10 | Seguridad / privacidad | Las capturas de Yape solo se aceptan como JPEG, PNG o WebP de hasta 5 MB, validados por su contenido; se guardan sin metadatos (EXIF/GPS); solo las ven el apoderado titular y los administradores, y una misma imagen no se acepta dos veces (cambio C-17) |
 
 ### Matriz de trazabilidad
 
@@ -373,15 +374,15 @@ Por decisión del equipo (2026-12-14), esta unidad se omite en el proyecto. El s
 | RF-06, RF-07, RF-02 | OE2, OE3 | E-01.7 a E-01.9 (4 canchas por horario, 15 cupos por cancha) |
 | RF-08 | OE3 | Ley N.º 29733 |
 | RF-09 | OE3 | E-01.12 a E-01.14, E-01.29 (matrícula anual S/ 30, mensualidad S/ 170, paquetes) |
-| RF-10 | OE3 | E-01.25, E-01.27 (pasarela de pagos, cobro con Yape) |
-| RF-11 | OE3 | E-01.18, E-01.19, E-01.27 (voucher de Yape) |
+| RF-10 | OE3 | E-01.25, E-01.27 (cobro con Yape); cambio C-17 (sin pasarela por la comisión) |
+| RF-11 | OE3 | E-01.18, E-01.19, E-01.27 (voucher de Yape); cambio C-17 (captura revisada en el panel) |
 | RF-21 | OE3 | E-01.2, E-01.28 (examen de rendimiento, días por nivel) |
 | RF-12 | OE3 | E-01.20 (fecha de inicio) |
 | RF-13 | OE3 | E-01.19 (carnet de asistencia y pagos) |
 | RF-14, RF-15 | OE2, OE3 | E-01.1 a E-01.14, E-01.26 (el propietario administra el catálogo) |
 | RF-16, RF-17, RF-20 | OE3, OE4 | E-01.24 (delegar y reducir carga) |
 | RF-18, RF-19 | OE3 | E-01.11 (sugerir cambio de nivel o categoría) |
-| RNF-01 a RNF-09 | OE3, OE4 | Restricción del negocio, Ley 29733, reglas de Mercado Pago |
+| RNF-01 a RNF-10 | OE3, OE4 | Restricción del negocio, Ley 29733 (RNF-04 retirado por C-17) |
 
 ### Diagrama de casos de uso
 
