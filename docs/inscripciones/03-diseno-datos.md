@@ -414,6 +414,8 @@ REVOKE UPDATE, DELETE, TRUNCATE ON auditoria FROM app_talentos;
 
 ### 4.3 Estados y transiciones
 
+> **Cambio C-17 (15-dic-2026):** los estados no cambian. Se agrega la tabla `capturas_pago` (captura del Yape subida por el apoderado). Ver [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) §6.2.
+
 **Inscripción**
 
 ```mermaid

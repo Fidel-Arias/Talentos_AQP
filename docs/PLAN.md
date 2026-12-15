@@ -65,7 +65,7 @@ flowchart LR
 
 ## 4. Pagos
 
-> **Cambio del 15-dic-2026 (C-17):** por la comisión, el cliente decidió cobrar **solo con Yape directo**: código QR o número, captura por WhatsApp y registro manual en el panel (RF-11). Lo que sigue describe la integración con Mercado Pago, que está construida pero **apagada**.
+> **Cambio del 15-dic-2026 (C-17):** por la comisión, el cliente decidió cobrar **solo con Yape directo**: código QR o número, **captura subida a la plataforma** y registro manual en el panel (RF-11). Lo que sigue describe la integración con Mercado Pago, que está construida pero **apagada** (sin credenciales en producción) por si se reactiva. Ver [`inscripciones/cambios/C-17-pago-solo-yape.md`](inscripciones/cambios/C-17-pago-solo-yape.md).
 
 > **Entrega 1 (decisión del equipo, 14-dic):** se usa **Checkout Pro**. El backend crea una preferencia con el monto del servidor y `external_reference` = id de la inscripción; el apoderado paga en la página de Mercado Pago (Yape o tarjeta) y vuelve por las `back_urls`. El pago se confirma por webhook. También se registra el pago manual (Yape directo o transferencia). Lo que sigue describe la **versión 2** con Bricks (VG-15).
 
