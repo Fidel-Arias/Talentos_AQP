@@ -18,7 +18,7 @@ Con el DNS ya apuntando al VPS y el proyecto en `/opt/talentos`:
 cd /opt/talentos && sh deploy/instalar.sh
 ```
 
-El script instala Docker, abre el firewall, crea `.env` con la contraseña de BD y `JWT_SECRET` aleatorios (solo pide el correo para Let's Encrypt), revisa el DNS y levanta todo. Luego completa las claves de Mercado Pago en `.env` y crea el admin (paso 6). Los pasos manuales equivalentes están abajo.
+El script instala Docker, abre el firewall, crea `.env` con la contraseña de BD y `JWT_SECRET` aleatorios (solo pide el correo para Let's Encrypt), revisa el DNS y levanta todo. Luego completa las claves de Mercado Pago en `.env` y crea el admin (paso 7). Los pasos manuales equivalentes están abajo.
 
 ## 1. DNS (en el panel donde compraste el dominio)
 
@@ -84,7 +84,17 @@ docker compose -f docker-compose.prod.yml logs -f web   # ver cómo Caddy obtien
 
 Prueba: `https://talentosaqp.pe` abre la web y `https://talentosaqp.pe/api/v1/health` responde `{"estado":"ok"}`.
 
-## 6. Crear el primer admin
+## 6. Cargar el periodo de inscripciones
+
+Sin periodo, la web muestra "No pudimos cargar los horarios" (la API responde 404 en `/api/v1/inscripciones/oferta`). `deploy/instalar.sh` ya lo hace; a mano:
+
+```bash
+docker compose -f docker-compose.prod.yml exec api python -m app.modules.inscripciones.cargar_periodo
+```
+
+Crea el periodo 2027 provisional (1-mar a 20-dic, inscripciones abiertas). Para otras fechas: `--nombre 2027 --inicio 2027-03-01 --fin 2027-12-20 --corte 2027-03-01`. Si el periodo ya existe no lo modifica.
+
+## 7. Crear el primer admin
 
 ```bash
 docker compose -f docker-compose.prod.yml exec api \

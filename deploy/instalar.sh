@@ -59,8 +59,13 @@ for HOST in "$DOMINIO" "www.$DOMINIO"; do
 done
 
 echo "==> Levantando los contenedores (la primera vez tarda unos minutos)"
-$COMPOSE up -d --build
+$COMPOSE up -d --build --wait
 $COMPOSE ps
+
+echo "==> Periodo de inscripciones"
+# Sin periodo, /api/v1/inscripciones/oferta responde 404 y la web no muestra horarios.
+# Es idempotente: si el periodo ya existe, no lo modifica.
+$COMPOSE exec -T api python -m app.modules.inscripciones.cargar_periodo
 
 echo
 echo "Listo. Revisa el certificado con:  $COMPOSE logs -f web"
