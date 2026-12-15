@@ -15,10 +15,10 @@ from app.core.errors import (
     AlumnoYaRegistrado,
     CategoriaIncompatible,
     ConsentimientoDesactualizado,
+    ConsentimientoNoCorresponde,
     CupoAgotado,
     InscripcionesCerradas,
     MatriculaDuplicada,
-    MayorDeEdad,
     NivelSinHorario,
     NoEncontrado,
     PlanSinPrecio,
@@ -33,7 +33,12 @@ from app.modules.inscripciones.models import (
     Nivel,
     Periodo,
 )
-from app.modules.inscripciones.models.enums import Concepto, EstadoInscripcion, Sexo
+from app.modules.inscripciones.models.enums import (
+    Concepto,
+    EstadoInscripcion,
+    Parentesco,
+    Sexo,
+)
 from app.modules.inscripciones.schemas import (
     AlumnoInscripcion,
     CategoriaOferta,
@@ -55,8 +60,8 @@ ZONA_LIMA = ZoneInfo("America/Lima")
 MEDIODIA = time(12, 0)
 # Desde esta hora la franja es del turno noche (Don Bosco).
 INICIO_NOCHE = time(18, 0)
-# Los adultos no se inscriben por la web: el consentimiento exige a un padre, madre o tutor
-# que declare representar a un menor. Pendiente con el cliente.
+# Desde esta edad (a la fecha de corte) el alumno se inscribe él mismo y acepta su propio
+# consentimiento (parentesco "titular"); antes, lo inscribe su madre, padre o tutor.
 MAYORIA_DE_EDAD = 18
 DOMINGO = 7  # isoweekday: las clases son de lunes a sábado (LMV y MJS)
 
@@ -200,9 +205,6 @@ def obtener_oferta(db: Session) -> Oferta:
 def obtener_sugerencias(db: Session, fecha_nacimiento: date, sexo: Sexo) -> Sugerencias:
     periodo = _periodo(db)
     edad = edad_a_fecha(fecha_nacimiento, periodo.fecha_corte_edad)
-    if edad >= MAYORIA_DE_EDAD:
-        # Coherente con crear_inscripcion, que lo rechaza: no se sugiere lo que no se reserva.
-        return Sugerencias(edad=edad, categorias=[], franjas=[])
     # Las categorías pueden superponerse en edad (mañana y tarde): se ofrecen todas.
     categorias = [c for c in repository.categorias(db) if admite(c, edad, sexo)]
     if not categorias:
@@ -255,14 +257,20 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     periodo = repository.periodo_vigente(db)
     if periodo is None or not periodo.inscripciones_abiertas:
         raise InscripcionesCerradas()
-    huella = consentimiento.huella(datos.consentimiento.version)
-    if datos.consentimiento.version != consentimiento.VERSION_VIGENTE or huella is None:
+    version = datos.consentimiento.version
+    huella = consentimiento.huella(version)
+    vigentes = (consentimiento.VERSION_VIGENTE, consentimiento.VERSION_ADULTO)
+    if version not in vigentes or huella is None:
         raise ConsentimientoDesactualizado()
 
-    # Antes de crear nada: un adulto no se inscribe aunque alguien active su franja en el panel.
+    # Antes de crear nada: un adulto acepta por sí mismo (titular, texto de adultos); un
+    # menor, por su madre, padre o tutor (texto de representante).
     edad = edad_a_fecha(datos.alumno.fecha_nacimiento, periodo.fecha_corte_edad)
-    if edad >= MAYORIA_DE_EDAD:
-        raise MayorDeEdad()
+    adulto = edad >= MAYORIA_DE_EDAD
+    es_titular = datos.consentimiento.parentesco == Parentesco.TITULAR
+    version_esperada = consentimiento.VERSION_ADULTO if adulto else consentimiento.VERSION_VIGENTE
+    if es_titular != adulto or version != version_esperada:
+        raise ConsentimientoNoCorresponde()
 
     # Precio calculado por el servidor y guardado como foto (no cambia si cambia la tarifa).
     tarifas = repository.tarifas_vigentes(db, hoy_en_lima())

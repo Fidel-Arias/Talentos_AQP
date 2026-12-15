@@ -12,7 +12,8 @@ los consentimientos ya aceptados.
 
 import hashlib
 
-VERSION_VIGENTE = "2027-01"
+VERSION_VIGENTE = "2027-01"  # menores: acepta su madre, padre o tutor
+VERSION_ADULTO = "2027-01-A"  # mayores de 18: acepta el propio alumno (titular)
 
 TEXTOS: dict[str, str] = {
     "2027-01": (
@@ -29,6 +30,19 @@ TEXTOS: dict[str, str] = {
         "Como representante legal del menor, puede ejercer sus derechos de acceso,"
         " rectificación, cancelación y oposición escribiendo a la academia, y retirar este"
         " consentimiento en cualquier momento."
+    ),
+    "2027-01-A": (
+        "Talentos AQP tratará mis datos personales (nombres, apellidos, DNI, fecha de"
+        " nacimiento, sexo, correo y celular) solo para gestionar mi inscripción, la"
+        " matrícula, los pagos, el carnet y la comunicación conmigo, conforme a la Ley"
+        " N.° 29733, Ley de Protección de Datos Personales, y su reglamento.\n"
+        "\n"
+        "Los datos no se comparten con terceros, salvo con Mercado Pago para procesar el"
+        " pago. Se conservan mientras esté inscrito y luego el tiempo que exija la ley.\n"
+        "\n"
+        "Como titular de los datos, puedo ejercer mis derechos de acceso, rectificación,"
+        " cancelación y oposición escribiendo a la academia, y retirar este consentimiento"
+        " en cualquier momento."
     ),
 }
 
