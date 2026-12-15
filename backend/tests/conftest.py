@@ -34,7 +34,10 @@ from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.modules.auth.limitador import limitador_login  # noqa: E402
 from app.modules.inscripciones.models import Periodo  # noqa: E402
-from app.modules.inscripciones.pago_service import limitador_pagos  # noqa: E402
+from app.modules.inscripciones.pago_service import (  # noqa: E402
+    limitador_pagos,
+    limitador_verificacion,
+)
 
 _BACKEND = Path(__file__).resolve().parent.parent
 
@@ -70,6 +73,7 @@ def _limpiar() -> Iterator[None]:
     yield
     limitador_login.reiniciar()
     limitador_pagos.reiniciar()
+    limitador_verificacion.reiniciar()
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {_TABLAS_DE_PRUEBA} RESTART IDENTITY"))
         conn.execute(text("UPDATE horarios SET entrenador_id = NULL"))

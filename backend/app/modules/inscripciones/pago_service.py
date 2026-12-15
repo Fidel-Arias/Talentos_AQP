@@ -31,6 +31,8 @@ logger = logging.getLogger(__name__)
 
 # Intentos de pago: 5 por minuto por usuario. Cada uno es una llamada a Mercado Pago.
 limitador_pagos = LimitadorIntentos(maximo=5, ventana_segundos=60)
+# Verificaciones del pago: 10 por minuto por usuario (la página de resultado consulta cada ~12 s).
+limitador_verificacion = LimitadorIntentos(maximo=10, ventana_segundos=60)
 
 
 def crear_preferencia(
@@ -62,6 +64,27 @@ def crear_preferencia(
     # lectura para devolver la conexión al pool antes de salir a la red.
     db.commit()
     return pasarela.crear_preferencia(solicitud)
+
+
+def verificar_pagos(
+    db: Session, apoderado_id: int, inscripcion_id: int, pasarela: PasarelaPagos
+) -> None:
+    """Concilia los pagos de Mercado Pago de una inscripción sin esperar al webhook.
+
+    Respaldo si la notificación no llega: busca los pagos por ``external_reference`` y aplica
+    cada uno con la misma conciliación (bloqueada e idempotente) que usa el webhook. No registra
+    ningún evento de webhook. Limitado a 10 por minuto por usuario, antes de tocar la base.
+    """
+    if not pago_en_linea_disponible():
+        raise PagoNoDisponible()
+    limitador_verificacion.registrar(str(apoderado_id))
+    inscripcion = service.obtener_inscripcion(db, apoderado_id, inscripcion_id)
+    if inscripcion.estado not in (EstadoInscripcion.PENDIENTE_PAGO, EstadoInscripcion.VENCIDA):
+        return  # ya pagada o anulada: no hay nada que verificar
+    # Misma razón que en crear_preferencia: devolver la conexión antes de salir a la red.
+    db.commit()
+    for pago_mp in pasarela.buscar_pagos(str(inscripcion_id)):
+        _conciliar(db, pago_mp)
 
 
 # --- Webhook: firma -----------------------------------------------------------------------

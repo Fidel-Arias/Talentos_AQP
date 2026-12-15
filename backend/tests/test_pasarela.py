@@ -87,9 +87,12 @@ def test_la_preferencia_se_arma_con_el_total_y_las_urls_del_sitio() -> None:
     assert cuerpo["payment_methods"] == {
         "excluded_payment_types": [{"id": "ticket"}, {"id": "atm"}]
     }
-    # Sin datos del pagador ni URL de notificación (se registra en el panel).
+    # Sin datos del pagador. La URL de notificación lleva el origen del webhook.
     assert "payer" not in cuerpo
-    assert "notification_url" not in cuerpo
+    assert (
+        cuerpo["notification_url"]
+        == "https://talentosaqp.pe/api/v1/webhooks/mercadopago?source_news=webhooks"
+    )
 
 
 def test_sin_https_no_se_pide_auto_return() -> None:
@@ -97,6 +100,7 @@ def test_sin_https_no_se_pide_auto_return() -> None:
     adaptador.crear_preferencia(_solicitud("http://localhost:5173"))
     cuerpo = _cuerpo(http)
     assert "auto_return" not in cuerpo
+    assert "notification_url" not in cuerpo  # Mercado Pago rechaza URLs no públicas
     assert cuerpo["back_urls"]["success"] == "http://localhost:5173/pago/exito"
 
 
@@ -232,3 +236,61 @@ def test_el_token_no_se_filtra_en_el_error() -> None:
         adaptador.consultar_pago("1")
     assert TOKEN not in str(error.value)
     assert TOKEN not in error.value.mensaje
+
+
+# --- Búsqueda de pagos por referencia -----------------------------------------------------
+
+
+def _busqueda(*resultados: dict[str, Any]) -> dict[str, Any]:
+    return {"status": 200, "response": {"results": list(resultados)}}
+
+
+def test_se_buscan_los_pagos_por_referencia() -> None:
+    yape = _pago_mp(id=2, payment_method_id="yape", status="pending")["response"]
+    tarjeta = _pago_mp(id=1)["response"]
+    adaptador, http = _adaptador(_busqueda(yape, tarjeta))
+
+    pagos = adaptador.buscar_pagos("123")
+
+    assert [(p.id, p.estado, p.medio) for p in pagos] == [
+        ("2", "pending", MedioPago.YAPE_PASARELA),
+        ("1", "approved", MedioPago.TARJETA_PASARELA),
+    ]
+    llamada = http.llamadas[0]
+    assert llamada["method"] == "GET"
+    assert "/v1/payments/search" in llamada["url"]
+    assert llamada["timeout"] == 10.0
+    assert llamada["params"]["external_reference"] == "123"
+    assert llamada["params"]["limit"] == 30
+
+
+def test_la_busqueda_omite_los_pagos_de_otra_referencia() -> None:
+    ajeno = _pago_mp(id=9, external_reference="999")["response"]
+    propio = _pago_mp(id=1)["response"]
+    adaptador, _ = _adaptador(_busqueda(ajeno, propio, "basura"))  # type: ignore[arg-type]
+    assert [p.id for p in adaptador.buscar_pagos("123")] == ["1"]
+
+
+def test_una_busqueda_sin_resultados_es_una_lista_vacia() -> None:
+    adaptador, _ = _adaptador(_busqueda())
+    assert adaptador.buscar_pagos("123") == []
+
+
+@pytest.mark.parametrize(
+    "respuesta",
+    [
+        {"status": 401, "response": {"message": "invalid token"}},
+        {"status": 500, "response": None},
+        {"status": 200, "response": None},
+        {"status": 200, "response": {"results": None}},
+        {"status": 200, "response": {}},
+        _busqueda(_pago_mp(id=None)["response"]),
+        requests.ConnectionError("sin red"),
+    ],
+)
+def test_una_busqueda_con_falla_es_error_de_pasarela(
+    respuesta: dict[str, Any] | Exception,
+) -> None:
+    adaptador, _ = _adaptador(respuesta)
+    with pytest.raises(ErrorPasarela):
+        adaptador.buscar_pagos("123")

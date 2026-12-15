@@ -91,6 +91,18 @@ def pagar(
     return PreferenciaPago(init_point=init_point)
 
 
+@router.post("/{inscripcion_id}/pagos/verificar")
+def verificar_pago(
+    inscripcion_id: int,
+    apoderado: ApoderadoDep,
+    db: DbSession,
+    pasarela: Annotated[PasarelaPagos, Depends(obtener_pasarela)],
+) -> InscripcionRespuesta:
+    """Consulta a Mercado Pago los pagos de la inscripción y los aplica (respaldo del webhook)."""
+    pago_service.verificar_pagos(db, apoderado.usuario_id, inscripcion_id, pasarela)
+    return service.obtener_inscripcion(db, apoderado.usuario_id, inscripcion_id)
+
+
 # --- Comprobante en PDF (VG-10) -----------------------------------------------------------
 
 
