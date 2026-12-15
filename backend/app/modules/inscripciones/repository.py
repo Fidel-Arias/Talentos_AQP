@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, DateTime, Select, and_, func, or_, select, update
+from sqlalchemy import ColumnElement, DateTime, Select, and_, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as insertar_pg
 from sqlalchemy.orm import Session, aliased
 
@@ -443,6 +443,32 @@ def franjas_admin(db: Session) -> list[FranjaAdmin]:
         .order_by(Sede.id, Franja.hora_inicio, Franja.id)
     )
     return [FranjaAdmin._make(fila) for fila in filas]
+
+
+def canchas(db: Session) -> Sequence[Cancha]:
+    return db.scalars(select(Cancha).order_by(Cancha.sede_id, Cancha.nombre)).all()
+
+
+def canchas_por_horario(db: Session, horario_ids: Sequence[int]) -> dict[int, list[int]]:
+    filas = db.execute(
+        select(HorarioCancha.horario_id, HorarioCancha.cancha_id)
+        .where(HorarioCancha.horario_id.in_(horario_ids))
+        .order_by(HorarioCancha.cancha_id)
+    )
+    resultado: dict[int, list[int]] = {}
+    for horario_id, cancha_id in filas:
+        resultado.setdefault(horario_id, []).append(cancha_id)
+    return resultado
+
+
+def fijar_canchas(db: Session, horario_id: int, cancha_ids: Sequence[int]) -> None:
+    db.execute(delete(HorarioCancha).where(HorarioCancha.horario_id == horario_id))
+    db.add_all(HorarioCancha(horario_id=horario_id, cancha_id=c) for c in cancha_ids)
+    db.flush()
+
+
+def grupos_dias(db: Session) -> Sequence[GrupoDias]:
+    return db.scalars(select(GrupoDias).order_by(GrupoDias.codigo)).all()
 
 
 def horarios_de_franjas(db: Session, franja_ids: Sequence[int]) -> list[tuple[Horario, GrupoDias]]:
