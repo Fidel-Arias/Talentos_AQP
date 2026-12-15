@@ -759,7 +759,7 @@ El celeste puro del escudo (2.7:1 sobre blanco) solo se usa en adornos, nunca en
 | H-13 | Página 404 con solo un título y un enlace | Baja | Corregido: mensaje claro y botón "Volver al inicio" |
 | H-14 | El admin veía "Matricular" y "Mis inscripciones", que no usa | Baja | Corregido: el admin ve "Panel administrativo" |
 | H-15 | En celular el menú ocupaba dos o tres filas | Media | Corregido: cabecera fija de una fila con botón de menú y panel desplegable; la página actual se marca en amarillo |
-| H-16 | Sin sesión, el navegador registra un 401 en la consola al intentar renovar la sesión | Baja | **Pendiente** (no lo ve el usuario): que el backend responda 204 cuando no hay cookie |
+| H-16 | Sin sesión, el navegador registra un 401 en la consola al intentar renovar la sesión | Baja | Corregido: el sitio solo pide renovar la sesión si ese navegador ya la inició. Guarda una marca sin datos ni tokens; la API no cambia |
 
 ### 11.6 Validación
 
