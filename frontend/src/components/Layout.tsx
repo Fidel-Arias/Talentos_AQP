@@ -46,17 +46,22 @@ export default function Layout() {
     <>
       <header className="cabecera">
         <Link to="/" className="marca">
+          {/* El nombre ya está como texto: el logo es decorativo (alt vacío). */}
+          <img src="/logo.svg" alt="" width="36" height="36" />
           Talentos AQP
         </Link>
-        <nav>
-          <Link to="/matricula">Matricular</Link>
+        <nav aria-label="Principal">
           <MenuSesion />
+          <Link to="/matricula" className="boton">
+            Matricular
+          </Link>
         </nav>
       </header>
       <main className="contenido">
         <Outlet />
       </main>
       <footer className="pie">
+        <p>Talentos AQP · Academia de vóley · Arequipa, Perú</p>
         <EstadoApi />
       </footer>
     </>
