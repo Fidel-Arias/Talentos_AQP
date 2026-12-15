@@ -390,7 +390,7 @@ Un pago tardío **sin cupo** no mueve la inscripción: queda `vencida` y el pago
 | 7.2 | Ocupación de la franja | Matriculados + pendientes de examen + en revisión + reservas vigentes (`reserva_expira_en > ahora`) | Nadie paga por una franja llena |
 | 7.3 | Bloqueo pesimista | `SELECT ... FOR UPDATE` siempre en el orden franja → horario → inscripción: al inscribir, al confirmar un pago tardío, al nivelar, al resolver una revisión y al aprobar un cambio | RNF-02: cero sobrecupos con operaciones simultáneas, sin bloqueos mutuos |
 | 7.4 | Vencimiento "perezoso" de reservas | Una reserva vencida simplemente deja de contar; una limpieza diaria solo cambia el estado a `vencida` | Sin procesos programados extra |
-| 7.5 | Plazo de reserva configurable | 30 minutos por defecto (`periodos.minutos_reserva`), editable en el panel de 10 minutos a 24 horas. Con pago manual se recomiendan 24 horas | El pago manual cuenta cuando la academia lo registra. A cambio, quien no paga bloquea el cupo más tiempo |
+| 7.5 | Plazo de reserva configurable | 24 horas por defecto al crear el periodo (`periodos.minutos_reserva`), editable en el panel de 10 minutos a 24 horas | El pago manual cuenta cuando la academia lo registra. A cambio, quien no paga bloquea el cupo más tiempo |
 | 7.6 | **Yape como medio principal** | Pago con Yape vía Mercado Pago (se confirma solo). Respaldo: Yape directo al número de la academia, registrado por el propietario con el número de operación | E-01.27: la academia cobra con Yape y no tiene POS |
 | 7.7 | Monto calculado por el servidor | Matrícula anual + plan según los precios vigentes; el cliente nunca envía el monto | OWASP A04 |
 | 7.8 | Montos en céntimos enteros (PEN) | `17000` = S/ 170.00 | Evita errores de redondeo con decimales |

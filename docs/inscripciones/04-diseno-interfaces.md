@@ -264,7 +264,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │     ▸ tratamiento de datos       │
 │                                  │
 │ ⓘ Al continuar, separamos su     │
-│   cupo por 30 minutos.           │
+│   cupo por 24 horas.             │
 │                                  │
 │ [ Atrás ]  [ Reservar y pagar ]  │
 └──────────────────────────────────┘
