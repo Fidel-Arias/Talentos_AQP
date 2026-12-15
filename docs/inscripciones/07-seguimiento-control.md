@@ -113,8 +113,8 @@ Fuera de los 50 puntos: VG-31 (diseño visual) y VG-30 finalizadas; VG-12 y VG-1
 | C-13 | 15-dic | Costo ⚠️ | El VPS en uso muestra 1 CPU y unos 4 GB, no los 3 vCPU y 6 GB de C-07 | Sin explicación todavía | Alcanza para la carga actual. Verificar el plan contratado y su costo | VG-24 |
 | C-14 | 15-dic | Gestión | Despliegue automático al mezclar en `main` | Los despliegues a mano dependían de una sola persona | Todo lo que llegue a `main` va a producción: hay que proteger la rama | VG-24 |
 | C-15 | 15-dic | Alcance | El apoderado **elige el nivel** al matricular y los cupos se cuentan por grupo de días. Antes lo definía solo el examen (RF-06) | Pedido del cliente (E-03.6) | La inscripción nace con horario. El examen puede corregirlo | PR #38 |
-| C-16 | 15-dic | Alcance | Horarios oficiales de los afiches, editables desde el panel | Afiches de la academia (E-03) | 720 cupos en la oferta. Varones 18+ queda inactiva: falta su consentimiento (P-29) | PR #38, VG-12 |
-| **C-17** | 15-dic | **Alcance y costo** | **Pago por Yape con la captura subida a la plataforma.** El flujo de Yape no cambia: el botón "Enviar voucher por WhatsApp" se reemplaza por "Subir captura" y el admin la ve en el panel antes de registrar el pago. Mercado Pago se desactiva en producción quitando sus credenciales | La comisión de Mercado Pago es muy alta para la academia (pedido del cliente) | Tabla nueva `capturas_pago` y dos endpoints; sin estados nuevos. RF-10 y RF-11 ajustados, RNF-04 en pausa y RNF-10 nuevo. Detalle en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) | Jira VG-32 a VG-37 |
+| C-16 | 15-dic | Alcance | Horarios oficiales de los afiches, editables desde el panel | Afiches de la academia (E-03) | 720 cupos en la oferta. Varones 18+ se activó después (PR #41) | PR #38, VG-12 |
+| **C-17** | 15-dic | **Alcance y costo** | El cobro es **solo por Yape directo, con código QR**, y la captura **se sube a la plataforma** en lugar de enviarse por WhatsApp; el admin la ve en el panel antes de registrar el pago. Mercado Pago queda apagado, sin borrar su código | Decisión del cliente por la comisión por venta | Sin comisión, pero la matrícula ya **no se confirma sola**: la academia revisa cada captura y registra el pago (RF-11). Tabla nueva `capturas_pago`, sin estados nuevos. RNF-04 en pausa y RNF-10 nuevo. Detalle en [`cambios/C-17-pago-solo-yape.md`](cambios/C-17-pago-solo-yape.md) | PR #48 (tarjeta de Yape y QR), PR #49 (captura); Jira VG-32 a VG-37 |
 
 ---
 
@@ -210,5 +210,5 @@ Hecho el 15-dic: VPS actualizado dos veces con respaldo previo, datos de pago ca
 |---|---|
 | Existe un mecanismo de seguimiento con frecuencia definida y aplicada de forma consistente | Sí (sección 1): un corte al cierre de cada día |
 | El avance real se compara cuantitativamente contra el avance planificado | Sí (Tabla 7-1): 42 % real frente a 50 % planificado en el corte 1; 74 % en el corte 2 parcial |
-| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-14) |
+| Los cambios de alcance, tiempo o costo están registrados con su justificación | Sí (C-01 a C-17) |
 | Ante desviaciones significativas, se documentan acciones correctivas concretas | Sí (sección 5 y Tabla 7-5) |

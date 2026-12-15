@@ -128,11 +128,11 @@ describe('OfertaPage: formas de pago anunciadas', () => {
     expect(await screen.findByText('Paga con Yape o tarjeta')).toBeInTheDocument()
   })
 
-  it('solo con pago manual dice "Paga con Yape o transferencia"', async () => {
+  it('solo con pago manual dice "Paga con Yape"', async () => {
     sitio({ pago_manual: true })
     renderizar()
-    expect(await screen.findByText('Paga con Yape o transferencia')).toBeInTheDocument()
-    expect(screen.queryByText('Paga con Yape o tarjeta')).toBeNull()
+    expect(await screen.findByText('Paga con Yape')).toBeInTheDocument()
+    expect(screen.queryByText(/tarjeta|transferencia/)).toBeNull()
   })
 
   it('sin ninguna forma de pago omite el ítem', async () => {
