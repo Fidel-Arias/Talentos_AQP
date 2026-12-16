@@ -5,7 +5,7 @@ import { useMisInscripciones, useVerificarPago } from './api'
 import BotonComprobante from './BotonComprobante'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import OpcionesDePago from './OpcionesDePago'
-import { reservaVigente } from './estados'
+import { pagoConfirmado, reservaVigente } from './estados'
 import type { Inscripcion } from './tipos'
 
 // Páginas de retorno de Mercado Pago Checkout Pro (back_urls): exito | pendiente | error (VG-9).
@@ -150,8 +150,7 @@ export default function ResultadoPagoPage() {
     return () => clearInterval(id)
   }, [verificarId, verificar])
 
-  const confirmada =
-    inscripcion && ['pendiente_examen', 'matriculada', 'en_revision'].includes(inscripcion.estado)
+  const confirmada = inscripcion && pagoConfirmado(inscripcion)
 
   return (
     <section>

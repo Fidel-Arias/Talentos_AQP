@@ -1,7 +1,6 @@
 import Copiable from '../../components/Copiable'
 import { formatoSoles } from '../../lib/formato'
 import { useDatosPagoManual } from './api'
-import GrupoWhatsapp from './GrupoWhatsapp'
 import SubirCaptura from './SubirCaptura'
 import type { Inscripcion } from './tipos'
 import { agruparNumero, URL_LOGO_YAPE, URL_QR_YAPE } from './yape'
@@ -142,7 +141,6 @@ export default function TarjetaYape({
           </p>
         </div>
       </div>
-      <GrupoWhatsapp />
     </section>
   )
 }
