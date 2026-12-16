@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { inscripcionesApi } from './api'
-import { ENLACE_GRUPO_WHATSAPP } from './GrupoWhatsapp'
 import TarjetaYape from './TarjetaYape'
 import type { DatosPagoManual, Inscripcion, Sitio } from './tipos'
 import { agruparNumero } from './yape'
@@ -171,17 +170,18 @@ describe('TarjetaYape', () => {
     ).toBeInTheDocument()
   })
 
-  it('invita al grupo de WhatsApp con el QR y el enlace', async () => {
+  it('no muestra el grupo de WhatsApp antes de que la academia confirme el pago', async () => {
+    vi.spyOn(inscripcionesApi, 'subirCaptura').mockResolvedValue({
+      ...INSCRIPCION,
+      capturas: [{ id: 1, subida_en: '2026-12-15T23:40:00Z', repetida: false }],
+    })
     renderizar()
-    expect(
-      await screen.findByRole('heading', { name: 'Únete al grupo de WhatsApp' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('img', { name: /Código QR para unirse al grupo de WhatsApp/ }),
-    ).toBeInTheDocument()
-    const enlace = screen.getByRole('link', { name: 'Unirme al grupo' })
-    expect(enlace).toHaveAttribute('href', ENLACE_GRUPO_WHATSAPP)
-    expect(enlace).toHaveAttribute('target', '_blank')
-    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer')
+    fireEvent.change(await screen.findByLabelText('Elegir captura'), {
+      target: { files: [new File(['imagen'], 'yape.jpg', { type: 'image/jpeg' })] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar captura' }))
+    await screen.findByText(/Captura enviada el/)
+    expect(screen.queryByText(/grupo de WhatsApp/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Unirme al grupo' })).toBeNull()
   })
 })

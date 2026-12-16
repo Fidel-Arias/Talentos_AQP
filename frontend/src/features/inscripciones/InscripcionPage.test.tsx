@@ -5,11 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ErrorApi, type Usuario } from '../../api/client'
 import { SesionContext, type ContextoSesion } from '../auth/sesion'
 import { inscripcionesApi } from './api'
+import { ENLACE_GRUPO_WHATSAPP } from './GrupoWhatsapp'
 import InscripcionPage from './InscripcionPage'
 import MisInscripcionesPage from './MisInscripcionesPage'
 import { apiSimulada, reiniciarSimulacion } from './mocks/api'
 import { ofertaSimulada } from './mocks/oferta'
-import type { DatosPagoManual, Inscripcion, Sitio } from './tipos'
+import type { DatosPagoManual, EstadoInscripcion, Inscripcion, Sitio } from './tipos'
 
 const apoderada: Usuario = {
   id: 1,
@@ -361,6 +362,51 @@ describe('MisInscripcionesPage', () => {
 
     expect(await screen.findByText('900 000 000')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('Grupo de WhatsApp en Mis inscripciones', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const CAPTURA = { id: 1, subida_en: '2026-12-15T23:40:00Z', repetida: false }
+  const abrir = async (...estados: EstadoInscripcion[]) => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(SIN_LINEA)
+    vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue(
+      estados.map((estado, i) => ({ ...VENCIDA, id: i + 1, estado, capturas: [CAPTURA] })),
+    )
+    renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
+    await screen.findAllByRole('heading', { name: 'Luis Pérez' })
+  }
+
+  it.each<EstadoInscripcion>(['pendiente_pago', 'vencida', 'anulada'])(
+    'en %s no se muestra, aunque ya se haya subido la captura',
+    async (estado) => {
+      await abrir(estado)
+      expect(screen.queryByRole('heading', { name: 'Únete al grupo de WhatsApp' })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'Unirme al grupo' })).toBeNull()
+    },
+  )
+
+  it.each<EstadoInscripcion>(['pendiente_examen', 'matriculada', 'en_revision'])(
+    'en %s, con el pago confirmado, muestra el QR y el enlace',
+    async (estado) => {
+      await abrir(estado)
+      expect(
+        screen.getByRole('heading', { name: 'Únete al grupo de WhatsApp' }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('img', { name: /Código QR para unirse al grupo de WhatsApp/ }),
+      ).toBeInTheDocument()
+      const enlace = screen.getByRole('link', { name: 'Unirme al grupo' })
+      expect(enlace).toHaveAttribute('href', ENLACE_GRUPO_WHATSAPP)
+      expect(enlace).toHaveAttribute('target', '_blank')
+      expect(enlace).toHaveAttribute('rel', 'noopener noreferrer')
+    },
+  )
+
+  it('con varios alumnos basta un pago confirmado y se muestra una sola vez', async () => {
+    await abrir('pendiente_pago', 'pendiente_examen', 'matriculada')
+    expect(screen.getAllByRole('link', { name: 'Unirme al grupo' })).toHaveLength(1)
   })
 })
 
