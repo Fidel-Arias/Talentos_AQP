@@ -180,8 +180,11 @@ describe('TarjetaYape', () => {
       target: { files: [new File(['imagen'], 'yape.jpg', { type: 'image/jpeg' })] },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Enviar captura' }))
-    await screen.findByText(/Captura enviada el/)
-    expect(screen.queryByText(/grupo de WhatsApp/)).toBeNull()
+    // Solo avisa dónde aparecerá; el QR y el enlace todavía no están.
+    expect(await screen.findByText(/Captura enviada el/)).toHaveTextContent(
+      'La academia confirmará tu pago y verás tu matrícula en Mis inscripciones. Ahí también aparecerá el QR para unirte al grupo de WhatsApp.',
+    )
+    expect(screen.queryByRole('img', { name: /grupo de WhatsApp/ })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Unirme al grupo' })).toBeNull()
   })
 })
