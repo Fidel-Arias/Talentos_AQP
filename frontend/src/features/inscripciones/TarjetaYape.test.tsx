@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { inscripcionesApi } from './api'
+import { ENLACE_GRUPO_WHATSAPP } from './GrupoWhatsapp'
 import TarjetaYape from './TarjetaYape'
 import type { DatosPagoManual, Inscripcion, Sitio } from './tipos'
 import { agruparNumero } from './yape'
@@ -103,7 +104,7 @@ describe('TarjetaYape', () => {
     renderizar({ urlQr: null })
     expect(await screen.findByText('Aquí irá el código QR')).toBeInTheDocument()
     expect(screen.getByText('Mientras tanto, yapea al número')).toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: /Código QR/ })).toBeNull()
+    expect(screen.queryByRole('img', { name: /Código QR para yapear/ })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Guardar QR' })).toBeNull()
   })
 
@@ -147,11 +148,11 @@ describe('TarjetaYape', () => {
     expect(screen.queryByText(/111-222|Banco de ejemplo|CCI/)).toBeNull()
   })
 
-  it('avisa que el cupo depende de pagar en el plazo de 48 horas', async () => {
+  it('avisa que la academia revisa el pago en un plazo de 48 horas', async () => {
     renderizar()
     expect(
       await screen.findByText(
-        'La separación de cupos está sujeta a modificaciones si el pago no ha sido realizado satisfactoriamente en el plazo de 48 horas.',
+        'La academia revisará tu pago en un plazo máximo de 48 horas. Si el pago no se verifica correctamente, la separación de tu cupo puede ser modificada.',
       ),
     ).toBeInTheDocument()
   })
@@ -160,5 +161,27 @@ describe('TarjetaYape', () => {
     renderizar()
     await screen.findByText('999 888 777')
     expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull()
+  })
+
+  it('avisa que el cupo se confirma solo con el pago verificado', async () => {
+    renderizar()
+    expect(await screen.findByText('Tu inscripción fue registrada')).toBeInTheDocument()
+    expect(
+      screen.getByText(/cupo quedará confirmado únicamente cuando verifiquemos/),
+    ).toBeInTheDocument()
+  })
+
+  it('invita al grupo de WhatsApp con el QR y el enlace', async () => {
+    renderizar()
+    expect(
+      await screen.findByRole('heading', { name: 'Únete al grupo de WhatsApp' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /Código QR para unirse al grupo de WhatsApp/ }),
+    ).toBeInTheDocument()
+    const enlace = screen.getByRole('link', { name: 'Unirme al grupo' })
+    expect(enlace).toHaveAttribute('href', ENLACE_GRUPO_WHATSAPP)
+    expect(enlace).toHaveAttribute('target', '_blank')
+    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })
