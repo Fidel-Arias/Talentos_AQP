@@ -2293,8 +2293,14 @@ img.ty-logo {
 }
 
 /* ── Grupo de WhatsApp ─────────────────────────────────────────────────
- * Debajo de la tarjeta de Yape, en el verde de WhatsApp (el mismo del botón flotante).
+ * En Mis inscripciones, con el pago confirmado; en el verde de WhatsApp (el del botón flotante).
  * QR a la izquierda y texto a la derecha desde 480 px; en celular, uno sobre otro. */
+.gw-contenedor {
+  container-type: inline-size;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
 .grupo-whatsapp {
   --wa: #1a9c4c;
   --wa-oscuro: #14803d;
@@ -2329,7 +2335,7 @@ img.ty-logo {
   justify-items: center;
 }
 
-.grupo-whatsapp h3 {
+.grupo-whatsapp h2 {
   margin: 0;
   font-family: inherit;
   font-size: 1.1rem;

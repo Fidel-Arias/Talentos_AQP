@@ -21,14 +21,7 @@ function vistaPrevia(archivo: File): string | null {
 }
 
 /** Elegir la captura (cámara o galería), verla y enviarla. */
-export default function SubirCaptura({
-  inscripcion,
-  onSubida,
-}: {
-  inscripcion: Inscripcion
-  /** Se llama cuando el servidor confirma la captura. */
-  onSubida?: () => void
-}) {
+export default function SubirCaptura({ inscripcion }: { inscripcion: Inscripcion }) {
   const subir = useSubirCaptura()
   const [archivo, setArchivo] = useState<File | null>(null)
   const [vista, setVista] = useState<string | null>(null)
@@ -62,7 +55,6 @@ export default function SubirCaptura({
         onSuccess: (actualizada) => {
           setConfirmadas(actualizada.capturas)
           elegir(null)
-          onSubida?.()
         },
       },
     )
