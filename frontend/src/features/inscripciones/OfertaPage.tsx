@@ -142,11 +142,20 @@ function Niveles({ oferta }: { oferta: Oferta }) {
             </li>
           ))}
       </ul>
-      <p className="nota">
-        Al matricular eliges el nivel, y con él los días de entrenamiento. El primer día de clases (
-        {formatoFecha(oferta.periodo.fecha_inicio_clases)}) hay un examen de rendimiento: si
-        corresponde otro nivel, la academia lo cambia.
-      </p>
+      <aside className="nota-importante" aria-labelledby="titulo-nota-nivel">
+        <p id="titulo-nota-nivel" className="nota-importante-titulo">
+          <span aria-hidden="true">⚠️</span> Importante
+        </p>
+        <p>
+          Al matricular <strong>eliges el nivel</strong>, y con él los días de entrenamiento.
+        </p>
+        <p>
+          El{' '}
+          <strong>primer día de clases ({formatoFecha(oferta.periodo.fecha_inicio_clases)})</strong>{' '}
+          hay un <strong>examen de rendimiento</strong>: si corresponde otro nivel, la academia lo
+          cambia.
+        </p>
+      </aside>
     </section>
   )
 }
