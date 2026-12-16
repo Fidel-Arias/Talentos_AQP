@@ -150,10 +150,8 @@ function Niveles({ oferta }: { oferta: Oferta }) {
           Al matricular <strong>eliges el nivel</strong>, y con él los días de entrenamiento.
         </p>
         <p>
-          El{' '}
-          <strong>primer día de clases ({formatoFecha(oferta.periodo.fecha_inicio_clases)})</strong>{' '}
-          hay un <strong>examen de rendimiento</strong>: si corresponde otro nivel, la academia lo
-          cambia.
+          Las clases empiezan el <strong>{formatoFecha(oferta.periodo.fecha_inicio_clases)}</strong>
+          .
         </p>
       </aside>
     </section>
