@@ -5,7 +5,8 @@ import BotonComprobante from './BotonComprobante'
 import BotonVerificarPago from './BotonVerificarPago'
 import ContadorReserva from './ContadorReserva'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
-import { tieneComprobante, textoEstado } from './estados'
+import { pagoConfirmado, tieneComprobante, textoEstado } from './estados'
+import GrupoWhatsapp from './GrupoWhatsapp'
 import OpcionesDePago from './OpcionesDePago'
 import type { EstadoInscripcion, Inscripcion } from './tipos'
 
@@ -100,6 +101,7 @@ export default function MisInscripcionesPage() {
           ))}
         </ul>
       )}
+      {data?.some(pagoConfirmado) && <GrupoWhatsapp />}
       <p>
         <Link to="/matricula" className="boton">
           Inscribir a un alumno
