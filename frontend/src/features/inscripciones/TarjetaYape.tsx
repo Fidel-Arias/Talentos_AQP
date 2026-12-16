@@ -1,8 +1,6 @@
-import { useState } from 'react'
 import Copiable from '../../components/Copiable'
 import { formatoSoles } from '../../lib/formato'
 import { useDatosPagoManual } from './api'
-import GrupoWhatsapp from './GrupoWhatsapp'
 import SubirCaptura from './SubirCaptura'
 import type { Inscripcion } from './tipos'
 import { agruparNumero, URL_LOGO_YAPE, URL_QR_YAPE } from './yape'
@@ -70,11 +68,8 @@ export default function TarjetaYape({
   urlLogo?: string | null
 }) {
   const { data } = useDatosPagoManual()
-  const [recienSubida, setRecienSubida] = useState(false)
   if (!data?.yape) return null
   const titular = data.titular
-  // El grupo de WhatsApp se ofrece solo a quien ya envió su captura, ahora o en otra visita.
-  const hayCaptura = recienSubida || (inscripcion.capturas ?? []).length > 0
 
   return (
     <section className="tarjeta-yape" aria-label="Pagar con Yape">
@@ -138,7 +133,7 @@ export default function TarjetaYape({
             <li>Escribe el código en el mensaje y paga el monto exacto.</li>
             <li>Sube aquí la captura del pago.</li>
           </ol>
-          <SubirCaptura inscripcion={inscripcion} onSubida={() => setRecienSubida(true)} />
+          <SubirCaptura inscripcion={inscripcion} />
 
           <p className="aviso ty-aviso">
             La academia revisará tu pago en un plazo máximo de 48 horas. Si el pago no se verifica
@@ -146,7 +141,6 @@ export default function TarjetaYape({
           </p>
         </div>
       </div>
-      {hayCaptura && <GrupoWhatsapp />}
     </section>
   )
 }

@@ -24,6 +24,11 @@ export function reservaVigente(i: Inscripcion): boolean {
   return i.estado === 'pendiente_pago' && Date.parse(i.reserva_expira_en) > Date.now()
 }
 
+/** La academia ya confirmó el pago. Subir la captura no basta: la inscripción sigue pendiente. */
+export function pagoConfirmado(i: Inscripcion): boolean {
+  return ['pendiente_examen', 'matriculada', 'en_revision'].includes(i.estado)
+}
+
 /** Comprobante en PDF (VG-10): las reservas vencidas y las anuladas no lo tienen. */
 export function tieneComprobante(inscripcion: Inscripcion): boolean {
   return inscripcion.estado !== 'vencida' && inscripcion.estado !== 'anulada'
