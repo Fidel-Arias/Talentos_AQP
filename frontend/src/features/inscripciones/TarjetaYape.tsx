@@ -1,6 +1,7 @@
 import Copiable from '../../components/Copiable'
 import { formatoSoles } from '../../lib/formato'
 import { useDatosPagoManual } from './api'
+import GrupoWhatsapp from './GrupoWhatsapp'
 import SubirCaptura from './SubirCaptura'
 import type { Inscripcion } from './tipos'
 import { agruparNumero, URL_LOGO_YAPE, URL_QR_YAPE } from './yape'
@@ -73,6 +74,13 @@ export default function TarjetaYape({
 
   return (
     <section className="tarjeta-yape" aria-label="Pagar con Yape">
+      <div className="ty-registrada" role="status">
+        <p className="ty-registrada-titulo">Tu inscripción fue registrada</p>
+        <p>
+          La academia revisará tu pago. Tu cupo quedará confirmado únicamente cuando verifiquemos
+          que el pago se realizó correctamente.
+        </p>
+      </div>
       <div className="ty-cuerpo">
         <div className="ty-yape">
           {urlLogo ? <img className="ty-logo" src={urlLogo} alt="Yape" /> : <LogoDeReemplazo />}
@@ -129,11 +137,12 @@ export default function TarjetaYape({
           <SubirCaptura inscripcion={inscripcion} />
 
           <p className="aviso ty-aviso">
-            La separación de cupos está sujeta a modificaciones si el pago no ha sido realizado
-            satisfactoriamente en el plazo de 48 horas.
+            La academia revisará tu pago en un plazo máximo de 48 horas. Si el pago no se verifica
+            correctamente, la separación de tu cupo puede ser modificada.
           </p>
         </div>
       </div>
+      <GrupoWhatsapp />
     </section>
   )
 }
