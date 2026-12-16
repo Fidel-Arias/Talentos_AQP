@@ -13,7 +13,13 @@ const INSCRIPCION = {
   monto_total_centimos: 21000,
   reserva_expira_en: '2027-03-01T15:30:00Z',
   alumno: { nombres: 'Lucía', apellidos: 'Pérez Ejemplo' },
-} as Inscripcion
+  capturas: [],
+} as unknown as Inscripcion
+
+const CON_CAPTURA: Inscripcion = {
+  ...INSCRIPCION,
+  capturas: [{ id: 1, subida_en: '2026-12-15T23:40:00Z', repetida: false }],
+}
 
 const DATOS: DatosPagoManual = {
   titular: 'Academia de ejemplo',
@@ -26,7 +32,9 @@ const DATOS: DatosPagoManual = {
 
 const SITIO: Sitio = { whatsapp: '51999888777', pago_en_linea: false, pago_manual: true }
 
-function renderizar(props: { urlQr?: string | null; urlLogo?: string | null } = {}) {
+function renderizar(
+  props: { inscripcion?: Inscripcion; urlQr?: string | null; urlLogo?: string | null } = {},
+) {
   vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(DATOS)
   vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -171,8 +179,36 @@ describe('TarjetaYape', () => {
     ).toBeInTheDocument()
   })
 
-  it('invita al grupo de WhatsApp con el QR y el enlace', async () => {
+  it('sin captura subida no muestra el grupo de WhatsApp', async () => {
     renderizar()
+    await screen.findByText('999 888 777')
+    expect(screen.queryByRole('heading', { name: 'Únete al grupo de WhatsApp' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Unirme al grupo' })).toBeNull()
+  })
+
+  it('muestra el grupo de WhatsApp recién cuando el servidor confirma la captura', async () => {
+    const subir = vi
+      .spyOn(inscripcionesApi, 'subirCaptura')
+      .mockRejectedValueOnce(new Error('sin conexión'))
+      .mockResolvedValueOnce(CON_CAPTURA)
+    renderizar()
+
+    fireEvent.change(await screen.findByLabelText('Elegir captura'), {
+      target: { files: [new File(['imagen'], 'yape.jpg', { type: 'image/jpeg' })] },
+    })
+    expect(screen.queryByRole('link', { name: 'Unirme al grupo' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar captura' }))
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('link', { name: 'Unirme al grupo' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar captura' }))
+    expect(await screen.findByRole('link', { name: 'Unirme al grupo' })).toBeInTheDocument()
+    expect(subir).toHaveBeenCalledTimes(2)
+  })
+
+  it('con una captura ya subida invita al grupo de WhatsApp con el QR y el enlace', async () => {
+    renderizar({ inscripcion: CON_CAPTURA })
     expect(
       await screen.findByRole('heading', { name: 'Únete al grupo de WhatsApp' }),
     ).toBeInTheDocument()

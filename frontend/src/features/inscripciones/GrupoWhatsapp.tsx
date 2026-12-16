@@ -1,6 +1,7 @@
 import qrGrupo from '../../assets/whatsapp-grupo-qr.png'
 
 // Grupo de WhatsApp de la academia, debajo de la tarjeta de Yape: avisos, horarios y novedades.
+// TarjetaYape lo muestra solo cuando la familia ya subió la captura del pago.
 // El QR es el que generó la academia en WhatsApp. En celular no se puede escanear la propia
 // pantalla, por eso también va el enlace de invitación (el mismo que trae el QR).
 // Si la academia cambia el enlace del grupo, cambiar las dos cosas a la vez.
