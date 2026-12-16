@@ -7,7 +7,7 @@ export function ofertaSimulada(): Oferta {
   const oferta: Oferta = {
     periodo: {
       nombre: '2027',
-      fecha_inicio_clases: '2027-03-01',
+      fecha_inicio_clases: '2027-01-04',
       fecha_corte_edad: '2027-03-01',
       minutos_reserva: 2880,
       inscripciones_abiertas: true,
