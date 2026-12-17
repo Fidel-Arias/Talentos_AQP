@@ -45,6 +45,7 @@ function inscripcion(id: number, estado: EstadoInscripcion): Inscripcion {
     dias: null,
     monto_matricula_centimos: 3000,
     monto_plan_centimos: 17000,
+    monto_uniforme_centimos: 0,
     monto_total_centimos: 20000,
     fecha_inicio: '2027-03-01',
     reserva_expira_en: new Date(Date.now() + 30 * 60_000).toISOString(),

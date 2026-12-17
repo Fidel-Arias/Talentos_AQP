@@ -44,6 +44,7 @@ def test_oferta(client: TestClient) -> None:
         "mensual": 17500,
         "semestral": None,
         "anual": None,
+        "uniforme": 9000,
     }
     assert [s["nombre"] for s in oferta["sedes"]] == ["Don Bosco", "Cayma"]
     senoritas = next(c for c in oferta["categorias"] if c["nombre"] == "Señoritas 13–17")
@@ -204,6 +205,7 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
         "dias": "Martes, jueves y sábado",
         "monto_matricula_centimos": 3500,
         "monto_plan_centimos": 17500,
+        "monto_uniforme_centimos": 0,
         "monto_total_centimos": 21000,
         "fecha_inicio": "2027-03-01",
         "motivo_anulacion": None,
