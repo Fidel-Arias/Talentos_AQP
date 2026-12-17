@@ -12,6 +12,7 @@ const CONCEPTOS: Record<Concepto, string> = {
   mensual: 'Mensualidad',
   semestral: 'Semestral',
   anual: 'Anual',
+  uniforme: 'Uniforme',
 }
 
 export default function TarifasAdmin() {

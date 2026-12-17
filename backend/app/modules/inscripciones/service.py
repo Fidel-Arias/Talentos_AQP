@@ -22,6 +22,7 @@ from app.core.errors import (
     NivelSinHorario,
     NoEncontrado,
     PlanSinPrecio,
+    UniformeSinPrecio,
 )
 from app.modules.inscripciones import consentimiento, repository
 from app.modules.inscripciones.models import (
@@ -119,6 +120,7 @@ def _tarifas(db: Session) -> TarifasOferta:
         mensual=vigentes[Concepto.MENSUAL],
         semestral=vigentes.get(Concepto.SEMESTRAL),
         anual=vigentes.get(Concepto.ANUAL),
+        uniforme=vigentes.get(Concepto.UNIFORME),
     )
 
 
@@ -292,6 +294,9 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     monto_plan = tarifas.get(datos.plan)
     if monto_matricula is None or monto_plan is None:
         raise PlanSinPrecio()
+    monto_uniforme = tarifas.get(Concepto.UNIFORME) if datos.compra_uniforme else 0
+    if monto_uniforme is None:
+        raise UniformeSinPrecio()
 
     franja = repository.franja_ofertada(db, datos.franja_id)
     if franja is None:
@@ -353,6 +358,7 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
         plan=datos.plan,
         monto_matricula_centimos=monto_matricula,
         monto_plan_centimos=monto_plan,
+        monto_uniforme_centimos=monto_uniforme,
         fecha_inicio=fecha_de_inicio(periodo, ahora.astimezone(ZONA_LIMA).date()),
         estado=EstadoInscripcion.PENDIENTE_PAGO,
         reserva_expira_en=ahora + timedelta(minutes=periodo.minutos_reserva),
@@ -451,7 +457,8 @@ def respuesta_de(
         dias=detalle.dias,
         monto_matricula_centimos=i.monto_matricula_centimos,
         monto_plan_centimos=i.monto_plan_centimos,
-        monto_total_centimos=i.monto_matricula_centimos + i.monto_plan_centimos,
+        monto_uniforme_centimos=i.monto_uniforme_centimos,
+        monto_total_centimos=i.monto_total_centimos,
         fecha_inicio=i.fecha_inicio,
         reserva_expira_en=i.reserva_expira_en,
         motivo_anulacion=i.motivo_anulacion,

@@ -55,7 +55,7 @@ async function completarPasoAlumno(dni = '71234512', nacimiento = '2013-05-10') 
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
 }
 
-async function completarHastaReservar(dni?: string) {
+async function completarHastaReservar(dni?: string, compraUniforme = false) {
   await completarPasoAlumno(dni)
   await screen.findByRole('heading', { name: 'Horario y plan' })
   // La franja 1 llega preseleccionada desde la oferta (?franja=1).
@@ -67,6 +67,11 @@ async function completarHastaReservar(dni?: string) {
   expect(screen.getByText(/rosa@ejemplo.com/)).toBeInTheDocument() // datos de la cuenta
   fireEvent.change(screen.getByLabelText('Soy su'), { target: { value: 'madre' } })
   fireEvent.click(screen.getByLabelText(/Declaro ser su representante legal/))
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+  await screen.findByRole('heading', { name: '¿El alumno ya tiene el uniforme?' })
+  fireEvent.click(
+    screen.getByLabelText(compraUniforme ? /No, quiero comprarlo/ : /Sí, ya lo tiene/),
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
 }
 
@@ -94,6 +99,7 @@ const VENCIDA: Inscripcion = {
   dias: null,
   monto_matricula_centimos: 3500,
   monto_plan_centimos: 17500,
+  monto_uniforme_centimos: 0,
   monto_total_centimos: 21000,
   fecha_inicio: '2027-03-01',
   reserva_expira_en: '2027-02-01T10:00:00Z',
@@ -189,6 +195,48 @@ describe('InscripcionPage', () => {
     await vi.waitFor(() => expect(asignar).toHaveBeenCalledWith('/pago/exito?external_reference=1'))
   })
 
+  it('sin uniforme suma su precio y lo detalla en el resumen', async () => {
+    const crear = vi.spyOn(inscripcionesApi, 'crearInscripcion')
+    renderizar(<InscripcionPage />)
+    await completarHastaReservar('71234512', true)
+
+    await screen.findByRole('heading', { name: 'Resumen y pago' })
+    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ compra_uniforme: true }))
+    expect(screen.getByText('Compra de uniforme').nextElementSibling).toHaveTextContent('S/ 90.00')
+    expect(screen.getByText('S/ 300.00', { selector: 'dd' })).toBeInTheDocument()
+  })
+
+  it('pregunta por el uniforme sin marcar nada y muestra el total al elegir', async () => {
+    const crear = vi.spyOn(inscripcionesApi, 'crearInscripcion')
+    renderizar(<InscripcionPage />)
+    await completarPasoAlumno()
+    await screen.findByRole('heading', { name: 'Horario y plan' })
+    fireEvent.click(await screen.findByLabelText(/Mensual/))
+    fireEvent.click(screen.getByLabelText(/Básico/))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
+    fireEvent.change(screen.getByLabelText('Soy su'), { target: { value: 'madre' } })
+    fireEvent.click(screen.getByLabelText(/Declaro ser su representante legal/))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: '¿El alumno ya tiene el uniforme?' })
+
+    // Sin elegir no se reserva.
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige una opción')
+    expect(crear).not.toHaveBeenCalled()
+
+    const total = () => screen.getByText('Total a pagar').nextElementSibling
+    fireEvent.click(screen.getByLabelText(/No, quiero comprarlo/))
+    expect(total()).toHaveTextContent('S/ 300.00')
+    fireEvent.click(screen.getByLabelText(/Sí, ya lo tiene/))
+    expect(total()).toHaveTextContent('S/ 210.00')
+
+    // Al volver atrás no se pierde el consentimiento ya aceptado.
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+    expect(screen.getByLabelText('Soy su')).toHaveValue('madre')
+    expect(screen.getByLabelText(/Declaro ser su representante legal/)).toBeChecked()
+  })
+
   it('dice la duración de la reserva en horas cuando es larga', async () => {
     const oferta = ofertaSimulada()
     vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue({
@@ -200,6 +248,10 @@ describe('InscripcionPage', () => {
     await screen.findByRole('heading', { name: 'Horario y plan' })
     fireEvent.click(await screen.findByLabelText(/Mensual/))
     fireEvent.click(screen.getByLabelText(/Básico/))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
+    fireEvent.change(screen.getByLabelText('Soy su'), { target: { value: 'madre' } })
+    fireEvent.click(screen.getByLabelText(/Declaro ser su representante legal/))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByText(/separamos su cupo por 48 horas\./)).toBeInTheDocument()
   })
@@ -274,6 +326,7 @@ describe('InscripcionPage', () => {
       franja_id: 4,
       nivel_id: 1,
       plan: 'mensual',
+      compra_uniforme: false,
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     })
     renderizar(<InscripcionPage />)
@@ -286,9 +339,7 @@ describe('InscripcionPage', () => {
       'href',
       '/mis-inscripciones',
     )
-    expect(
-      screen.getByRole('heading', { name: 'Consentimiento de datos personales' }),
-    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: '¿El alumno ya tiene el uniforme?' })).toBeVisible()
   })
 })
 
@@ -307,6 +358,7 @@ describe('MisInscripcionesPage', () => {
       franja_id: 5,
       nivel_id: 1,
       plan: 'mensual',
+      compra_uniforme: false,
       consentimiento: { parentesco: 'padre', declara_representacion: true, version: '2027-01' },
     })
     renderizar(<MisInscripcionesPage />, '/mis-inscripciones')

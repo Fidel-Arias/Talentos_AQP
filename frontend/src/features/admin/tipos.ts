@@ -6,7 +6,7 @@ import type { EstadoInscripcion, Inscripcion } from '../inscripciones/tipos'
 export type MedioManual = 'yape_directo' | 'transferencia'
 export type MedioPago = MedioManual | 'yape_pasarela' | 'tarjeta_pasarela'
 export type EstadoPago = 'pendiente' | 'aprobado' | 'rechazado' | 'por_devolver' | 'devuelto'
-export type Concepto = 'matricula' | 'mensual' | 'semestral' | 'anual'
+export type Concepto = 'matricula' | 'mensual' | 'semestral' | 'anual' | 'uniforme'
 
 export interface PagoAdmin {
   medio: MedioPago

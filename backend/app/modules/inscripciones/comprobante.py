@@ -29,7 +29,7 @@ ZONA_LIMA = ZoneInfo("America/Lima")
 # Página angosta (ancho de A6, 105 mm): en el celular se ve a lo ancho de la pantalla
 # con letra legible, sin hacer zoom. El contenido entra en una sola página.
 ANCHO_PAGINA = 105 * mm
-ALTO_PAGINA = 165 * mm
+ALTO_PAGINA = 175 * mm
 MARGEN = 7 * mm
 
 NOTA_DIAS = "Días de entrenamiento: según nivel, se asignan en la primera clase."
@@ -66,16 +66,17 @@ class DatosComprobante:
     fecha_emision: datetime  # con zona horaria; se muestra en hora de Lima
     nivel: str | None = None  # asignados tras el examen; None: todavía no
     dias: str | None = None
+    uniforme_centimos: int = 0  # 0: no compró uniforme
 
     def __post_init__(self) -> None:
         if self.fecha_emision.tzinfo is None:
             raise ValueError("fecha_emision debe tener zona horaria.")
-        if self.matricula_centimos < 0 or self.plan_centimos < 0:
+        if min(self.matricula_centimos, self.plan_centimos, self.uniforme_centimos) < 0:
             raise ValueError("Los montos no pueden ser negativos.")
 
     @property
     def total_centimos(self) -> int:
-        return self.matricula_centimos + self.plan_centimos
+        return self.matricula_centimos + self.plan_centimos + self.uniforme_centimos
 
 
 def nota_dias(datos: DatosComprobante) -> str:
@@ -141,6 +142,11 @@ def generar_comprobante_pdf(datos: DatosComprobante) -> bytes:
         # El padre ve de dónde sale el total (p. ej., S/ 35 + S/ 175 = S/ 210).
         ("Matrícula anual", formato_soles(datos.matricula_centimos)),
         (f"Plan {TEXTO_PLAN[datos.plan].lower()}", formato_soles(datos.plan_centimos)),
+        *(
+            [("Compra de uniforme", formato_soles(datos.uniforme_centimos))]
+            if datos.uniforme_centimos
+            else []
+        ),
         ("Total", formato_soles(datos.total_centimos)),
         ("Medio de pago", TEXTO_MEDIO[datos.medio_pago] if datos.medio_pago else "—"),
     ]
