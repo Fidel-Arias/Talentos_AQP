@@ -10,6 +10,7 @@ import ayudas as h
 import pytest
 from ayudas import CAPACIDAD, CAPACIDAD_DIAS, URL
 from fastapi.testclient import TestClient
+from pypdf import PdfReader
 from sqlalchemy import select, text
 
 from app.db.session import SessionLocal
@@ -412,6 +413,51 @@ def test_csv_indica_el_estado_del_pago(client: TestClient, admin: tuple[int, Cab
     assert por_codigo[sin_pago["codigo"]][columna] == ""
 
 
+# --- Uniforme ----------------------------------------------------------------------------
+
+
+@pytest.mark.usefixtures("periodo")
+def test_con_uniforme_se_cobra_y_se_detalla(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    _, familia = h.usuario()
+    inscripcion = client.post(URL, json=h.cuerpo(compra_uniforme=True), headers=familia).json()
+    assert inscripcion["monto_uniforme_centimos"] == 9000
+    assert inscripcion["monto_total_centimos"] == 30000
+
+    # La academia registra los S/ 300; con S/ 210 no se aprueba.
+    url = f"{ADMIN}/inscripciones/{inscripcion['id']}/pago-manual"
+    incompleto = client.post(url, json=_pago(), headers=admin[1])
+    assert incompleto.json()["codigo"] == "MONTO_NO_COINCIDE"
+    pagado = client.post(url, json=_pago(monto_centimos=30000), headers=admin[1])
+    assert pagado.status_code == 200, pagado.json()
+    assert pagado.json()["monto_uniforme_centimos"] == 9000
+
+    pdf = client.get(f"{URL}/{inscripcion['id']}/comprobante", headers=familia).content
+    texto = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+    assert "Compra de uniforme" in texto and "S/ 300.00" in texto
+
+    contenido = client.get(f"{ADMIN}/inscripciones.csv", headers=admin[1]).content.decode("utf-8")
+    fila = next(csv.DictReader(io.StringIO(contenido.lstrip("\ufeff"))))
+    assert (fila["Uniforme"], fila["Total"]) == ("S/ 90.00", "S/ 300.00")
+
+
+@pytest.mark.usefixtures("periodo", "restaurar_tarifas")
+def test_cambiar_el_precio_del_uniforme_no_toca_lo_ya_reservado(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    _, familia = h.usuario()
+    client.post(URL, json=h.cuerpo(compra_uniforme=True), headers=familia)
+    nueva = {
+        "concepto": "uniforme",
+        "monto_centimos": 9500,
+        "vigente_desde": hoy_en_lima().isoformat(),
+    }
+    assert client.patch(f"{ADMIN}/tarifas", json=nueva, headers=admin[1]).status_code == 200
+    assert client.get(f"{URL}/oferta").json()["tarifas"]["uniforme"] == 9500
+    assert client.get(URL, headers=familia).json()[0]["monto_total_centimos"] == 30000
+
+
 # --- Tarifas y franjas (el catálogo no se borra entre tests: se restaura) ----------------
 
 
@@ -443,6 +489,7 @@ def test_editar_tarifas(client: TestClient, admin: tuple[int, Cabecera]) -> None
     } == {
         "matricula": 3500,
         "mensual": 17500,
+        "uniforme": 9000,
     }
 
     nueva = {"concepto": "mensual", "monto_centimos": 18000, "vigente_desde": manana}

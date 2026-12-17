@@ -162,6 +162,10 @@ export const apiSimulada: InscripcionesApi = {
     if (montoPlan === null) {
       throw error(422, 'PLAN_SIN_PRECIO', 'El plan elegido aún no tiene precio.')
     }
+    const montoUniforme = datos.compra_uniforme ? oferta.tarifas.uniforme : 0
+    if (montoUniforme === null) {
+      throw error(422, 'UNIFORME_SIN_PRECIO', 'El uniforme aún no tiene precio.')
+    }
 
     franja.cupos_libres -= 1
     horario.cupos_libres -= 1
@@ -188,7 +192,8 @@ export const apiSimulada: InscripcionesApi = {
       dias: nivel.dias.nombre,
       monto_matricula_centimos: oferta.tarifas.matricula,
       monto_plan_centimos: montoPlan,
-      monto_total_centimos: oferta.tarifas.matricula + montoPlan,
+      monto_uniforme_centimos: montoUniforme,
+      monto_total_centimos: oferta.tarifas.matricula + montoPlan + montoUniforme,
       fecha_inicio: oferta.periodo.fecha_inicio_clases,
       reserva_expira_en: new Date(
         Date.now() + oferta.periodo.minutos_reserva * 60_000,

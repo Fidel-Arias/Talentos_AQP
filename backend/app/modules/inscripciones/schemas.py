@@ -50,6 +50,7 @@ class TarifasOferta(BaseModel):
     mensual: int
     semestral: int | None
     anual: int | None
+    uniforme: int | None
 
 
 class SedeOferta(BaseModel):
@@ -147,6 +148,7 @@ class NuevaInscripcion(BaseModel):
     # El examen del primer día puede corregirlo (el admin reasigna en el panel).
     nivel_id: int
     plan: Plan
+    compra_uniforme: bool = False  # True: suma la tarifa del uniforme al total
     consentimiento: ConsentimientoEntrada
 
 
@@ -180,6 +182,7 @@ class InscripcionRespuesta(BaseModel):
     dias: str | None  # "Martes, jueves y sábado" cuando ya tiene horario
     monto_matricula_centimos: int
     monto_plan_centimos: int
+    monto_uniforme_centimos: int  # 0 = no compró uniforme
     monto_total_centimos: int
     fecha_inicio: date  # primer día; para alumnos nuevos, el del examen
     reserva_expira_en: datetime

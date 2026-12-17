@@ -240,8 +240,8 @@ def exportar_csv(
         encabezado.append("DNI")
     encabezado += [
         "Apoderado", "Teléfono", "Correo", "Sede", "Categoría", "Horario", "Nivel", "Días",
-        "Estado", "Plan", "Total", "Medio de pago", "Estado del pago", "N.º de operación",
-        "Fecha de operación",
+        "Estado", "Plan", "Uniforme", "Total", "Medio de pago", "Estado del pago",
+        "N.º de operación", "Fecha de operación",
     ]  # fmt: skip
     escritor.writerow(encabezado)
     for i in filas:
@@ -259,6 +259,7 @@ def exportar_csv(
             i.dias,
             _texto_csv(_ESTADOS_CSV, i.estado),
             _texto_csv(TEXTO_PLAN, i.plan),
+            formato_soles(i.monto_uniforme_centimos) if i.monto_uniforme_centimos else None,
             formato_soles(i.monto_total_centimos),
             _texto_csv(TEXTO_MEDIO, i.pago.medio) if i.pago else None,
             _texto_csv(_ESTADOS_PAGO_CSV, i.pago.estado) if i.pago else None,
@@ -282,7 +283,7 @@ def registrar_pago_manual(
     if estado not in (EstadoInscripcion.PENDIENTE_PAGO, EstadoInscripcion.VENCIDA):
         raise EstadoNoPermite("La inscripción ya tiene un pago aprobado o está anulada.")
 
-    esperado = inscripcion.monto_matricula_centimos + inscripcion.monto_plan_centimos
+    esperado = inscripcion.monto_total_centimos
     if datos.monto_centimos != esperado:
         raise MontoNoCoincide(
             f"El monto recibido ({formato_soles(datos.monto_centimos)}) no coincide con el"

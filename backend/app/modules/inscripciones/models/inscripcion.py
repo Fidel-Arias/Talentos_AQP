@@ -103,6 +103,7 @@ class Inscripcion(IdMixin, Base):
         CheckConstraint(f"plan IN ({en_sql(Plan)})", name="plan"),
         CheckConstraint("monto_matricula_centimos >= 0", name="monto_matricula"),
         CheckConstraint("monto_plan_centimos >= 0", name="monto_plan"),
+        CheckConstraint("monto_uniforme_centimos >= 0", name="monto_uniforme"),
         CheckConstraint(f"length(codigo_carnet) = {LARGO_CODIGO}", name="codigo_carnet"),
         # Coherencia del ciclo de vida (§4.2).
         CheckConstraint(
@@ -164,6 +165,10 @@ class Inscripcion(IdMixin, Base):
     # Foto del precio al inscribirse: si cambia la tarifa, lo cobrado no cambia.
     monto_matricula_centimos: Mapped[int] = mapped_column(Integer)
     monto_plan_centimos: Mapped[int] = mapped_column(Integer)
+    # 0 = no compró uniforme con la matrícula.
+    monto_uniforme_centimos: Mapped[int] = mapped_column(
+        Integer, default=0, server_default=text("0")
+    )
     # Primer día que se presenta. Para alumnos nuevos es el día del examen (RF-12).
     fecha_inicio: Mapped[date] = mapped_column(Date)
     estado: Mapped[str] = mapped_column(String(20))
@@ -176,3 +181,10 @@ class Inscripcion(IdMixin, Base):
     actualizado_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+    @property
+    def monto_total_centimos(self) -> int:
+        """Lo que la familia debe pagar: el único lugar donde se suma."""
+        return (
+            self.monto_matricula_centimos + self.monto_plan_centimos + self.monto_uniforme_centimos
+        )

@@ -342,6 +342,12 @@ export default function DetalleInscripcion({
         {i.categoria} · Total {formatoSoles(i.monto_total_centimos)} · Inicio{' '}
         {formatoFecha(i.fecha_inicio)}
       </p>
+      {i.monto_uniforme_centimos > 0 && (
+        <p>
+          <strong>Compra uniforme</strong> ({formatoSoles(i.monto_uniforme_centimos)}, incluido en
+          el total): entregarlo al confirmar el pago.
+        </p>
+      )}
       {i.pago && (
         <p>
           Pago: {TEXTO_MEDIO[i.pago.medio]} · {i.pago.estado}

@@ -167,6 +167,7 @@ function Precios({ oferta }: { oferta: Oferta }) {
       ['Mensualidad', tarifas.mensual],
       ['Plan semestral', tarifas.semestral],
       ['Plan anual', tarifas.anual],
+      ['Uniforme (solo si no lo tienes)', tarifas.uniforme],
     ] as [string, number | null][]
   ).filter((fila): fila is [string, number] => fila[1] !== null)
   return (
