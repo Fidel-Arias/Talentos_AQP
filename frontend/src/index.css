@@ -704,8 +704,7 @@ small.error {
 /* Avisos: barra de color a la izquierda */
 .info,
 .aviso,
-.alerta-error,
-.contador {
+.alerta-error {
   padding: var(--e-3) var(--e-4);
   border-left: 4px solid;
   border-radius: 0 var(--radio) var(--radio) 0;
@@ -1197,7 +1196,7 @@ small.error {
 
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0 0 var(--e-5);
   padding: 0;
   list-style: none;
@@ -1209,8 +1208,8 @@ small.error {
   content: '';
   position: absolute;
   top: calc(var(--tam) / 2 - 2px);
-  left: 12.5%;
-  width: 75%;
+  left: 10%;
+  width: 80%;
   height: 4px;
   border-radius: 2px;
   background: var(--linea);
@@ -1270,7 +1269,7 @@ small.error {
 }
 
 /* En celulares angostos solo se lee el nombre del paso actual */
-@media (max-width: 420px) {
+@media (max-width: 560px) {
   .pasos li:not([data-estado='actual']) .pasos-nombre {
     visibility: hidden;
   }
@@ -1343,6 +1342,29 @@ small.error {
 }
 
 /* Franja sin cupos para el nivel elegido: visible pero apagada */
+/* Tallas del uniforme: 4 por fila en celular, las 7 en una desde 560 px. */
+.tallas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--e-2);
+}
+
+.tallas .opcion {
+  justify-content: center;
+  gap: var(--e-2);
+  padding-inline: var(--e-2);
+}
+
+.tallas .opcion input {
+  margin: 0;
+}
+
+@media (min-width: 560px) {
+  .tallas {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
 .opcion[data-sin-cupos='true'] {
   border-style: dashed;
   color: var(--texto-suave);
@@ -1372,18 +1394,53 @@ small.error {
   font-size: 0.92rem;
 }
 
-.contador {
-  border-color: var(--amarillo);
-  background: var(--alerta-fondo);
-  color: var(--alerta);
-  font-weight: 600;
+/* Sin pago no hay cupo (C-19): el aviso más fuerte del sitio, en rojo solo aquí y en los
+ * errores. Con la captura enviada pasa a verde y baja el tono. */
+.plazo {
+  padding: var(--e-4);
+  border: 2px solid var(--peligro);
+  border-left-width: 8px;
+  border-radius: var(--radio);
+  background: var(--peligro-fondo);
+  color: var(--texto);
+}
+
+.paso > .plazo {
+  margin-bottom: var(--e-4);
+}
+
+.plazo p,
+p.plazo {
+  margin: 0;
+}
+
+.plazo .plazo-titulo {
+  margin-bottom: var(--e-2);
+  color: var(--peligro);
+  font-family: var(--fuente-titulos);
+  font-size: clamp(1.5rem, 6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.plazo .plazo-reloj {
+  margin-top: var(--e-3);
+}
+
+.plazo-reloj strong {
+  color: var(--peligro);
+  font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
 }
 
-.contador-vencido {
-  border-color: var(--peligro);
-  background: var(--peligro-fondo);
-  color: var(--peligro);
+.plazo-en-revision {
+  border-color: var(--ok);
+  background: var(--ok-fondo);
+}
+
+.plazo-en-revision .plazo-titulo {
+  color: var(--ok);
 }
 
 .resumen {

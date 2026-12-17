@@ -40,8 +40,8 @@ def cambiar_periodo(db: Session, datos: PeriodoEntrada) -> PeriodoAdmin:
     Si cambia el inicio de clases, las inscripciones activas que tenían como primer día el
     inicio anterior pasan al nuevo (sale en el comprobante); también las matriculadas, pero
     solo si el inicio anterior aún no llegó (las que ya asisten conservan su fecha). La fecha
-    de corte y los minutos de reserva solo afectan a las inscripciones nuevas: las ya hechas
-    conservan su categoría y su ``reserva_expira_en``.
+    de corte solo afecta a las inscripciones nuevas: las ya hechas conservan su categoría. Los
+    minutos de reserva, a las capturas que se suban desde ahora (C-19).
     """
     if datos.fecha_fin <= datos.fecha_inicio_clases:
         raise PeriodoInvalido("La fecha de fin debe ser posterior al inicio de clases.")

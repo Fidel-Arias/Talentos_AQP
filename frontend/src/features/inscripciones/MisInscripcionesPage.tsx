@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { formatoSoles, rangoHoras } from '../../lib/formato'
 import { useDatosPagoManual, useMisInscripciones } from './api'
+import AvisoPlazo from './AvisoPlazo'
 import BotonComprobante from './BotonComprobante'
 import BotonVerificarPago from './BotonVerificarPago'
-import ContadorReserva from './ContadorReserva'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { pagoConfirmado, tieneComprobante, textoEstado } from './estados'
 import GrupoWhatsapp from './GrupoWhatsapp'
@@ -60,7 +60,7 @@ function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
       </p>
       {pendiente && (
         <>
-          <ContadorReserva expiraEn={inscripcion.reserva_expira_en} />
+          <AvisoPlazo inscripcion={inscripcion} />
           <OpcionesDePago inscripcion={inscripcion} />
         </>
       )}

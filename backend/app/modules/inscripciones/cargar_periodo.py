@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> None:
         "--minutos-reserva",
         type=int,
         default=2880,
-        help="Duración de la reserva. 48 horas: el Yape cuenta cuando la academia lo registra.",
+        help="Plazo para revisar el pago desde que suben la captura (48 horas por defecto).",
     )
     parser.add_argument("--cerrado", action="store_true", help="Crear con inscripciones cerradas.")
     args = parser.parse_args(argv)

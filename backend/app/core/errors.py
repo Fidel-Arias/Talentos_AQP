@@ -61,6 +61,12 @@ class PlanSinPrecio(ErrorDominio):
     http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
+class UniformeSinPrecio(ErrorDominio):
+    codigo = "UNIFORME_SIN_PRECIO"
+    mensaje = "El uniforme aún no tiene precio. Comunícate con la academia."
+    http_status = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
 class ConsentimientoDesactualizado(ErrorDominio):
     codigo = "CONSENTIMIENTO_DESACTUALIZADO"
     mensaje = "El texto del consentimiento cambió. Recarga la página y vuelve a aceptarlo."
