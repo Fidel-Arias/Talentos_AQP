@@ -123,7 +123,10 @@ jobs:
         if: steps.config.outputs.configurado == 'true'
         run: |
           set -eu
+          # HostKeyAlias: sin él, con otro puerto habría que guardar "[IP]:40" en VPS_KNOWN_HOSTS.
           ssh -F /dev/null \
+            -p 40 \
+            -o HostKeyAlias="$VPS_HOST" \
             -i "$RUNNER_TEMP/ssh/llave" \
             -o IdentitiesOnly=yes \
             -o BatchMode=yes \
