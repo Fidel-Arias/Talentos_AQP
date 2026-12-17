@@ -67,6 +67,7 @@ class DatosComprobante:
     nivel: str | None = None  # asignados tras el examen; None: todavía no
     dias: str | None = None
     uniforme_centimos: int = 0  # 0: no compró uniforme
+    talla_uniforme: str | None = None
 
     def __post_init__(self) -> None:
         if self.fecha_emision.tzinfo is None:
@@ -131,6 +132,7 @@ def generar_comprobante_pdf(datos: DatosComprobante) -> bytes:
     emision = datos.fecha_emision.astimezone(ZONA_LIMA)
     ancho_util = ANCHO_PAGINA - 2 * MARGEN
 
+    talla = f" (talla {datos.talla_uniforme})" if datos.talla_uniforme else ""
     filas = [
         ("Código", datos.codigo),
         ("Alumno", datos.alumno),
@@ -143,7 +145,7 @@ def generar_comprobante_pdf(datos: DatosComprobante) -> bytes:
         ("Matrícula anual", formato_soles(datos.matricula_centimos)),
         (f"Plan {TEXTO_PLAN[datos.plan].lower()}", formato_soles(datos.plan_centimos)),
         *(
-            [("Compra de uniforme", formato_soles(datos.uniforme_centimos))]
+            [("Compra de uniforme", formato_soles(datos.uniforme_centimos) + talla)]
             if datos.uniforme_centimos
             else []
         ),

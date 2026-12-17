@@ -96,13 +96,16 @@ export interface AlumnoNuevo {
   sexo: Sexo
 }
 
+export const TALLAS_UNIFORME = ['12', '14', '16', 'S', 'M', 'L', 'XL'] as const
+export type TallaUniforme = (typeof TALLAS_UNIFORME)[number]
+
 /** Cuerpo de POST /inscripciones (diseño de la solución §5). */
 export interface NuevaInscripcion {
   alumno: AlumnoNuevo
   franja_id: number
   nivel_id: number
   plan: Plan
-  compra_uniforme: boolean
+  talla_uniforme: TallaUniforme | null // null = ya tiene uniforme
   consentimiento: {
     parentesco: Parentesco
     declara_representacion: true
@@ -135,6 +138,7 @@ export interface Inscripcion {
   monto_matricula_centimos: number
   monto_plan_centimos: number
   monto_uniforme_centimos: number // 0 = no compró uniforme
+  talla_uniforme: TallaUniforme | null
   monto_total_centimos: number // lo calcula el servidor
   fecha_inicio: string // primer día; para alumnos nuevos, el del examen
   reserva_expira_en: string // ISO datetime

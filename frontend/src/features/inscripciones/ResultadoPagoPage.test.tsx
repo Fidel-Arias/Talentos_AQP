@@ -29,6 +29,7 @@ function inscripcion(estado: EstadoInscripcion, minutosReserva = 20): Inscripcio
     monto_matricula_centimos: 3500,
     monto_plan_centimos: 17500,
     monto_uniforme_centimos: 0,
+    talla_uniforme: null,
     monto_total_centimos: 21000,
     fecha_inicio: '2027-03-01',
     reserva_expira_en: new Date(Date.now() + minutosReserva * 60_000).toISOString(),
@@ -357,7 +358,7 @@ describe('API simulada: contrato de POST /inscripciones/{id}/pagos', () => {
       franja_id: franja.id,
       nivel_id: 3,
       plan: 'mensual',
-      compra_uniforme: false,
+      talla_uniforme: null,
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     })
     const { init_point } = await apiSimulada.iniciarPago(creada.id)

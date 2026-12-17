@@ -207,6 +207,7 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
         "monto_matricula_centimos": 3500,
         "monto_plan_centimos": 17500,
         "monto_uniforme_centimos": 0,
+        "talla_uniforme": None,
         "monto_total_centimos": 21000,
         "fecha_inicio": "2027-03-01",
         "motivo_anulacion": None,

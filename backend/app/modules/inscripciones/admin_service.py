@@ -240,7 +240,7 @@ def exportar_csv(
         encabezado.append("DNI")
     encabezado += [
         "Apoderado", "Teléfono", "Correo", "Sede", "Categoría", "Horario", "Nivel", "Días",
-        "Estado", "Plan", "Uniforme", "Total", "Medio de pago", "Estado del pago",
+        "Estado", "Plan", "Uniforme", "Talla", "Total", "Medio de pago", "Estado del pago",
         "N.º de operación", "Fecha de operación",
     ]  # fmt: skip
     escritor.writerow(encabezado)
@@ -260,6 +260,7 @@ def exportar_csv(
             _texto_csv(_ESTADOS_CSV, i.estado),
             _texto_csv(TEXTO_PLAN, i.plan),
             formato_soles(i.monto_uniforme_centimos) if i.monto_uniforme_centimos else None,
+            i.talla_uniforme,
             formato_soles(i.monto_total_centimos),
             _texto_csv(TEXTO_MEDIO, i.pago.medio) if i.pago else None,
             _texto_csv(_ESTADOS_PAGO_CSV, i.pago.estado) if i.pago else None,
