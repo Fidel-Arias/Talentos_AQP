@@ -1197,7 +1197,7 @@ small.error {
 
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0 0 var(--e-5);
   padding: 0;
   list-style: none;
@@ -1209,8 +1209,8 @@ small.error {
   content: '';
   position: absolute;
   top: calc(var(--tam) / 2 - 2px);
-  left: 12.5%;
-  width: 75%;
+  left: 10%;
+  width: 80%;
   height: 4px;
   border-radius: 2px;
   background: var(--linea);
@@ -1270,7 +1270,7 @@ small.error {
 }
 
 /* En celulares angostos solo se lee el nombre del paso actual */
-@media (max-width: 420px) {
+@media (max-width: 560px) {
   .pasos li:not([data-estado='actual']) .pasos-nombre {
     visibility: hidden;
   }

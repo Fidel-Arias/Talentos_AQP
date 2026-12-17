@@ -277,6 +277,7 @@ def test_tarifas_iniciales(db: Session) -> None:
     assert {concepto: monto for concepto, monto in filas} == {
         Concepto.MATRICULA: 3500,
         Concepto.MENSUAL: 17500,
+        Concepto.UNIFORME: 9000,
     }
 
 

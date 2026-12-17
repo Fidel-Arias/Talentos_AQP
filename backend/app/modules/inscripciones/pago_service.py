@@ -183,15 +183,11 @@ def es_notificacion_de_pago(cuerpo: Any, tipo_en_consulta: str | None) -> bool:
     return (tipo if isinstance(tipo, str) else tipo_en_consulta) == "payment"
 
 
-def _total(inscripcion: Inscripcion) -> int:
-    return inscripcion.monto_matricula_centimos + inscripcion.monto_plan_centimos
-
-
 def _motivo_de_devolucion(
     db: Session, inscripcion: Inscripcion, pago_mp: PagoPasarela, pago_id_propio: int | None
 ) -> str | None:
     """Por qué un pago aprobado en Mercado Pago no se puede aplicar; None si se puede."""
-    if pago_mp.moneda != MONEDA or pago_mp.monto_centimos != _total(inscripcion):
+    if pago_mp.moneda != MONEDA or pago_mp.monto_centimos != inscripcion.monto_total_centimos:
         return "El monto o la moneda del pago no coincide con el total de la inscripción."
     aprobado = repository.pago_de_inscripcion(db, inscripcion.id, EstadoPago.APROBADO)
     if aprobado is not None and aprobado.id != pago_id_propio:
@@ -306,7 +302,7 @@ def _aplicar(
         pago = Pago(
             inscripcion_id=inscripcion.id,
             medio=pago_mp.medio,
-            monto_centimos=_total(inscripcion),
+            monto_centimos=inscripcion.monto_total_centimos,
             mp_payment_id=pago_mp.id,
         )
     pago.estado = nuevo

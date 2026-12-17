@@ -25,6 +25,7 @@ class Concepto(StrEnum):
     MENSUAL = "mensual"
     SEMESTRAL = "semestral"
     ANUAL = "anual"
+    UNIFORME = "uniforme"
 
 
 class Plan(StrEnum):
