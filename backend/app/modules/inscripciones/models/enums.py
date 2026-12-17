@@ -28,6 +28,16 @@ class Concepto(StrEnum):
     UNIFORME = "uniforme"
 
 
+class TallaUniforme(StrEnum):
+    T12 = "12"
+    T14 = "14"
+    T16 = "16"
+    S = "S"
+    M = "M"
+    L = "L"
+    XL = "XL"
+
+
 class Plan(StrEnum):
     MENSUAL = "mensual"
     SEMESTRAL = "semestral"

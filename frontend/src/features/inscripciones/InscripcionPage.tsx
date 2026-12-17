@@ -31,7 +31,18 @@ import {
   VERSION_CONSENTIMIENTO_ADULTO,
 } from './consentimiento'
 import AvisoPlazo, { AvisoAntesDeReservar } from './AvisoPlazo'
-import type { Franja, Inscripcion, Nivel, Oferta, Parentesco, Plan, Sexo, Tarifas } from './tipos'
+import {
+  TALLAS_UNIFORME,
+  type Franja,
+  type Inscripcion,
+  type Nivel,
+  type Oferta,
+  type Parentesco,
+  type Plan,
+  type Sexo,
+  type TallaUniforme,
+  type Tarifas,
+} from './tipos'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
 import OpcionesDePago from './OpcionesDePago'
@@ -609,6 +620,11 @@ function PasoConsentimiento({
 
 // --- Paso 4: uniforme ------------------------------------------------------------
 
+interface EleccionUniforme {
+  compra: boolean | null // null: aún no responde
+  talla: TallaUniforme | null
+}
+
 /** Pregunta si ya tiene uniforme y enseña cómo queda el total antes de reservar. Sin opción
  * marcada por defecto: nadie debe pagarlo, ni quedarse sin él, por no haberse fijado. */
 function PasoUniforme({
@@ -622,13 +638,14 @@ function PasoUniforme({
 }: {
   tarifas: Tarifas
   plan: Plan
-  inicial: boolean | null
+  inicial: EleccionUniforme
   error: ErrorInscripcion | null
   enviando: boolean
-  onAtras: (compra: boolean | null) => void
-  onReservar: (compra: boolean) => void
+  onAtras: (eleccion: EleccionUniforme) => void
+  onReservar: (eleccion: EleccionUniforme) => void
 }) {
-  const [compra, setCompra] = useState(inicial)
+  const [compra, setCompra] = useState(inicial.compra)
+  const [talla, setTalla] = useState(inicial.talla)
   const [falta, setFalta] = useState(false)
   // El total definitivo lo calcula el servidor al reservar.
   const base = tarifas.matricula + (tarifas[plan] ?? 0)
@@ -636,15 +653,15 @@ function PasoUniforme({
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (compra === null) return setFalta(true)
-    onReservar(compra)
+    if (compra === null || (compra && !talla)) return setFalta(true)
+    onReservar({ compra, talla })
   }
 
   return (
     <Paso numero={4} titulo="¿El alumno ya tiene el uniforme?">
       <AvisoError error={error} />
       <form className="formulario-paso" onSubmit={enviar} noValidate>
-        <fieldset aria-describedby={falta ? 'error-uniforme' : undefined}>
+        <fieldset aria-describedby={falta && compra === null ? 'error-uniforme' : undefined}>
           <legend className="solo-lector">¿El alumno ya tiene el uniforme de la academia?</legend>
           {(
             [
@@ -669,12 +686,42 @@ function PasoUniforme({
               </span>
             </label>
           ))}
-          {falta && (
+          {falta && compra === null && (
             <small id="error-uniforme" role="alert" className="error">
               Elige una opción para continuar.
             </small>
           )}
         </fieldset>
+        {compra && (
+          <fieldset
+            aria-describedby={
+              falta && !talla ? 'recomendacion-talla error-talla' : 'recomendacion-talla'
+            }
+          >
+            <legend>Talla del uniforme</legend>
+            <p id="recomendacion-talla" className="info">
+              Te recomendamos elegir una talla más grande que la que usa normalmente.
+            </p>
+            <div className="tallas">
+              {TALLAS_UNIFORME.map((t) => (
+                <label key={t} className="opcion">
+                  <input
+                    type="radio"
+                    name="talla"
+                    checked={talla === t}
+                    onChange={() => setTalla(t)}
+                  />
+                  {t}
+                </label>
+              ))}
+            </div>
+            {falta && !talla && (
+              <small id="error-talla" role="alert" className="error">
+                Elige una talla para continuar.
+              </small>
+            )}
+          </fieldset>
+        )}
         <dl className="resumen" aria-live="polite">
           <dt>Matrícula y primer pago del plan</dt>
           <dd>{formatoSoles(base)}</dd>
@@ -693,7 +740,7 @@ function PasoUniforme({
             type="button"
             className="boton boton-secundario"
             disabled={enviando}
-            onClick={() => onAtras(compra)}
+            onClick={() => onAtras({ compra, talla })}
           >
             Atrás
           </button>
@@ -740,7 +787,10 @@ export function ResumenInscripcion({ inscripcion }: { inscripcion: Inscripcion }
       <dd>{formatoSoles(inscripcion.monto_plan_centimos)}</dd>
       {inscripcion.monto_uniforme_centimos > 0 && (
         <>
-          <dt>Compra de uniforme</dt>
+          <dt>
+            Compra de uniforme
+            {inscripcion.talla_uniforme && ` (talla ${inscripcion.talla_uniforme})`}
+          </dt>
           <dd>{formatoSoles(inscripcion.monto_uniforme_centimos)}</dd>
         </>
       )}
@@ -809,14 +859,14 @@ export default function InscripcionPage() {
     plan: null,
   })
   const [parentesco, setParentesco] = useState<Parentesco | ''>('')
-  const [compraUniforme, setCompraUniforme] = useState<boolean | null>(null)
+  const [uniforme, setUniforme] = useState<EleccionUniforme>({ compra: null, talla: null })
   const [error, setError] = useState<ErrorInscripcion | null>(null)
 
   const crear = useCrearInscripcion()
 
-  function reservar(compra: boolean) {
+  function reservar(elegido: EleccionUniforme) {
     if (!parentesco) return
-    setCompraUniforme(compra)
+    setUniforme(elegido)
     setError(null)
     crear.mutate(
       {
@@ -824,7 +874,7 @@ export default function InscripcionPage() {
         franja_id: eleccion.franjaId!,
         nivel_id: eleccion.nivelId!,
         plan: eleccion.plan!,
-        compra_uniforme: compra,
+        talla_uniforme: elegido.compra ? elegido.talla : null,
         consentimiento: {
           parentesco,
           declara_representacion: true,
@@ -918,11 +968,11 @@ export default function InscripcionPage() {
         <PasoUniforme
           tarifas={oferta.data.tarifas}
           plan={eleccion.plan}
-          inicial={compraUniforme}
+          inicial={uniforme}
           error={error}
           enviando={crear.isPending}
-          onAtras={(compra) => {
-            setCompraUniforme(compra)
+          onAtras={(elegido) => {
+            setUniforme(elegido)
             setPaso(3)
           }}
           onReservar={reservar}

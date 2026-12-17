@@ -344,8 +344,9 @@ export default function DetalleInscripcion({
       </p>
       {i.monto_uniforme_centimos > 0 && (
         <p>
-          <strong>Compra uniforme</strong> ({formatoSoles(i.monto_uniforme_centimos)}, incluido en
-          el total): entregarlo al confirmar el pago.
+          <strong>Compra uniforme{i.talla_uniforme && `, talla ${i.talla_uniforme}`}</strong> (
+          {formatoSoles(i.monto_uniforme_centimos)}, incluido en el total): entregarlo al confirmar
+          el pago.
         </p>
       )}
       {i.pago && (

@@ -299,7 +299,7 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
     monto_plan = tarifas.get(datos.plan)
     if monto_matricula is None or monto_plan is None:
         raise PlanSinPrecio()
-    monto_uniforme = tarifas.get(Concepto.UNIFORME) if datos.compra_uniforme else 0
+    monto_uniforme = tarifas.get(Concepto.UNIFORME) if datos.talla_uniforme else 0
     if monto_uniforme is None:
         raise UniformeSinPrecio()
 
@@ -364,6 +364,7 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
         monto_matricula_centimos=monto_matricula,
         monto_plan_centimos=monto_plan,
         monto_uniforme_centimos=monto_uniforme,
+        talla_uniforme=datos.talla_uniforme,
         fecha_inicio=fecha_de_inicio(periodo, ahora.astimezone(ZONA_LIMA).date()),
         estado=EstadoInscripcion.PENDIENTE_PAGO,
         reserva_expira_en=limite_de_pago(ahora),
@@ -463,6 +464,7 @@ def respuesta_de(
         monto_matricula_centimos=i.monto_matricula_centimos,
         monto_plan_centimos=i.monto_plan_centimos,
         monto_uniforme_centimos=i.monto_uniforme_centimos,
+        talla_uniforme=i.talla_uniforme,
         monto_total_centimos=i.monto_total_centimos,
         fecha_inicio=i.fecha_inicio,
         reserva_expira_en=i.reserva_expira_en,

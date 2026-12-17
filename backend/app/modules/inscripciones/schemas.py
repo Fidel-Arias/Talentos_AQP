@@ -26,6 +26,7 @@ from app.modules.inscripciones.models.enums import (
     Parentesco,
     Plan,
     Sexo,
+    TallaUniforme,
 )
 
 # "08:00", hora de Lima: de 00:00 a 23:59. Solo dígitos ASCII (``\d`` aceptaría otros alfabetos).
@@ -148,7 +149,8 @@ class NuevaInscripcion(BaseModel):
     # El examen del primer día puede corregirlo (el admin reasigna en el panel).
     nivel_id: int
     plan: Plan
-    compra_uniforme: bool = False  # True: suma la tarifa del uniforme al total
+    # Con talla, compra el uniforme y se suma su tarifa; None: ya lo tiene.
+    talla_uniforme: TallaUniforme | None = None
     consentimiento: ConsentimientoEntrada
 
 
@@ -183,6 +185,7 @@ class InscripcionRespuesta(BaseModel):
     monto_matricula_centimos: int
     monto_plan_centimos: int
     monto_uniforme_centimos: int  # 0 = no compró uniforme
+    talla_uniforme: TallaUniforme | None
     monto_total_centimos: int
     fecha_inicio: date  # primer día; para alumnos nuevos, el del examen
     reserva_expira_en: datetime
