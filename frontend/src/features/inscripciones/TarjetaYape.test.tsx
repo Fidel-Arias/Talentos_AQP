@@ -12,6 +12,7 @@ const INSCRIPCION = {
   monto_total_centimos: 21000,
   reserva_expira_en: '2027-03-01T15:30:00Z',
   alumno: { nombres: 'Lucía', apellidos: 'Pérez Ejemplo' },
+  capturas: [] as Inscripcion['capturas'],
 } as Inscripcion
 
 const DATOS: DatosPagoManual = {
@@ -25,7 +26,9 @@ const DATOS: DatosPagoManual = {
 
 const SITIO: Sitio = { whatsapp: '51999888777', pago_en_linea: false, pago_manual: true }
 
-function renderizar(props: { urlQr?: string | null; urlLogo?: string | null } = {}) {
+function renderizar(
+  props: { urlQr?: string | null; urlLogo?: string | null; inscripcion?: Inscripcion } = {},
+) {
   vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(DATOS)
   vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -162,8 +165,14 @@ describe('TarjetaYape', () => {
     expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull()
   })
 
-  it('avisa que el cupo se confirma solo con el pago verificado', async () => {
-    renderizar()
+  it('avisa que el cupo se confirma solo con el pago verificado, una vez enviada la captura', async () => {
+    const { unmount } = renderizar()
+    await screen.findByText('999 888 777')
+    expect(screen.queryByText('Tu inscripción fue registrada')).not.toBeInTheDocument()
+    unmount()
+
+    const capturas = [{ id: 1, subida_en: '2026-12-15T23:40:00Z', repetida: false }]
+    renderizar({ inscripcion: { ...INSCRIPCION, capturas } })
     expect(await screen.findByText('Tu inscripción fue registrada')).toBeInTheDocument()
     expect(
       screen.getByText(/cupo quedará confirmado únicamente cuando verifiquemos/),

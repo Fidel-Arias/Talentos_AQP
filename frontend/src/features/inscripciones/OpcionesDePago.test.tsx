@@ -12,6 +12,7 @@ const INSCRIPCION = {
   codigo: 'INS-0007',
   monto_total_centimos: 21000,
   reserva_expira_en: '2027-03-01T15:30:00Z',
+  capturas: [] as Inscripcion['capturas'],
 } as Inscripcion
 
 const CON_YAPE: DatosPagoManual = {

@@ -6,7 +6,7 @@ mañana tiene 2 horarios (LMV y MJS) con las canchas 1 y 2, es decir, 60 cupos.
 
 import threading
 from collections.abc import Callable, Iterator
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +21,7 @@ from app.main import create_app
 from app.modules.auth.models import Rol
 from app.modules.inscripciones import consentimiento
 from app.modules.inscripciones.models import Consentimiento, Inscripcion, Periodo
-from app.modules.inscripciones.service import fecha_de_inicio
+from app.modules.inscripciones.service import ZONA_LIMA, fecha_de_inicio, hoy_en_lima
 
 # --- Oferta -------------------------------------------------------------------------------
 
@@ -185,7 +185,8 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
     assert respuesta.status_code == 201, respuesta.json()
     datos = respuesta.json()
     expira = datetime.fromisoformat(datos.pop("reserva_expira_en"))
-    assert timedelta(minutes=29) < expira - datetime.now(UTC) <= timedelta(minutes=30)
+    # Se paga el mismo día: vence al final de hoy en Lima (C-19).
+    assert expira.astimezone(ZONA_LIMA) == datetime.combine(hoy_en_lima(), time.max, ZONA_LIMA)
     assert datos == {
         "id": datos["id"],
         "codigo": f"INS-{datos['id']:04d}",

@@ -41,16 +41,9 @@ export function hoyEnLima(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date())
 }
 
-const plural = (n: number, singular: string, plural: string) =>
-  `${n} ${n === 1 ? singular : plural}`
-
-/** 30 → "30 minutos"; 60 → "1 hora"; 90 → "1 hora y 30 minutos"; 1440 → "24 horas". */
-export function formatoDuracion(minutos: number): string {
-  const horas = Math.floor(minutos / 60)
-  const resto = minutos % 60
-  if (horas === 0) return plural(resto, 'minuto', 'minutos')
-  const texto = plural(horas, 'hora', 'horas')
-  return resto === 0 ? texto : `${texto} y ${plural(resto, 'minuto', 'minutos')}`
+/** El último instante de hoy en Lima (UTC-5 todo el año): el límite para pagar (C-19). */
+export function finDeHoyEnLima(): string {
+  return new Date(`${hoyEnLima()}T23:59:59.999-05:00`).toISOString()
 }
 
 const dos = (n: number) => String(n).padStart(2, '0')
@@ -86,6 +79,15 @@ export function formatoFechaHora(isoInstante: string): string {
       .map((p) => [p.type, p.value]),
   )
   return `${formatoFecha(`${partes.year}-${partes.month}-${partes.day}`)}, ${partes.hour}:${partes.minute}`
+}
+
+/** Un límite en palabras, en hora de Lima: "hoy jue 17 dic, 11:59 p. m." o "sáb 19 dic, 10:30 a. m." */
+export function formatoLimite(isoInstante: string): string {
+  const [fecha, hora] = formatoFechaHora(isoInstante).split(', ')
+  const [h, minutos] = hora.split(':')
+  const hoy = fecha === formatoFecha(hoyEnLima()) ? 'hoy ' : ''
+  const doce = `${Number(h) % 12 || 12}:${minutos} ${Number(h) < 12 ? 'a. m.' : 'p. m.'}`
+  return `${hoy}${fecha.replace(/ \d{4}$/, '')}, ${doce}`
 }
 
 /** "Lunes, miércoles y viernes" → "Lun-Mié-Vie" */

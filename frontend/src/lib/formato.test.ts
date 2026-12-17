@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  formatoDuracion,
   formatoFecha,
   formatoFechaHora,
   formatoSoles,
@@ -37,23 +36,6 @@ describe('solesACentimos', () => {
 
   it.each(['', 'abc', '1.234', '-5', '10.999'])('rechaza %j', (texto) => {
     expect(solesACentimos(texto)).toBeNull()
-  })
-})
-
-describe('formatoDuracion', () => {
-  it.each([
-    [10, '10 minutos'],
-    [30, '30 minutos'],
-    [1, '1 minuto'],
-    [60, '1 hora'],
-    [61, '1 hora y 1 minuto'],
-    [90, '1 hora y 30 minutos'],
-    [120, '2 horas'],
-    [150, '2 horas y 30 minutos'],
-    [1440, '24 horas'],
-    [2880, '48 horas'],
-  ])('%i minutos → %s', (minutos, texto) => {
-    expect(formatoDuracion(minutos)).toBe(texto)
   })
 })
 

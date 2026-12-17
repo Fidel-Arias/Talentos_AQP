@@ -1,5 +1,5 @@
 import Copiable from '../../components/Copiable'
-import { formatoFechaHora, formatoSoles } from '../../lib/formato'
+import { formatoSoles } from '../../lib/formato'
 import { useDatosPagoManual, useSitio } from './api'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import SubirCaptura from './SubirCaptura'
@@ -79,10 +79,8 @@ export default function PagoManual({
       </dl>
       <p className="nota">
         Escribe el código {inscripcion.codigo} en el mensaje del Yape o en el concepto de la
-        transferencia y sube aquí la captura del pago. Tu pago cuenta cuando la academia lo
-        registra, no cuando tú pagas: paga lo antes posible. La reserva termina el{' '}
-        {formatoFechaHora(inscripcion.reserva_expira_en)}; si el pago no se registra antes, podrías
-        perder el cupo.
+        transferencia y sube aquí la captura del pago: con ella guardamos tu cupo mientras la
+        academia lo revisa.
       </p>
       <SubirCaptura inscripcion={inscripcion} />
       <Dudas inscripcion={inscripcion} />

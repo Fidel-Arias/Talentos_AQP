@@ -170,7 +170,7 @@ erDiagram
 | periodos | fecha_inicio_clases | DATE | NOT NULL | Primer día de clases |
 | periodos | fecha_fin | DATE | NOT NULL, CHECK > fecha_inicio_clases | Último día. También es el fin de la vigencia del carnet |
 | periodos | fecha_corte_edad | DATE | NOT NULL | Fecha a la que se calcula la edad para la categoría |
-| periodos | minutos_reserva | SMALLINT | NOT NULL, DEFAULT 2880 (48 h), CHECK BETWEEN 10 AND 2880 | Plazo de la reserva de cupo (RF-07) |
+| periodos | minutos_reserva | SMALLINT | NOT NULL, DEFAULT 2880 (48 h), CHECK BETWEEN 10 AND 2880 | Cuánto se guarda el cupo desde la primera captura, para revisar el pago (RF-07, C-19) |
 | periodos | inscripciones_abiertas | BOOLEAN | NOT NULL, DEFAULT false | Si se aceptan inscripciones |
 | sedes | id | BIGINT | PK, identidad | Identificador |
 | sedes | nombre | VARCHAR(60) | UNIQUE, NOT NULL | "Don Bosco", "Cayma" |
@@ -253,7 +253,7 @@ erDiagram
 | inscripciones | monto_uniforme_centimos | INTEGER | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Precio del uniforme **al inscribirse**; 0 = no lo compró (C-18) |
 | inscripciones | fecha_inicio | DATE | NOT NULL | Primer día que se presenta (RF-12, E-01.20). Para alumnos nuevos es el día del examen |
 | inscripciones | estado | VARCHAR(20) | NOT NULL, CHECK IN ('pendiente_pago','pendiente_examen','matriculada','vencida','en_revision','anulada') | Estado (sección 4.3) |
-| inscripciones | reserva_expira_en | TIMESTAMPTZ | NOT NULL | Fin de la reserva mientras está pendiente de pago |
+| inscripciones | reserva_expira_en | TIMESTAMPTZ | NOT NULL | Fin de la reserva mientras está pendiente de pago: las 23:59:59 de Lima del día en que se reserva; la primera captura lo extiende `minutos_reserva` (C-19) |
 | inscripciones | codigo_carnet | VARCHAR(32) | UNIQUE, NULL, CHECK (length = 22) | `secrets.token_urlsafe(16)`, es decir 128 bits. Se genera al pagar |
 | inscripciones | motivo_anulacion | VARCHAR(300) | NULL | Obligatorio si está anulada |
 | inscripciones | creado_en | TIMESTAMPTZ | NOT NULL, DEFAULT now() | Creación |
