@@ -253,7 +253,7 @@ docker compose -f docker-compose.prod.yml restart web
 
 Desde fuera: `https://talentosaqp.pe/api/v1/health` responde `{"estado":"ok"}` y la portada muestra los precios vigentes.
 
-**Acceso al servidor:** usa claves SSH personales. Nunca compartas la contraseña de root por chat ni la guardes en el repositorio; si se expone, cámbiala con `passwd`.
+**Acceso al servidor:** SSH escucha en el puerto **40** (`ssh -p 40`, `scp -P 40`); un servidor recién instalado empieza en el 22. Si cambia, actualiza también el `-p` de `.github/workflows/ci.yml`. Usa claves SSH personales; la contraseña está desactivada. Nunca compartas la contraseña de root por chat ni la guardes en el repositorio; si se expone, cámbiala con `passwd`.
 
 ## Notas
 
