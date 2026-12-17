@@ -63,5 +63,6 @@ def comprobante_pdf(db: Session, apoderado_id: int, inscripcion_id: int) -> tupl
         nivel=detalle.nivel,
         dias=detalle.dias,
         uniforme_centimos=inscripcion.monto_uniforme_centimos,
+        talla_uniforme=inscripcion.talla_uniforme,
     )
     return generar_comprobante_pdf(datos), f"comprobante-{datos.codigo}.pdf"

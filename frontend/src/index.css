@@ -1342,6 +1342,29 @@ small.error {
 }
 
 /* Franja sin cupos para el nivel elegido: visible pero apagada */
+/* Tallas del uniforme: 4 por fila en celular, las 7 en una desde 560 px. */
+.tallas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--e-2);
+}
+
+.tallas .opcion {
+  justify-content: center;
+  gap: var(--e-2);
+  padding-inline: var(--e-2);
+}
+
+.tallas .opcion input {
+  margin: 0;
+}
+
+@media (min-width: 560px) {
+  .tallas {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
 .opcion[data-sin-cupos='true'] {
   border-style: dashed;
   color: var(--texto-suave);

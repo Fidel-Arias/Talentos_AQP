@@ -251,6 +251,7 @@ erDiagram
 | inscripciones | monto_matricula_centimos | INTEGER | NOT NULL, CHECK ≥ 0 | Precio de matrícula **al inscribirse** |
 | inscripciones | monto_plan_centimos | INTEGER | NOT NULL, CHECK ≥ 0 | Precio del plan al inscribirse |
 | inscripciones | monto_uniforme_centimos | INTEGER | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Precio del uniforme **al inscribirse**; 0 = no lo compró (C-18) |
+| inscripciones | talla_uniforme | VARCHAR(2) | CHECK IN ('12','14','16','S','M','L','XL') | Talla del uniforme comprado; NULL = no lo compró (C-20) |
 | inscripciones | fecha_inicio | DATE | NOT NULL | Primer día que se presenta (RF-12, E-01.20). Para alumnos nuevos es el día del examen |
 | inscripciones | estado | VARCHAR(20) | NOT NULL, CHECK IN ('pendiente_pago','pendiente_examen','matriculada','vencida','en_revision','anulada') | Estado (sección 4.3) |
 | inscripciones | reserva_expira_en | TIMESTAMPTZ | NOT NULL | Fin de la reserva mientras está pendiente de pago: las 23:59:59 de Lima del día en que se reserva; la primera captura lo extiende `minutos_reserva` (C-19) |
