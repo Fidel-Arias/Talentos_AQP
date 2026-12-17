@@ -72,6 +72,7 @@ async function completarHastaReservar(dni?: string, compraUniforme = false) {
   fireEvent.click(
     screen.getByLabelText(compraUniforme ? /No, quiero comprarlo/ : /Sí, ya lo tiene/),
   )
+  if (compraUniforme) fireEvent.click(screen.getByLabelText('14'))
   expect(screen.getByText('Si no pagas hoy, no se reserva tu cupo')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
 }
@@ -101,6 +102,7 @@ const VENCIDA: Inscripcion = {
   monto_matricula_centimos: 3500,
   monto_plan_centimos: 17500,
   monto_uniforme_centimos: 0,
+  talla_uniforme: null,
   monto_total_centimos: 21000,
   fecha_inicio: '2027-03-01',
   reserva_expira_en: '2027-02-01T10:00:00Z',
@@ -203,8 +205,10 @@ describe('InscripcionPage', () => {
     await completarHastaReservar('71234512', true)
 
     await screen.findByRole('heading', { name: 'Resumen y pago' })
-    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ compra_uniforme: true }))
-    expect(screen.getByText('Compra de uniforme').nextElementSibling).toHaveTextContent('S/ 90.00')
+    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ talla_uniforme: '14' }))
+    expect(screen.getByText('Compra de uniforme (talla 14)').nextElementSibling).toHaveTextContent(
+      'S/ 90.00',
+    )
     expect(screen.getByText('S/ 300.00', { selector: 'dd' })).toBeInTheDocument()
   })
 
@@ -230,8 +234,17 @@ describe('InscripcionPage', () => {
     const total = () => screen.getByText('Total a pagar').nextElementSibling
     fireEvent.click(screen.getByLabelText(/No, quiero comprarlo/))
     expect(total()).toHaveTextContent('S/ 300.00')
+    // Con uniforme hace falta la talla.
+    expect(screen.getByText(/una talla más grande/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Talla del uniforme' })).toHaveTextContent(
+      '121416SMLXL',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige una talla')
+    expect(crear).not.toHaveBeenCalled()
     fireEvent.click(screen.getByLabelText(/Sí, ya lo tiene/))
     expect(total()).toHaveTextContent('S/ 210.00')
+    expect(screen.queryByText('Talla del uniforme')).not.toBeInTheDocument()
 
     // Al volver atrás no se pierde el consentimiento ya aceptado.
     fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
@@ -324,7 +337,7 @@ describe('InscripcionPage', () => {
       franja_id: 4,
       nivel_id: 1,
       plan: 'mensual',
-      compra_uniforme: false,
+      talla_uniforme: null,
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     })
     renderizar(<InscripcionPage />)
@@ -356,7 +369,7 @@ describe('MisInscripcionesPage', () => {
       franja_id: 5,
       nivel_id: 1,
       plan: 'mensual',
-      compra_uniforme: false,
+      talla_uniforme: null,
       consentimiento: { parentesco: 'padre', declara_representacion: true, version: '2027-01' },
     })
     renderizar(<MisInscripcionesPage />, '/mis-inscripciones')

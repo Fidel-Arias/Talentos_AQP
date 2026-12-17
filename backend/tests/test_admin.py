@@ -421,8 +421,9 @@ def test_con_uniforme_se_cobra_y_se_detalla(
     client: TestClient, admin: tuple[int, Cabecera]
 ) -> None:
     _, familia = h.usuario()
-    inscripcion = client.post(URL, json=h.cuerpo(compra_uniforme=True), headers=familia).json()
+    inscripcion = client.post(URL, json=h.cuerpo(talla_uniforme="14"), headers=familia).json()
     assert inscripcion["monto_uniforme_centimos"] == 9000
+    assert inscripcion["talla_uniforme"] == "14"
     assert inscripcion["monto_total_centimos"] == 30000
 
     # La academia registra los S/ 300; con S/ 210 no se aprueba.
@@ -435,11 +436,19 @@ def test_con_uniforme_se_cobra_y_se_detalla(
 
     pdf = client.get(f"{URL}/{inscripcion['id']}/comprobante", headers=familia).content
     texto = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
-    assert "Compra de uniforme" in texto and "S/ 300.00" in texto
+    assert "S/ 90.00 (talla 14)" in texto and "S/ 300.00" in texto
 
     contenido = client.get(f"{ADMIN}/inscripciones.csv", headers=admin[1]).content.decode("utf-8")
     fila = next(csv.DictReader(io.StringIO(contenido.lstrip("\ufeff"))))
-    assert (fila["Uniforme"], fila["Total"]) == ("S/ 90.00", "S/ 300.00")
+    assert (fila["Uniforme"], fila["Talla"], fila["Total"]) == ("S/ 90.00", "14", "S/ 300.00")
+
+
+@pytest.mark.usefixtures("periodo")
+@pytest.mark.parametrize("talla", ["10", "XXL", "m", ""])
+def test_una_talla_que_no_existe_no_se_acepta(client: TestClient, talla: str) -> None:
+    _, familia = h.usuario()
+    respuesta = client.post(URL, json=h.cuerpo(talla_uniforme=talla), headers=familia)
+    assert respuesta.status_code == 422
 
 
 @pytest.mark.usefixtures("periodo", "restaurar_tarifas")
@@ -447,7 +456,7 @@ def test_cambiar_el_precio_del_uniforme_no_toca_lo_ya_reservado(
     client: TestClient, admin: tuple[int, Cabecera]
 ) -> None:
     _, familia = h.usuario()
-    client.post(URL, json=h.cuerpo(compra_uniforme=True), headers=familia)
+    client.post(URL, json=h.cuerpo(talla_uniforme="14"), headers=familia)
     nueva = {
         "concepto": "uniforme",
         "monto_centimos": 9500,

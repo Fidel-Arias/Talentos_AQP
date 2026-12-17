@@ -32,6 +32,7 @@ from app.modules.inscripciones.models.enums import (
     Parentesco,
     Plan,
     Sexo,
+    TallaUniforme,
     en_sql,
 )
 
@@ -104,6 +105,7 @@ class Inscripcion(IdMixin, Base):
         CheckConstraint("monto_matricula_centimos >= 0", name="monto_matricula"),
         CheckConstraint("monto_plan_centimos >= 0", name="monto_plan"),
         CheckConstraint("monto_uniforme_centimos >= 0", name="monto_uniforme"),
+        CheckConstraint(f"talla_uniforme IN ({en_sql(TallaUniforme)})", name="talla_uniforme"),
         CheckConstraint(f"length(codigo_carnet) = {LARGO_CODIGO}", name="codigo_carnet"),
         # Coherencia del ciclo de vida (§4.2).
         CheckConstraint(
@@ -169,6 +171,7 @@ class Inscripcion(IdMixin, Base):
     monto_uniforme_centimos: Mapped[int] = mapped_column(
         Integer, default=0, server_default=text("0")
     )
+    talla_uniforme: Mapped[str | None] = mapped_column(String(2))
     # Primer día que se presenta. Para alumnos nuevos es el día del examen (RF-12).
     fecha_inicio: Mapped[date] = mapped_column(Date)
     estado: Mapped[str] = mapped_column(String(20))
