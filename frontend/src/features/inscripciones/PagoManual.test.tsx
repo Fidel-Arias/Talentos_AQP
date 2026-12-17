@@ -72,7 +72,7 @@ describe('PagoManual', () => {
     expect(screen.queryByText('Titular')).not.toBeInTheDocument()
   })
 
-  it('es honesto: el pago cuenta cuando la academia lo registra y el fin de la reserva es el límite', async () => {
+  it('pide el código y la captura, y dice para qué sirve subirla', async () => {
     vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue({
       ...VACIO,
       yape: '900000000',
@@ -80,10 +80,8 @@ describe('PagoManual', () => {
     renderizar()
     await screen.findByText('900000000')
     const nota = document.querySelector('.nota')
-    expect(nota).toHaveTextContent(/cuenta cuando la academia lo registra/i)
-    expect(nota).toHaveTextContent(/lo antes posible/i)
+    expect(nota).toHaveTextContent(/guardamos tu cupo mientras la academia lo revisa/i)
     expect(nota).toHaveTextContent(/sube aquí la captura/i)
-    expect(nota).toHaveTextContent('lun 1 mar 2027, 10:30')
     expect(nota).toHaveTextContent('INS-0007')
     expect(nota).not.toHaveTextContent(/garantiza|asegura/i)
   })

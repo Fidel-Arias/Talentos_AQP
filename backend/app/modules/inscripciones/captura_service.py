@@ -1,12 +1,14 @@
 """Captura del pago por Yape o transferencia subida por el apoderado (cambio C-17).
 
-El flujo de pago no cambia: el admin sigue registrando el pago con el número de operación.
+El admin sigue registrando el pago con el número de operación. Subirla a tiempo mantiene el
+cupo mientras la academia revisa (C-19).
 Aquí solo se valida, limpia y guarda la imagen, y se entrega a su dueño o a un admin.
 """
 
 import hashlib
 import io
 from collections.abc import Sequence
+from datetime import timedelta
 from typing import NamedTuple
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -14,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import CapturaInvalida, EstadoNoPermite, LimiteCapturas, NoEncontrado
 from app.modules.inscripciones import repository
-from app.modules.inscripciones.models import CapturaPago
+from app.modules.inscripciones.models import CapturaPago, Periodo
 from app.modules.inscripciones.models.captura import (
     MAXIMO_POR_INSCRIPCION,
     TAMANO_MAXIMO,
@@ -86,10 +88,18 @@ def subir(db: Session, apoderado_id: int, inscripcion_id: int, datos: bytes) -> 
     if not repository.es_del_apoderado(db, inscripcion_id, apoderado_id):
         raise NoEncontrado("La inscripción no existe.")
     inscripcion = bloquear(db, inscripcion_id)
-    if estado_efectivo(db, inscripcion) not in _ESTADOS_SIN_PAGO:
+    estado = estado_efectivo(db, inscripcion)
+    if estado not in _ESTADOS_SIN_PAGO:
         raise EstadoNoPermite("La inscripción ya tiene su pago registrado o está anulada.")
-    if repository.contar_capturas(db, inscripcion_id) >= MAXIMO_POR_INSCRIPCION:
+    previas = repository.contar_capturas(db, inscripcion_id)
+    if previas >= MAXIMO_POR_INSCRIPCION:
         raise LimiteCapturas()
+    if previas == 0 and estado is EstadoInscripcion.PENDIENTE_PAGO:
+        # La familia cumplió el plazo (C-19): el cupo se mantiene mientras la academia revisa.
+        # Solo con la primera captura, para que subir otra no alargue la reserva.
+        periodo = db.get_one(Periodo, inscripcion.periodo_id)
+        revision = repository.ahora(db) + timedelta(minutes=periodo.minutos_reserva)
+        inscripcion.reserva_expira_en = max(inscripcion.reserva_expira_en, revision)
     db.add(
         CapturaPago(
             inscripcion_id=inscripcion_id,

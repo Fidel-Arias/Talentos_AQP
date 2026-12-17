@@ -5,6 +5,8 @@ import type { Inscripcion } from './tipos'
 export function textoEstado(i: Inscripcion): string {
   switch (i.estado) {
     case 'pendiente_pago':
+      if (i.capturas.length > 0)
+        return `Pago en revisión · cupo guardado hasta ${formatoFechaHora(i.reserva_expira_en)}`
       return `Falta pagar · reserva hasta ${formatoFechaHora(i.reserva_expira_en)}`
     case 'pendiente_examen':
       return `Pagado · Examen el ${formatoFecha(i.fecha_inicio)}, ${i.hora_inicio}`

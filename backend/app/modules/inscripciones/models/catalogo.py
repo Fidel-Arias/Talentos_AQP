@@ -43,6 +43,7 @@ class Periodo(IdMixin, Base):
     # Fecha a la que se calcula la edad del alumno para su categoría.
     fecha_corte_edad: Mapped[date] = mapped_column(Date)
     # Plazo de la reserva de cupo mientras se paga (RF-07).
+    # Desde la C-19: cuánto se guarda el cupo tras la primera captura, para revisar el pago.
     minutos_reserva: Mapped[int] = mapped_column(SmallInteger, server_default=text("2880"))
     inscripciones_abiertas: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
