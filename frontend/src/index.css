@@ -704,8 +704,7 @@ small.error {
 /* Avisos: barra de color a la izquierda */
 .info,
 .aviso,
-.alerta-error,
-.contador {
+.alerta-error {
   padding: var(--e-3) var(--e-4);
   border-left: 4px solid;
   border-radius: 0 var(--radio) var(--radio) 0;
@@ -1372,18 +1371,53 @@ small.error {
   font-size: 0.92rem;
 }
 
-.contador {
-  border-color: var(--amarillo);
-  background: var(--alerta-fondo);
-  color: var(--alerta);
-  font-weight: 600;
+/* Sin pago no hay cupo (C-19): el aviso más fuerte del sitio, en rojo solo aquí y en los
+ * errores. Con la captura enviada pasa a verde y baja el tono. */
+.plazo {
+  padding: var(--e-4);
+  border: 2px solid var(--peligro);
+  border-left-width: 8px;
+  border-radius: var(--radio);
+  background: var(--peligro-fondo);
+  color: var(--texto);
+}
+
+.paso > .plazo {
+  margin-bottom: var(--e-4);
+}
+
+.plazo p,
+p.plazo {
+  margin: 0;
+}
+
+.plazo .plazo-titulo {
+  margin-bottom: var(--e-2);
+  color: var(--peligro);
+  font-family: var(--fuente-titulos);
+  font-size: clamp(1.5rem, 6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.plazo .plazo-reloj {
+  margin-top: var(--e-3);
+}
+
+.plazo-reloj strong {
+  color: var(--peligro);
+  font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
 }
 
-.contador-vencido {
-  border-color: var(--peligro);
-  background: var(--peligro-fondo);
-  color: var(--peligro);
+.plazo-en-revision {
+  border-color: var(--ok);
+  background: var(--ok-fondo);
+}
+
+.plazo-en-revision .plazo-titulo {
+  color: var(--ok);
 }
 
 .resumen {

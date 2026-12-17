@@ -268,6 +268,11 @@ def _guardar(db: Session, *objetos: Alumno | Consentimiento | Inscripcion) -> No
         raise
 
 
+def limite_de_pago(ahora: datetime) -> datetime:
+    """Hasta cuándo se puede pagar: el final de ese mismo día en Lima (C-19)."""
+    return datetime.combine(ahora.astimezone(ZONA_LIMA).date(), time.max, ZONA_LIMA)
+
+
 def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -> int:
     """Reserva el cupo en la franja y deja la inscripción en ``pendiente_pago``."""
     periodo = repository.periodo_vigente(db)
@@ -361,7 +366,7 @@ def crear_inscripcion(db: Session, apoderado_id: int, datos: NuevaInscripcion) -
         monto_uniforme_centimos=monto_uniforme,
         fecha_inicio=fecha_de_inicio(periodo, ahora.astimezone(ZONA_LIMA).date()),
         estado=EstadoInscripcion.PENDIENTE_PAGO,
-        reserva_expira_en=ahora + timedelta(minutes=periodo.minutos_reserva),
+        reserva_expira_en=limite_de_pago(ahora),
     )
     _guardar(db, inscripcion)  # flush antes de responder: una violación es 409, no 201
     return inscripcion.id

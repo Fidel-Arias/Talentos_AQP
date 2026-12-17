@@ -1,6 +1,7 @@
 """Captura del pago subida por el apoderado (cambio C-17): validación, permisos y panel."""
 
 import io
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import ayudas as h
@@ -154,6 +155,49 @@ def test_maximo_tres_capturas(client: TestClient) -> None:
 
     assert respuesta.status_code == 409
     assert respuesta.json()["codigo"] == "LIMITE_CAPTURAS"
+
+
+def _vence(inscripcion_id: int, minutos: int) -> None:
+    with SessionLocal() as db:
+        db.execute(
+            text(
+                "UPDATE inscripciones SET reserva_expira_en ="
+                " now() + make_interval(mins => :m) WHERE id = :i"
+            ),
+            {"m": minutos, "i": inscripcion_id},
+        )
+        db.commit()
+
+
+@pytest.mark.usefixtures("periodo")
+def test_la_primera_captura_guarda_el_cupo_mientras_se_revisa(client: TestClient) -> None:
+    """C-19: quien paga a última hora no pierde el cupo porque la academia revise al día
+    siguiente. El periodo de prueba da 30 minutos para revisar."""
+    inscripcion, cabecera = _inscribir(client)
+    _vence(inscripcion["id"], 5)
+
+    primera = _subir(client, inscripcion["id"], cabecera).json()
+    faltan = datetime.fromisoformat(primera["reserva_expira_en"]) - datetime.now(UTC)
+    assert timedelta(minutes=29) < faltan <= timedelta(minutes=30)
+
+    # Otra captura no la alarga más.
+    _vence(inscripcion["id"], 5)
+    segunda = _subir(client, inscripcion["id"], cabecera, _imagen(color="red")).json()
+    faltan = datetime.fromisoformat(segunda["reserva_expira_en"]) - datetime.now(UTC)
+    assert faltan <= timedelta(minutes=5)
+
+
+@pytest.mark.usefixtures("periodo")
+def test_la_captura_nunca_acorta_ni_revive_la_reserva(client: TestClient) -> None:
+    inscripcion, cabecera = _inscribir(client)
+    _vence(inscripcion["id"], 600)
+    larga = _subir(client, inscripcion["id"], cabecera).json()
+    faltan = datetime.fromisoformat(larga["reserva_expira_en"]) - datetime.now(UTC)
+    assert faltan > timedelta(minutes=590)
+
+    tarde, otra = _inscribir(client, dni="71234513")
+    _vence(tarde["id"], -1)
+    assert _subir(client, tarde["id"], otra).json()["estado"] == "vencida"
 
 
 @pytest.mark.usefixtures("periodo")

@@ -72,6 +72,7 @@ async function completarHastaReservar(dni?: string, compraUniforme = false) {
   fireEvent.click(
     screen.getByLabelText(compraUniforme ? /No, quiero comprarlo/ : /Sí, ya lo tiene/),
   )
+  expect(screen.getByText('Si no pagas hoy, no se reserva tu cupo')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
 }
 
@@ -188,7 +189,8 @@ describe('InscripcionPage', () => {
 
     await screen.findByRole('heading', { name: 'Resumen y pago' })
     expect(screen.getByText('S/ 210.00', { selector: 'dd' })).toBeInTheDocument()
-    expect(screen.getByText(/Cupo reservado: quedan/)).toHaveTextContent(/(47:59:5\d|48:00:00)/)
+    expect(screen.getByText('Si no pagas, no se reserva tu cupo')).toBeInTheDocument()
+    expect(screen.getByText(/^hoy .*, 11:59 p\. m\.$/)).toBeInTheDocument()
     expect(screen.getByText(/DNI 7•••••12/)).toBeInTheDocument()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pagar S/ 210.00' }))
@@ -237,23 +239,19 @@ describe('InscripcionPage', () => {
     expect(screen.getByLabelText(/Declaro ser su representante legal/)).toBeChecked()
   })
 
-  it('dice la duración de la reserva en horas cuando es larga', async () => {
-    const oferta = ofertaSimulada()
-    vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue({
-      ...oferta,
-      periodo: { ...oferta.periodo, minutos_reserva: 2880 },
-    })
-    renderizar(<InscripcionPage />)
-    await completarPasoAlumno()
-    await screen.findByRole('heading', { name: 'Horario y plan' })
-    fireEvent.click(await screen.findByLabelText(/Mensual/))
-    fireEvent.click(screen.getByLabelText(/Básico/))
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
-    fireEvent.change(screen.getByLabelText('Soy su'), { target: { value: 'madre' } })
-    fireEvent.click(screen.getByLabelText(/Declaro ser su representante legal/))
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText(/separamos su cupo por 48 horas\./)).toBeInTheDocument()
+  it('al subir la captura deja de pedir el pago y guarda el cupo mientras se revisa', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(SIN_LINEA)
+    const { container } = renderizar(<InscripcionPage />)
+    await completarHastaReservar()
+    await screen.findByText('Si no pagas, no se reserva tu cupo')
+    await screen.findByText('Elegir captura')
+
+    const foto = new File(['x'], 'yape.png', { type: 'image/png' })
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [foto] } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar captura' }))
+
+    expect(await screen.findByText('Recibimos tu captura')).toBeInTheDocument()
+    expect(screen.queryByText('Si no pagas, no se reserva tu cupo')).not.toBeInTheDocument()
   })
 
   it('sin pago en línea el resumen no ofrece Pagar y muestra los datos manuales abiertos', async () => {
@@ -365,7 +363,7 @@ describe('MisInscripcionesPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Luis Pérez' })).toBeInTheDocument()
     expect(screen.getByText(/Falta pagar · reserva hasta/)).toBeInTheDocument()
-    expect(screen.getByText(/Cupo reservado: quedan/)).toBeInTheDocument()
+    expect(screen.getByText('Si no pagas, no se reserva tu cupo')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Pagar S/ 210.00' })).toBeInTheDocument()
   })
 
