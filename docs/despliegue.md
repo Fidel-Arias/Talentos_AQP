@@ -112,7 +112,7 @@ Desde el 15-dic-2026 se cobra solo con Yape (C-17).
 1. En el `.env` completa `PAGO_TITULAR` y `PAGO_YAPE`, y deja **vacíos** `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET`.
 2. Guarda el código QR en `frontend/src/assets/yape/qr.png` (recortado, cuadrado, con margen blanco) y súbelo por PR. Se publica con el despliegue. Mientras falte, la web muestra el espacio reservado y el número.
 3. Antes de abrir, escanea el QR **desde la web publicada** con otro celular y comprueba que el nombre coincida con `PAGO_TITULAR`.
-4. Verifica que la reserva esté en 48 horas (el máximo): el pago cuenta cuando la academia lo registra en el panel.
+4. Verifica en Periodo que el plazo para revisar el pago esté en 2880 minutos (48 horas, el máximo). La familia paga el mismo día de la reserva; con la captura subida, el cupo se guarda ese plazo hasta que la academia registre el pago.
 
 ### Reactivar el pago en línea (Mercado Pago, apagado)
 

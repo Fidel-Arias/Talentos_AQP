@@ -8,9 +8,15 @@ import {
   type ReactNode,
 } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { formatoDuracion, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
+import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useSesion } from '../auth/sesion'
-import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from './api'
+import {
+  useCrearInscripcion,
+  useIniciarPago,
+  useMisInscripciones,
+  useOferta,
+  useSugerencias,
+} from './api'
 import {
   categoriasPara,
   edadAFecha,
@@ -24,7 +30,7 @@ import {
   VERSION_CONSENTIMIENTO,
   VERSION_CONSENTIMIENTO_ADULTO,
 } from './consentimiento'
-import ContadorReserva from './ContadorReserva'
+import AvisoPlazo, { AvisoAntesDeReservar } from './AvisoPlazo'
 import type { Franja, Inscripcion, Nivel, Oferta, Parentesco, Plan, Sexo, Tarifas } from './tipos'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
@@ -609,7 +615,6 @@ function PasoUniforme({
   tarifas,
   plan,
   inicial,
-  minutosReserva,
   error,
   enviando,
   onAtras,
@@ -618,7 +623,6 @@ function PasoUniforme({
   tarifas: Tarifas
   plan: Plan
   inicial: boolean | null
-  minutosReserva: number
   error: ErrorInscripcion | null
   enviando: boolean
   onAtras: (compra: boolean | null) => void
@@ -683,9 +687,7 @@ function PasoUniforme({
           <dt className="total">Total a pagar</dt>
           <dd className="total">{formatoSoles(compra ? base + uniforme : base)}</dd>
         </dl>
-        <p className="info">
-          Al continuar, separamos su cupo por {formatoDuracion(minutosReserva)}.
-        </p>
+        <AvisoAntesDeReservar />
         <div className="acciones">
           <button
             type="button"
@@ -768,14 +770,17 @@ export function BotonPagar({ inscripcion }: { inscripcion: Inscripcion }) {
   )
 }
 
-function PasoResumen({ inscripcion }: { inscripcion: Inscripcion }) {
+function PasoResumen({ inscripcion: creada }: { inscripcion: Inscripcion }) {
+  // Al subir la captura se actualiza la lista: de ahí sale el nuevo plazo.
+  const { data } = useMisInscripciones()
+  const inscripcion = data?.find((i) => i.id === creada.id) ?? creada
   return (
     <Paso numero={5} titulo="Resumen y pago">
-      <ContadorReserva expiraEn={inscripcion.reserva_expira_en} />
+      <AvisoPlazo inscripcion={inscripcion} />
       <ResumenInscripcion inscripcion={inscripcion} />
       <OpcionesDePago inscripcion={inscripcion} enResumen />
       <p>
-        <Link to="/mis-inscripciones">Pagar después desde Mis inscripciones</Link>
+        <Link to="/mis-inscripciones">Ir a Mis inscripciones</Link>
       </p>
     </Paso>
   )
@@ -914,7 +919,6 @@ export default function InscripcionPage() {
           tarifas={oferta.data.tarifas}
           plan={eleccion.plan}
           inicial={compraUniforme}
-          minutosReserva={oferta.data.periodo.minutos_reserva}
           error={error}
           enviando={crear.isPending}
           onAtras={(compra) => {

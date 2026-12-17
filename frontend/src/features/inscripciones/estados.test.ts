@@ -8,7 +8,15 @@ describe('textoEstado', () => {
     const inscripcion = {
       estado: 'pendiente_pago',
       reserva_expira_en: '2026-12-16T16:22:00Z',
+      capturas: [] as Inscripcion['capturas'],
     } as Inscripcion
     expect(textoEstado(inscripcion)).toBe('Falta pagar · reserva hasta mié 16 dic 2026, 11:22')
+    const conCaptura = {
+      ...inscripcion,
+      capturas: [{ id: 1, subida_en: '2026-12-15T01:00:00Z', repetida: false }],
+    }
+    expect(textoEstado(conCaptura)).toBe(
+      'Pago en revisión · cupo guardado hasta mié 16 dic 2026, 11:22',
+    )
   })
 })

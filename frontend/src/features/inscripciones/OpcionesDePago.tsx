@@ -53,11 +53,6 @@ export default function OpcionesDePago({
   if (!data.pago_en_linea) {
     return (
       <>
-        {enResumen && (
-          <p className="nota">
-            Si la reserva vence sin que la academia registre el pago, el cupo se libera.
-          </p>
-        )}
         {hayManual ? (
           manual
         ) : (
@@ -76,11 +71,7 @@ export default function OpcionesDePago({
   }
   return (
     <>
-      {enResumen && (
-        <p className="nota">
-          Pagas con Yape o tarjeta en Mercado Pago. Si la reserva vence sin pago, el cupo se libera.
-        </p>
-      )}
+      {enResumen && <p className="nota">Pagas con Yape o tarjeta en Mercado Pago.</p>}
       {enResumen ? (
         <div className="acciones">
           <BotonPagar inscripcion={inscripcion} />

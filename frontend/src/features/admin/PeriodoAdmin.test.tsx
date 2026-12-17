@@ -67,21 +67,19 @@ describe('PeriodoAdmin', () => {
     expect(cambiar).not.toHaveBeenCalled()
   })
 
-  it('cambia los minutos de reserva y explica cuándo conviene 48 horas', async () => {
+  it('cambia el plazo para revisar el pago y explica para qué sirve', async () => {
     vi.spyOn(adminApi, 'obtenerPeriodo').mockResolvedValue(PERIODO)
     const cambiar = vi
       .spyOn(adminApi, 'cambiarPeriodo')
       .mockImplementation(async (datos) => ({ ...PERIODO, ...datos }))
     renderizar()
 
-    const campo = await screen.findByLabelText('Duración de la reserva (minutos)')
+    const campo = await screen.findByLabelText('Plazo para revisar el pago (minutos)')
     expect(campo).toHaveValue(30)
     expect(campo).toHaveAttribute('min', '10')
     expect(campo).toHaveAttribute('max', '2880')
-    expect(screen.getByText(/2880 \(48 horas\)/)).toHaveTextContent(/pagos manuales/)
-    expect(screen.getByText(/2880 \(48 horas\)/)).toHaveTextContent(
-      /solo afecta a las reservas nuevas/,
-    )
+    expect(screen.getByText(/2880 \(48 horas\)/)).toHaveTextContent(/sube la captura/)
+    expect(screen.getByText(/2880 \(48 horas\)/)).toHaveTextContent(/el cupo se libera/)
     fireEvent.change(campo, { target: { value: '2880' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -94,7 +92,7 @@ describe('PeriodoAdmin', () => {
     const cambiar = vi.spyOn(adminApi, 'cambiarPeriodo')
     renderizar()
 
-    fireEvent.change(await screen.findByLabelText('Duración de la reserva (minutos)'), {
+    fireEvent.change(await screen.findByLabelText('Plazo para revisar el pago (minutos)'), {
       target: { value: valor },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))

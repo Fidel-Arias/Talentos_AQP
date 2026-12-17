@@ -11,6 +11,7 @@
 //   Para probar el botón "Pagar" en desarrollo: VITE_MOCK_PAGO_EN_LINEA=true (los tests lo activan).
 // El estado se guarda en sessionStorage para sobrevivir a la redirección del pago.
 import { apiArchivo, ErrorApi } from '../../../api/client'
+import { finDeHoyEnLima } from '../../../lib/formato'
 import { categoriasPara, edadAFecha } from '../categoria'
 import type { Inscripcion, Oferta, Plan } from '../tipos'
 import type { InscripcionesApi } from '../api'
@@ -195,9 +196,7 @@ export const apiSimulada: InscripcionesApi = {
       monto_uniforme_centimos: montoUniforme,
       monto_total_centimos: oferta.tarifas.matricula + montoPlan + montoUniforme,
       fecha_inicio: oferta.periodo.fecha_inicio_clases,
-      reserva_expira_en: new Date(
-        Date.now() + oferta.periodo.minutos_reserva * 60_000,
-      ).toISOString(),
+      reserva_expira_en: finDeHoyEnLima(),
       motivo_anulacion: null,
       capturas: [],
     }
@@ -254,6 +253,12 @@ export const apiSimulada: InscripcionesApi = {
     inscripcion.capturas ??= []
     if (inscripcion.capturas.length >= 3) {
       throw error(409, 'LIMITE_CAPTURAS', 'Ya subiste 3 capturas para esta inscripción.')
+    }
+    if (inscripcion.capturas.length === 0 && inscripcion.estado === 'pendiente_pago') {
+      const revision = Date.now() + e.oferta.periodo.minutos_reserva * 60_000
+      inscripcion.reserva_expira_en = new Date(
+        Math.max(Date.parse(inscripcion.reserva_expira_en), revision),
+      ).toISOString()
     }
     inscripcion.capturas.push({
       id: inscripcion.capturas.length + 1,
