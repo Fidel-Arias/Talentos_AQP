@@ -14,7 +14,13 @@ const SEXOS = [
   { valor: 'M', texto: 'Solo varones' },
 ] as const
 
-function FormCategoria({ categoria }: { categoria: Categoria | null }) {
+function FormCategoria({
+  categoria,
+  onCreada,
+}: {
+  categoria: Categoria | null
+  onCreada?: () => void
+}) {
   const guardar = useGuardarCategoria()
   const [nombre, setNombre] = useState(categoria?.nombre ?? '')
   const [edadMin, setEdadMin] = useState(String(categoria?.edad_min ?? ''))
@@ -61,6 +67,7 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
             setEdadMax('')
             setSexo('')
             setEdadMujeres('')
+            onCreada?.()
           }
         },
       },
@@ -144,12 +151,23 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
 
 export default function CategoriasAdmin() {
   const { data: categorias, isPending, isError, error } = useCategoriasAdmin()
+  const [agregando, setAgregando] = useState(false)
   return (
     <div className="categorias-admin">
       <p className="nota">
         La edad se cuenta en la fecha de corte del periodo. Los cambios valen para las inscripciones
         nuevas; las ya hechas no cambian.
       </p>
+      <div className="acciones-categorias">
+        <button
+          type="button"
+          className="boton"
+          aria-expanded={agregando}
+          onClick={() => setAgregando((abierto) => !abierto)}
+        >
+          {agregando ? 'Cerrar nueva categoría' : 'Agregar categoría'}
+        </button>
+      </div>
       {isPending && <p role="status">Cargando…</p>}
       {isError && (
         <p role="alert" className="error">
@@ -167,9 +185,11 @@ export default function CategoriasAdmin() {
           ))}
         </div>
       )}
-      <div className="nueva-categoria">
-        <FormCategoria categoria={null} />
-      </div>
+      {agregando && (
+        <div className="nueva-categoria">
+          <FormCategoria categoria={null} onCreada={() => setAgregando(false)} />
+        </div>
+      )}
     </div>
   )
 }
