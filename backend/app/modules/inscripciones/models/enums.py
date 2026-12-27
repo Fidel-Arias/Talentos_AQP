@@ -81,12 +81,19 @@ class MedioPago(StrEnum):
     YAPE_PASARELA = "yape_pasarela"
     TARJETA_PASARELA = "tarjeta_pasarela"
     YAPE_DIRECTO = "yape_directo"
+    PLIN = "plin"
+    EFECTIVO = "efectivo"
     # Pedido del cliente para la Entrega 1 (Jira VG-5).
     TRANSFERENCIA = "transferencia"
 
 
-# Medios que registra el admin a mano, con número de operación del voucher.
-MEDIOS_MANUALES = (MedioPago.YAPE_DIRECTO, MedioPago.TRANSFERENCIA)
+# Medios registrados por la academia; efectivo no requiere número de operación.
+MEDIOS_MANUALES = (
+    MedioPago.YAPE_DIRECTO,
+    MedioPago.TRANSFERENCIA,
+    MedioPago.EFECTIVO,
+    MedioPago.PLIN,
+)
 
 
 class EstadoPago(StrEnum):

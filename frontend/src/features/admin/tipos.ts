@@ -1,9 +1,9 @@
 // Contrato de /api/v1/inscripciones/admin (VG-11). Sale de backend/app/modules/inscripciones/
 // schemas.py (sección "Panel admin"). Montos en céntimos y horas "HH:MM" de Lima.
-import type { EstadoInscripcion, Inscripcion } from '../inscripciones/tipos'
+import type { EstadoInscripcion, Inscripcion, NuevaInscripcion } from '../inscripciones/tipos'
 
 // 'transferencia' sigue en los pagos históricos y en el comprobante; el panel ya no la registra.
-export type MedioManual = 'yape_directo' | 'transferencia'
+export type MedioManual = 'yape_directo' | 'transferencia' | 'efectivo' | 'plin'
 export type MedioPago = MedioManual | 'yape_pasarela' | 'tarjeta_pasarela'
 export type EstadoPago = 'pendiente' | 'aprobado' | 'rechazado' | 'por_devolver' | 'devuelto'
 export type Concepto = 'matricula' | 'mensual' | 'semestral' | 'anual' | 'uniforme'
@@ -44,10 +44,10 @@ export interface FiltrosInscripciones {
   pagina?: number
 }
 
-/** Solo Yape (cambio C-17, D-4): el panel registra los pagos manuales como Yape directo. */
+/** Pago que se registra al crear una inscripción desde el panel. */
 export interface PagoManual {
-  medio: 'yape_directo'
-  numero_operacion: string
+  medio: 'yape_directo' | 'efectivo' | 'plin'
+  numero_operacion?: string
   fecha_operacion: string // ISO date
   monto_centimos: number
 }
@@ -55,6 +55,22 @@ export interface PagoManual {
 /** GET /inscripciones/admin/inscripciones/capturas-pendientes (VG-35). */
 export interface CapturasPendientes {
   total: number
+}
+
+export interface CuentaApoderadoNueva {
+  nombres: string
+  apellidos: string
+  correo: string
+  telefono: string
+  contrasena: string
+}
+
+export interface InscripcionAdminEntrada {
+  apoderado: CuentaApoderadoNueva
+  inscripcion: NuevaInscripcion
+  resultado: 'pagada' | 'anulada'
+  pago?: PagoManual
+  motivo_anulacion?: string
 }
 
 export interface Tarifa {

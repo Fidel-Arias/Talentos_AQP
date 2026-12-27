@@ -26,7 +26,9 @@ from app.core.errors import (
     OperacionDuplicada,
     TarifaInvalida,
 )
+from app.modules.auth import service as auth_service
 from app.modules.inscripciones import captura_service, repository
+from app.modules.inscripciones import service as inscripciones_service
 from app.modules.inscripciones.comprobante import TEXTO_MEDIO, TEXTO_PLAN, formato_soles
 from app.modules.inscripciones.models import (
     Categoria,
@@ -53,6 +55,7 @@ from app.modules.inscripciones.schemas import (
     HorarioCanchasEntrada,
     HorarioEntrada,
     InscripcionAdmin,
+    InscripcionAdminEntrada,
     NuevaFranja,
     PaginaInscripciones,
     PagoAdmin,
@@ -71,6 +74,20 @@ from app.modules.inscripciones.service import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def crear_inscripcion_admin(
+    db: Session, admin_id: int, datos: InscripcionAdminEntrada
+) -> InscripcionAdmin:
+    """Crea cuenta, reserva y registra el pago dentro de la transacción del request."""
+    apoderado = auth_service.registrar(db, datos.apoderado)
+    inscripcion_id = inscripciones_service.crear_inscripcion(db, apoderado.id, datos.inscripcion)
+    if datos.resultado == "pagada":
+        assert datos.pago is not None
+        return registrar_pago_manual(db, admin_id, inscripcion_id, datos.pago)
+    assert datos.motivo_anulacion is not None
+    return anular(db, inscripcion_id, AnulacionEntrada(motivo=datos.motivo_anulacion))
+
 
 # Estados que se pueden anular (diseño de datos §4.3). Las vencidas ya no ocupan cupo.
 ANULABLES = (
@@ -278,7 +295,7 @@ def exportar_csv(
 def registrar_pago_manual(
     db: Session, admin_id: int, inscripcion_id: int, datos: PagoManualEntrada
 ) -> InscripcionAdmin:
-    """Yape directo o transferencia (RF-11): aprueba el pago y pasa a ``pendiente_examen``."""
+    """Registra efectivo, Yape o transferencia y pasa a ``pendiente_examen``."""
     inscripcion = bloquear(db, inscripcion_id)
     estado = estado_efectivo(db, inscripcion)
     if estado not in (EstadoInscripcion.PENDIENTE_PAGO, EstadoInscripcion.VENCIDA):
@@ -290,7 +307,9 @@ def registrar_pago_manual(
             f"El monto recibido ({formato_soles(datos.monto_centimos)}) no coincide con el"
             f" total de la inscripción ({formato_soles(esperado)})."
         )
-    if repository.existe_operacion(db, datos.medio, datos.numero_operacion):
+    if datos.numero_operacion is not None and repository.existe_operacion(
+        db, datos.medio, datos.numero_operacion
+    ):
         raise OperacionDuplicada()
 
     if estado is EstadoInscripcion.VENCIDA:

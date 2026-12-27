@@ -11,6 +11,7 @@ import type {
   FiltrosInscripciones,
   FranjaAdmin,
   InscripcionAdmin,
+  InscripcionAdminEntrada,
   MedioPago,
   NuevaFranja,
   NuevaTarifa,
@@ -33,6 +34,8 @@ function consulta(filtros: FiltrosInscripciones & { incluir_dni?: boolean }): st
 
 /** Los tests pueden espiar sus métodos con vi.spyOn. */
 export const adminApi = {
+  crearInscripcion: (datos: InscripcionAdminEntrada) =>
+    apiPost<InscripcionAdmin>(`${BASE}/inscripciones`, datos),
   listarInscripciones: (filtros: FiltrosInscripciones) =>
     apiGet<PaginaInscripciones>(`${BASE}/inscripciones${consulta(filtros)}`),
   exportarCsv: (filtros: FiltrosInscripciones, incluirDni: boolean) =>
@@ -100,6 +103,17 @@ export function useInscripcionesAdmin(filtros: FiltrosInscripciones) {
   return useQuery({
     queryKey: [...claves.inscripciones, filtros],
     queryFn: () => adminApi.listarInscripciones(filtros),
+  })
+}
+
+export function useCrearInscripcionAdmin() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (datos: InscripcionAdminEntrada) => adminApi.crearInscripcion(datos),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: claves.inscripciones })
+      void queryClient.invalidateQueries({ queryKey: ['oferta'] })
+    },
   })
 }
 
@@ -201,7 +215,9 @@ export const ESTADOS: { valor: EstadoInscripcion; texto: string }[] = [
 ]
 
 export const TEXTO_MEDIO: Record<MedioPago, string> = {
+  efectivo: 'Efectivo',
   yape_directo: 'Yape directo',
+  plin: 'Plin',
   transferencia: 'Transferencia',
   yape_pasarela: 'Yape (Mercado Pago)',
   tarjeta_pasarela: 'Tarjeta (Mercado Pago)',

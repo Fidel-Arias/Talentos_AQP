@@ -237,14 +237,30 @@ export default function FranjasAdmin() {
   const { data: canchas = [] } = useCanchas()
   const cambiar = useCambiarFranja()
   const [editando, setEditando] = useState<number | null>(null)
+  const [agregando, setAgregando] = useState(false)
 
   return (
     <>
+      <div className="acciones-franjas">
+        <button
+          type="button"
+          className="boton"
+          aria-expanded={agregando}
+          onClick={() => setAgregando((abierto) => !abierto)}
+        >
+          {agregando ? 'Cerrar nueva franja' : 'Agregar franja'}
+        </button>
+      </div>
       {isPending && <p role="status">Cargando…</p>}
       {(isError || cambiar.error) && (
         <p role="alert" className="error">
           {mensajeError(error ?? cambiar.error)}
         </p>
+      )}
+      {agregando && (
+        <div className="nueva-franja">
+          <NuevaFranjaForm canchas={canchas} />
+        </div>
       )}
       {franjas && (
         <table className="tabla-admin">
@@ -275,7 +291,6 @@ export default function FranjasAdmin() {
           </tbody>
         </table>
       )}
-      <NuevaFranjaForm canchas={canchas} />
     </>
   )
 }
