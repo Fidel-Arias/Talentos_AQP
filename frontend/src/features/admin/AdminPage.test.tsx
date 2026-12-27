@@ -515,6 +515,7 @@ describe('Precios y franjas', () => {
     renderizar()
     fireEvent.click(screen.getByRole('tab', { name: 'Precios' }))
     expect(await screen.findByText('S/ 170.00')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar precio' }))
 
     const form = screen.getByRole('form', { name: 'Nuevo precio' })
     fireEvent.change(within(form).getByLabelText('Monto (S/)'), { target: { value: '185.5' } })

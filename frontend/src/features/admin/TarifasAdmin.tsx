@@ -21,6 +21,7 @@ export default function TarifasAdmin() {
   const [monto, setMonto] = useState('')
   const [desde, setDesde] = useState(hoyEnLima())
   const [aviso, setAviso] = useState<string | null>(null)
+  const [agregando, setAgregando] = useState(false)
   const hoy = hoyEnLima()
 
   function enviar(e: FormEvent) {
@@ -39,11 +40,65 @@ export default function TarifasAdmin() {
 
   return (
     <>
+      <div className="acciones-precios">
+        <button
+          type="button"
+          className="boton"
+          aria-expanded={agregando}
+          onClick={() => setAgregando((abierto) => !abierto)}
+        >
+          {agregando ? 'Cerrar nuevo precio' : 'Agregar precio'}
+        </button>
+      </div>
       {isPending && <p role="status">Cargando…</p>}
       {isError && (
         <p role="alert" className="error">
           {mensajeError(error)}
         </p>
+      )}
+      {agregando && (
+        <div className="nuevo-precio">
+          <form className="formulario-admin" onSubmit={enviar} aria-label="Nuevo precio">
+            <h3>Nuevo precio</h3>
+            <label>
+              Concepto
+              <select value={concepto} onChange={(e) => setConcepto(e.target.value as Concepto)}>
+                {(Object.keys(CONCEPTOS) as Concepto[]).map((c) => (
+                  <option key={c} value={c}>
+                    {CONCEPTOS[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Monto (S/)
+              <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
+            </label>
+            <label>
+              Vigente desde
+              <input
+                type="date"
+                min={hoy}
+                value={desde}
+                onChange={(e) => setDesde(e.target.value)}
+              />
+            </label>
+            <button type="submit" className="boton" disabled={fijar.isPending}>
+              Guardar
+            </button>
+            {aviso && (
+              <p role="alert" className="error">
+                {aviso}
+              </p>
+            )}
+            {fijar.error && (
+              <p role="alert" className="error">
+                {mensajeError(fijar.error)}
+              </p>
+            )}
+            {fijar.isSuccess && <p role="status">Precio guardado.</p>}
+          </form>
+        </div>
       )}
       {tarifas && (
         <table className="tabla-admin">
@@ -73,42 +128,6 @@ export default function TarifasAdmin() {
           </tbody>
         </table>
       )}
-
-      <form className="formulario-admin" onSubmit={enviar} aria-label="Nuevo precio">
-        <h3>Nuevo precio</h3>
-        <label>
-          Concepto
-          <select value={concepto} onChange={(e) => setConcepto(e.target.value as Concepto)}>
-            {(Object.keys(CONCEPTOS) as Concepto[]).map((c) => (
-              <option key={c} value={c}>
-                {CONCEPTOS[c]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Monto (S/)
-          <input inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
-        </label>
-        <label>
-          Vigente desde
-          <input type="date" min={hoy} value={desde} onChange={(e) => setDesde(e.target.value)} />
-        </label>
-        <button type="submit" className="boton" disabled={fijar.isPending}>
-          Guardar
-        </button>
-        {aviso && (
-          <p role="alert" className="error">
-            {aviso}
-          </p>
-        )}
-        {fijar.error && (
-          <p role="alert" className="error">
-            {mensajeError(fijar.error)}
-          </p>
-        )}
-        {fijar.isSuccess && <p role="status">Precio guardado.</p>}
-      </form>
     </>
   )
 }
