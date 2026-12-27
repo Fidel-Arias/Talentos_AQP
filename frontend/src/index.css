@@ -60,6 +60,8 @@
 
 body {
   margin: 0;
+  width: 100%;
+  max-width: 100vw;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -70,6 +72,9 @@ body {
   display: flex;
   flex-direction: column;
   flex: 1;
+  width: 100%;
+  max-width: 100vw;
+  min-width: 0;
 }
 
 h1,
@@ -443,6 +448,7 @@ img {
 .contenido {
   flex: 1;
   width: 100%;
+  min-width: 0;
   max-width: var(--ancho);
   margin: 0 auto;
   padding: var(--e-6) var(--e-4) var(--e-7);
@@ -1575,6 +1581,7 @@ small.error {
   flex-wrap: wrap;
   align-items: end;
   gap: var(--e-4);
+  margin-top: var(--e-5);
   margin-bottom: var(--e-5);
   padding: var(--e-4);
   background: var(--gris-fondo);
@@ -1629,11 +1636,110 @@ label.casilla {
 }
 
 /* En celular la tabla se desplaza de lado en vez de romper la página */
+@media (max-width: 480px) {
+  .formulario-admin[aria-label='Registrar inscripción'] > fieldset {
+    grid-template-columns: 1fr;
+  }
+
+  .formulario-admin[aria-label='Registrar inscripción'] .seccion-formulario {
+    grid-template-columns: 1fr;
+    padding: var(--e-3);
+  }
+
+  .formulario-admin[aria-label='Registrar inscripción'] .seccion-pago {
+    grid-template-columns: 1fr;
+  }
+
+  .formulario-admin[aria-label='Registrar inscripción'] .datos-pago {
+    grid-template-columns: 1fr;
+    grid-column: 1;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .formulario-admin[aria-label='Registrar inscripción'] .opcion,
+  .formulario-admin[aria-label='Registrar inscripción'] .nota {
+    grid-column: auto;
+  }
+
+  .formulario-admin[aria-label='Registrar inscripción'] > .boton {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .acciones-registro {
+    justify-content: stretch;
+  }
+
+  .acciones-registro .boton {
+    width: 100%;
+  }
+}
+
 @media (max-width: 767px) {
-  .tabla-admin {
-    display: block;
+  .tabla-admin-contenedor {
+    width: 100%;
+    max-width: calc(100vw - 24px);
     overflow-x: auto;
+  }
+
+  .tabla-admin {
+    min-width: 760px;
     white-space: nowrap;
+  }
+
+  .admin,
+  .panel-cambio,
+  .cabecera-admin,
+  .formulario-admin,
+  .detalle-admin,
+  .paginacion {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .cabecera,
+  .pie {
+    width: 100%;
+    max-width: 100vw;
+  }
+
+  .pestanas {
+    gap: var(--e-3);
+  }
+
+  .pestanas button {
+    flex: 1 1 90px;
+    text-align: center;
+  }
+
+  .filtros {
+    align-items: stretch;
+  }
+
+  .filtros > label,
+  .filtros > .exportar,
+  .filtros > .casilla {
+    width: 100%;
+  }
+
+  .filtros .exportar {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+
+  .paginacion {
+    flex-wrap: wrap;
+  }
+
+  .contenido:has(.admin) {
+    padding-inline: var(--e-3);
+  }
+
+  .cabecera-admin h1 {
+    width: 100%;
+    font-size: clamp(2.2rem, 12vw, 3.5rem);
   }
 }
 
@@ -1657,12 +1763,136 @@ label.casilla {
   gap: var(--e-6);
 }
 
+.toggle-registro {
+  min-height: var(--alto-tactil);
+  margin-bottom: var(--e-4);
+  gap: 0;
+}
+
 .formulario-admin {
   display: flex;
   flex-direction: column;
   gap: var(--e-3);
   min-width: 260px;
   max-width: 340px;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  gap: var(--e-4);
+  margin-bottom: var(--e-2);
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] > fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  align-items: start;
+  gap: var(--e-4);
+  min-width: 0;
+  margin: 0;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] label,
+.formulario-admin[aria-label='Registrar inscripción'] fieldset,
+.formulario-admin[aria-label='Registrar inscripción'] input,
+.formulario-admin[aria-label='Registrar inscripción'] select {
+  min-width: 0;
+  width: 100%;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .opcion,
+.formulario-admin[aria-label='Registrar inscripción'] .nota {
+  grid-column: 1 / -1;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] > h3 {
+  margin: 0;
+  padding-bottom: var(--e-3);
+  border-bottom: 3px solid var(--amarillo);
+  color: var(--azul);
+  font-size: 1.35rem;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .seccion-formulario {
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  align-items: end;
+  margin: 0;
+  padding: var(--e-4);
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--azul);
+  border-radius: var(--radio);
+  background: #fff;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .seccion-formulario legend {
+  padding-inline: var(--e-2);
+  color: var(--azul);
+  font-family: var(--fuente-titulos);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .seccion-pago {
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: end;
+  padding-block: var(--e-3);
+  border-left-color: var(--amarillo);
+  background: #fffdf5;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .datos-pago {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--e-2) var(--e-3);
+  min-width: 0;
+  padding-left: var(--e-3);
+  border-left: 1px solid var(--linea);
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .datos-pago p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-2);
+  min-height: var(--alto-tactil);
+  padding: var(--e-3);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--gris-fondo);
+  line-height: 1.35;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .opcion input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] > .boton {
+  align-self: flex-end;
+  min-width: 240px;
+  margin-top: var(--e-1);
+}
+
+.acciones-registro {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  min-height: var(--alto-tactil);
+  margin-top: var(--e-1);
+  margin-bottom: var(--e-2);
 }
 
 .formulario-admin fieldset {
@@ -1884,22 +2114,110 @@ details[open] > :not(summary) {
 }
 
 /* Pestaña Edades */
-.fila-categoria {
+.categorias-admin {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--e-4);
+  min-width: 0;
+}
+
+.categorias-admin > .nota {
+  max-width: 720px;
+  margin: 0;
+}
+
+.lista-categorias {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--e-4);
+  align-items: start;
+}
+
+.fila-categoria {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
   gap: var(--e-3);
-  padding: var(--e-3) 0;
-  border-bottom: 1px solid var(--borde, #ddd);
+  margin: 0;
+  padding: var(--e-4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: #fff;
 }
 
+.fila-categoria h4 {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--e-1);
+  padding-bottom: var(--e-2);
+  border-bottom: 3px solid var(--amarillo);
+  color: var(--azul);
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  text-transform: uppercase;
+}
+
+.fila-categoria label {
+  min-width: 0;
+}
+
+.fila-categoria input,
+.fila-categoria select,
 .fila-categoria input[type='number'] {
-  width: 5rem;
+  width: 100%;
+  max-width: none;
 }
 
+.fila-categoria .boton,
 .fila-categoria [role='alert'],
 .fila-categoria [role='status'] {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
+}
+
+.fila-categoria .boton {
+  justify-self: end;
+  min-width: 120px;
+}
+
+.nueva-categoria {
+  width: 100%;
+  max-width: 620px;
+  padding: var(--e-4);
+  border: 2px solid var(--azul);
+  border-radius: var(--radio);
+  background: var(--celeste-suave);
+}
+
+.nueva-categoria .fila-categoria {
+  border: 0;
+  background: transparent;
+}
+
+@media (max-width: 480px) {
+  .lista-categorias {
+    grid-template-columns: 1fr;
+  }
+
+  .fila-categoria {
+    grid-template-columns: 1fr;
+  }
+
+  .fila-categoria h4,
+  .fila-categoria .boton,
+  .fila-categoria [role='alert'],
+  .fila-categoria [role='status'] {
+    grid-column: 1;
+  }
+
+  .fila-categoria .boton {
+    width: 100%;
+  }
+
+  .nueva-categoria {
+    padding: var(--e-2);
+  }
 }
 
 /* Panel: captura del pago subida por el apoderado (cambio C-17) */

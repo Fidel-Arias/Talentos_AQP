@@ -68,7 +68,7 @@ def _rutas_admin() -> list[tuple[str, str]]:
 
 def test_hay_rutas_admin() -> None:
     # + la captura del pago (cambio C-17) y el contador de capturas por revisar (VG-35)
-    assert len(_rutas_admin()) == 20
+    assert len(_rutas_admin()) == 21
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), _rutas_admin())

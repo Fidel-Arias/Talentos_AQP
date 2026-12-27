@@ -206,7 +206,7 @@ def test_la_migracion_sube_y_baja() -> None:
     config.set_main_option("script_location", str(_BACKEND / "alembic"))
     engine.dispose()  # sin conexiones abiertas que bloqueen el ALTER TABLE
     try:
-        command.downgrade(config, "-1")
+        command.downgrade(config, "e7b1c4d9a2f6")
         assert "edad_min_femenino" not in _columnas_de_categorias()
         assert _categoria_noche() == ("Varones 18+", 18, 99, "M")
     finally:

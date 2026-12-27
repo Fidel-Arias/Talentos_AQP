@@ -64,7 +64,7 @@ export default function RegistroPage() {
   return (
     <section className="formulario">
       <h1>Crear cuenta</h1>
-      <p>Crea tu cuenta de apoderado para inscribir a tus hijos.</p>
+      <p>Crea tu cuenta de apoderado o de alumno titular.</p>
       <form onSubmit={enviar}>
         {CAMPOS.map((campo) => (
           <label key={campo.nombre}>
