@@ -881,6 +881,25 @@ small.error {
 }
 
 @media (max-width: 480px) {
+  .nuevo-precio {
+    padding: var(--e-3);
+  }
+
+  .nuevo-precio .formulario-admin {
+    grid-template-columns: 1fr;
+  }
+
+  .nuevo-precio .formulario-admin h3,
+  .nuevo-precio .formulario-admin [role='alert'],
+  .nuevo-precio .formulario-admin [role='status'],
+  .nuevo-precio .formulario-admin .boton {
+    grid-column: 1;
+  }
+
+  .nuevo-precio .formulario-admin .boton {
+    width: 100%;
+  }
+
   .destacados {
     grid-template-columns: 1fr;
   }
@@ -2114,6 +2133,45 @@ details[open] > :not(summary) {
 }
 
 /* Pestaña Edades */
+.acciones-precios {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: var(--e-4);
+}
+
+.nuevo-precio {
+  width: 100%;
+  max-width: 620px;
+  margin-bottom: var(--e-5);
+  padding: var(--e-4);
+  border: 2px solid var(--azul);
+  border-radius: var(--radio);
+  background: var(--celeste-suave);
+  animation: entrar var(--medio) var(--curva);
+}
+
+.nuevo-precio .formulario-admin {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--e-3);
+}
+
+.nuevo-precio .formulario-admin h3,
+.nuevo-precio .formulario-admin [role='alert'],
+.nuevo-precio .formulario-admin [role='status'] {
+  grid-column: 1 / -1;
+}
+
+.nuevo-precio .formulario-admin .boton {
+  justify-self: end;
+  grid-column: 1 / -1;
+  min-width: 140px;
+}
+
 .categorias-admin {
   display: flex;
   flex-direction: column;
