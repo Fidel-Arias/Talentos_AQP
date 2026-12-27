@@ -5,6 +5,7 @@ import { textoEstado } from '../inscripciones/estados'
 import type { EstadoInscripcion } from '../inscripciones/tipos'
 import { adminApi, ESTADOS, TEXTO_MEDIO, useFranjasAdmin, useInscripcionesAdmin } from './api'
 import DetalleInscripcion from './DetalleInscripcion'
+import NuevaInscripcionAdmin from './NuevaInscripcionAdmin'
 import { mensajeError } from './errores'
 import type { FiltrosInscripciones, InscripcionAdmin } from './tipos'
 
@@ -33,6 +34,7 @@ export default function InscripcionesAdmin({
   const [incluirDni, setIncluirDni] = useState(false)
   const [exportando, setExportando] = useState(false)
   const [errorExportar, setErrorExportar] = useState<string | null>(null)
+  const [registrando, setRegistrando] = useState(false)
   const { data, isPending, isError, error, refetch } = useInscripcionesAdmin(filtros)
   const { data: franjas = [] } = useFranjasAdmin()
 
@@ -60,6 +62,25 @@ export default function InscripcionesAdmin({
 
   return (
     <>
+      <div className="acciones-admin toggle-registro">
+        <button
+          type="button"
+          className="boton"
+          aria-expanded={registrando}
+          onClick={() => setRegistrando((abierto) => !abierto)}
+        >
+          {registrando ? 'Cerrar registro' : 'Registrar inscripción'}
+        </button>
+      </div>
+      {registrando && (
+        <NuevaInscripcionAdmin
+          onCreada={() => {
+            setRegistrando(false)
+            setFiltros({ pagina: 1 })
+            void refetch()
+          }}
+        />
+      )}
       <div className="filtros">
         <label>
           Sede
@@ -152,70 +173,72 @@ export default function InscripcionesAdmin({
       {data && data.items.length === 0 && <p>No hay inscripciones con esos filtros.</p>}
       {data && data.items.length > 0 && (
         <>
-          <table className="tabla-admin">
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Alumno</th>
-                <th>Apoderado</th>
-                <th>Sede y franja</th>
-                <th>Nivel</th>
-                <th>Estado</th>
-                <th>Pago</th>
-                <th>Total</th>
-                <th>
-                  <span className="solo-lector">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((i) => (
-                <tr key={i.id} aria-selected={i.id === seleccionada}>
-                  <td>{i.codigo}</td>
-                  <td>
-                    {i.alumno.nombres} {i.alumno.apellidos}
-                  </td>
-                  <td>
-                    {i.apoderado.nombres} {i.apoderado.apellidos}
-                    {i.apoderado.telefono && <small> · {i.apoderado.telefono}</small>}
-                  </td>
-                  <td>
-                    {i.sede} · {rangoHoras(i.hora_inicio, i.hora_fin)}
-                  </td>
-                  <td>{i.nivel ?? '—'}</td>
-                  <td>
-                    {textoEstado(i)}
-                    {i.capturas.length > 0 && !i.pago && (
-                      <>
-                        <br />
-                        <strong className="chip chip-pendiente">📎 Captura</strong>
-                      </>
-                    )}
-                    {i.pagos_por_devolver.length > 0 && (
-                      <>
-                        <br />
-                        <strong className="chip chip-pendiente">Pago por revisar</strong>
-                      </>
-                    )}
-                  </td>
-                  <td>
-                    <Pago inscripcion={i} />
-                  </td>
-                  <td>{formatoSoles(i.monto_total_centimos)}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="enlace"
-                      onClick={() => setSeleccionada(i.id === seleccionada ? null : i.id)}
-                      aria-label={`Ver ${i.codigo}`}
-                    >
-                      {i.id === seleccionada ? 'Cerrar' : 'Ver'}
-                    </button>
-                  </td>
+          <div className="tabla-admin-contenedor">
+            <table className="tabla-admin">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Alumno</th>
+                  <th>Apoderado</th>
+                  <th>Sede y franja</th>
+                  <th>Nivel</th>
+                  <th>Estado</th>
+                  <th>Pago</th>
+                  <th>Total</th>
+                  <th>
+                    <span className="solo-lector">Acciones</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.items.map((i) => (
+                  <tr key={i.id} aria-selected={i.id === seleccionada}>
+                    <td>{i.codigo}</td>
+                    <td>
+                      {i.alumno.nombres} {i.alumno.apellidos}
+                    </td>
+                    <td>
+                      {i.apoderado.nombres} {i.apoderado.apellidos}
+                      {i.apoderado.telefono && <small> · {i.apoderado.telefono}</small>}
+                    </td>
+                    <td>
+                      {i.sede} · {rangoHoras(i.hora_inicio, i.hora_fin)}
+                    </td>
+                    <td>{i.nivel ?? '—'}</td>
+                    <td>
+                      {textoEstado(i)}
+                      {i.capturas.length > 0 && !i.pago && (
+                        <>
+                          <br />
+                          <strong className="chip chip-pendiente">📎 Captura</strong>
+                        </>
+                      )}
+                      {i.pagos_por_devolver.length > 0 && (
+                        <>
+                          <br />
+                          <strong className="chip chip-pendiente">Pago por revisar</strong>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      <Pago inscripcion={i} />
+                    </td>
+                    <td>{formatoSoles(i.monto_total_centimos)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="enlace"
+                        onClick={() => setSeleccionada(i.id === seleccionada ? null : i.id)}
+                        aria-label={`Ver ${i.codigo}`}
+                      >
+                        {i.id === seleccionada ? 'Cerrar' : 'Ver'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="paginacion">
             <button
               type="button"

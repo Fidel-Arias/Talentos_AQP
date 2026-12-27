@@ -73,6 +73,7 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
       onSubmit={enviar}
       aria-label={nueva ? 'Nueva categoría' : `Categoría ${categoria.nombre}`}
     >
+      <h4>{nueva ? 'Nueva categoría' : categoria.nombre}</h4>
       <label>
         Nombre
         <input value={nombre} maxLength={60} onChange={(e) => setNombre(e.target.value)} />
@@ -144,7 +145,7 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
 export default function CategoriasAdmin() {
   const { data: categorias, isPending, isError, error } = useCategoriasAdmin()
   return (
-    <>
+    <div className="categorias-admin">
       <p className="nota">
         La edad se cuenta en la fecha de corte del periodo. Los cambios valen para las inscripciones
         nuevas; las ya hechas no cambian.
@@ -155,15 +156,20 @@ export default function CategoriasAdmin() {
           {mensajeError(error)}
         </p>
       )}
-      {categorias?.map((c) => (
-        // key con los datos: al guardar, el formulario arranca con los valores nuevos.
-        <FormCategoria
-          key={`${c.id}-${c.nombre}-${c.edad_min}-${c.edad_max}-${c.sexo}-${c.edad_min_femenino}`}
-          categoria={c}
-        />
-      ))}
-      <h3>Nueva categoría</h3>
-      <FormCategoria categoria={null} />
-    </>
+      {categorias && categorias.length > 0 && (
+        <div className="lista-categorias" aria-label="Categorías existentes">
+          {categorias.map((c) => (
+            // key con los datos: al guardar, el formulario arranca con los valores nuevos.
+            <FormCategoria
+              key={`${c.id}-${c.nombre}-${c.edad_min}-${c.edad_max}-${c.sexo}-${c.edad_min_femenino}`}
+              categoria={c}
+            />
+          ))}
+        </div>
+      )}
+      <div className="nueva-categoria">
+        <FormCategoria categoria={null} />
+      </div>
+    </div>
   )
 }

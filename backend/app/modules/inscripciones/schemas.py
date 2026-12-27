@@ -18,6 +18,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.modules.auth.schemas import RegistroEntrada
 from app.modules.inscripciones.models.enums import (
     Concepto,
     EstadoInscripcion,
@@ -189,7 +190,12 @@ class InscripcionRespuesta(BaseModel):
 
 # --- Panel admin (VG-11) ----------------------------------------------------------------
 
-MedioManual = Literal[MedioPago.YAPE_DIRECTO, MedioPago.TRANSFERENCIA]  # MEDIOS_MANUALES
+MedioManual = Literal[
+    MedioPago.YAPE_DIRECTO,
+    MedioPago.TRANSFERENCIA,
+    MedioPago.EFECTIVO,
+    MedioPago.PLIN,
+]  # MEDIOS_MANUALES
 
 
 class ApoderadoAdmin(BaseModel):
@@ -240,9 +246,19 @@ class PagoManualEntrada(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     medio: MedioManual
-    numero_operacion: Annotated[str, StringConstraints(pattern=r"^[0-9]{6,20}$")]
+    numero_operacion: Annotated[
+        str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9]{6,20}$")
+    ] | None = None
     fecha_operacion: date
     monto_centimos: Annotated[int, Field(gt=0)]
+
+    @model_validator(mode="after")
+    def _operacion_por_medio(self) -> Self:
+        if self.medio != MedioPago.EFECTIVO and self.numero_operacion is None:
+            raise ValueError("El número de operación es obligatorio para Yape o transferencia.")
+        if self.medio == MedioPago.EFECTIVO and self.numero_operacion is not None:
+            raise ValueError("El efectivo no lleva número de operación.")
+        return self
 
     @field_validator("fecha_operacion")
     @classmethod
@@ -250,6 +266,27 @@ class PagoManualEntrada(BaseModel):
         if valor > datetime.now(ZoneInfo("America/Lima")).date():
             raise ValueError("La fecha de operación no puede ser futura.")
         return valor
+
+
+class InscripcionAdminEntrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    apoderado: RegistroEntrada
+    inscripcion: NuevaInscripcion
+    resultado: Literal["pagada", "anulada"]
+    pago: PagoManualEntrada | None = None
+    motivo_anulacion: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+        | None
+    ) = None
+
+    @model_validator(mode="after")
+    def _datos_segun_resultado(self) -> Self:
+        if self.resultado == "pagada" and (self.pago is None or self.motivo_anulacion is not None):
+            raise ValueError("Para una inscripción pagada, registra el pago y no incluyas motivo.")
+        if self.resultado == "anulada" and (self.pago is not None or not self.motivo_anulacion):
+            raise ValueError("Para anular, indica el motivo y no incluyas pago.")
+        return self
 
 
 class AnulacionEntrada(BaseModel):

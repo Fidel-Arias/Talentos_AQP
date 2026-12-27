@@ -352,7 +352,7 @@ describe('Capturas por revisar (VG-35)', () => {
     expect(await screen.findByRole('button', { name: /1 captura por revisar/ })).toBeVisible()
     await abrir()
     const form = screen.getByRole('form', { name: 'Registrar pago manual' })
-    fireEvent.change(within(form).getByLabelText('N.º de operación'), {
+    fireEvent.change(within(form).getByLabelText('Código de operación'), {
       target: { value: '12345678' },
     })
     fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
@@ -411,9 +411,10 @@ describe('Inscripciones', () => {
     // Solo Yape (cambio C-17, D-4): sin selector de medio ni transferencia.
     expect(within(form).queryByText('Transferencia')).toBeNull()
     expect(within(form).queryByRole('radio')).toBeNull()
-    expect(within(form).getByText('Medio: Yape directo')).toBeInTheDocument()
-    fireEvent.change(within(form).getByLabelText('N.º de operación'), {
-      target: { value: '00123456' },
+    fireEvent.change(within(form).getByLabelText('Medio'), { target: { value: 'plin' } })
+    expect(within(form).getByLabelText('Medio')).toHaveValue('plin')
+    fireEvent.change(within(form).getByLabelText('Código de operación'), {
+      target: { value: 'AB12CD34' },
     })
     expect(within(form).getByLabelText('Monto recibido (S/)')).toHaveValue('200.00')
     fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
@@ -422,8 +423,8 @@ describe('Inscripciones', () => {
     expect(pagar.mock.calls[0]).toEqual([
       7,
       expect.objectContaining({
-        medio: 'yape_directo',
-        numero_operacion: '00123456',
+        medio: 'plin',
+        numero_operacion: 'AB12CD34',
         monto_centimos: 20000,
       }),
     ])
@@ -439,7 +440,7 @@ describe('Inscripciones', () => {
     renderizar()
     await abrir()
     const form = screen.getByRole('form', { name: 'Registrar pago manual' })
-    fireEvent.change(within(form).getByLabelText('N.º de operación'), {
+    fireEvent.change(within(form).getByLabelText('Código de operación'), {
       target: { value: '12345678' },
     })
     fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
@@ -452,9 +453,13 @@ describe('Inscripciones', () => {
     renderizar()
     await abrir()
     const form = screen.getByRole('form', { name: 'Registrar pago manual' })
-    fireEvent.change(within(form).getByLabelText('N.º de operación'), { target: { value: '12' } })
+    fireEvent.change(within(form).getByLabelText('Código de operación'), {
+      target: { value: '12' },
+    })
     fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
-    expect(await within(form).findByRole('alert')).toHaveTextContent('entre 6 y 20 dígitos')
+    expect(await within(form).findByRole('alert')).toHaveTextContent(
+      'entre 6 y 20 letras o dígitos',
+    )
     expect(pagar).not.toHaveBeenCalled()
   })
 

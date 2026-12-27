@@ -459,7 +459,7 @@ def ocupacion_de_horario(
     return total or 0
 
 
-def existe_operacion(db: Session, medio: str, numero_operacion: str) -> bool:
+def existe_operacion(db: Session, medio: str, numero_operacion: str | None) -> bool:
     return (
         db.scalar(
             select(Pago.id).where(Pago.medio == medio, Pago.numero_operacion == numero_operacion)

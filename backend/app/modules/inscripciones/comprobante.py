@@ -39,6 +39,8 @@ TEXTO_MEDIO = {
     MedioPago.YAPE_PASARELA: "Yape (Mercado Pago)",
     MedioPago.TARJETA_PASARELA: "Tarjeta (Mercado Pago)",
     MedioPago.YAPE_DIRECTO: "Yape directo",
+    MedioPago.PLIN: "Plin",
+    MedioPago.EFECTIVO: "Efectivo",
     MedioPago.TRANSFERENCIA: "Transferencia bancaria",
 }
 
