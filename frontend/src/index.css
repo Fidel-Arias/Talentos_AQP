@@ -2133,6 +2133,28 @@ details[open] > :not(summary) {
 }
 
 /* Pestaña Edades */
+.acciones-franjas {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: var(--e-4);
+}
+
+.nueva-franja {
+  width: 100%;
+  max-width: 620px;
+  margin-bottom: var(--e-5);
+  padding: var(--e-4);
+  border: 2px solid var(--azul);
+  border-radius: var(--radio);
+  background: var(--celeste-suave);
+  animation: entrar var(--medio) var(--curva);
+}
+
+.nueva-franja .formulario-admin {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
 .acciones-precios {
   display: flex;
   justify-content: flex-start;
