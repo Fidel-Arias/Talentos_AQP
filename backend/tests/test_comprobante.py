@@ -50,6 +50,8 @@ def test_el_caso_mas_largo_entra_en_una_pagina(datos: DatosComprobante) -> None:
         alumno="María de los Ángeles Fernández Villanueva de la Cruz",
         pagado=False,
         medio_pago=None,
+        uniforme_centimos=9000,
+        talla_uniforme="XL",
     )
     pdf = generar_comprobante_pdf(largo)
     assert len(PdfReader(BytesIO(pdf)).pages) == 1
@@ -80,6 +82,17 @@ def test_contiene_los_datos_de_la_inscripcion(datos: DatosComprobante) -> None:
         assert esperado in texto, esperado
     # La nota puede partirse en varias líneas.
     assert " ".join(NOTA_DIAS.split()) in " ".join(texto.split())
+
+
+def test_detalla_la_compra_del_uniforme(datos: DatosComprobante) -> None:
+    assert "uniforme" not in _texto(generar_comprobante_pdf(datos))
+    texto = _texto(
+        generar_comprobante_pdf(
+            dataclasses.replace(datos, uniforme_centimos=9000, talla_uniforme="XL")
+        )
+    )
+    for esperado in ("Compra de uniforme", "S/ 90.00 (talla XL)", "S/ 300.00"):
+        assert esperado in texto, esperado
 
 
 def test_la_fecha_de_emision_va_en_hora_de_lima(datos: DatosComprobante) -> None:

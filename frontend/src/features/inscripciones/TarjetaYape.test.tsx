@@ -12,6 +12,7 @@ const INSCRIPCION = {
   monto_total_centimos: 21000,
   reserva_expira_en: '2027-03-01T15:30:00Z',
   alumno: { nombres: 'Lucía', apellidos: 'Pérez Ejemplo' },
+  capturas: [] as Inscripcion['capturas'],
 } as Inscripcion
 
 const DATOS: DatosPagoManual = {
@@ -25,7 +26,9 @@ const DATOS: DatosPagoManual = {
 
 const SITIO: Sitio = { whatsapp: '51999888777', pago_en_linea: false, pago_manual: true }
 
-function renderizar(props: { urlQr?: string | null; urlLogo?: string | null } = {}) {
+function renderizar(
+  props: { urlQr?: string | null; urlLogo?: string | null; inscripcion?: Inscripcion } = {},
+) {
   vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(DATOS)
   vi.spyOn(inscripcionesApi, 'obtenerSitio').mockResolvedValue(SITIO)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -103,7 +106,7 @@ describe('TarjetaYape', () => {
     renderizar({ urlQr: null })
     expect(await screen.findByText('Aquí irá el código QR')).toBeInTheDocument()
     expect(screen.getByText('Mientras tanto, yapea al número')).toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: /Código QR/ })).toBeNull()
+    expect(screen.queryByRole('img', { name: /Código QR para yapear/ })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Guardar QR' })).toBeNull()
   })
 
@@ -147,11 +150,11 @@ describe('TarjetaYape', () => {
     expect(screen.queryByText(/111-222|Banco de ejemplo|CCI/)).toBeNull()
   })
 
-  it('avisa que el cupo depende de pagar en el plazo de 24 a 48 horas', async () => {
+  it('avisa que la academia revisa el pago en un plazo de 48 horas', async () => {
     renderizar()
     expect(
       await screen.findByText(
-        'La separación de cupos está sujeta a modificaciones si el pago no ha sido realizado satisfactoriamente en el plazo de 24 a 48 horas.',
+        'La academia revisará tu pago en un plazo máximo de 48 horas. Si el pago no se verifica correctamente, la separación de tu cupo puede ser modificada.',
       ),
     ).toBeInTheDocument()
   })
@@ -160,5 +163,37 @@ describe('TarjetaYape', () => {
     renderizar()
     await screen.findByText('999 888 777')
     expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull()
+  })
+
+  it('avisa que el cupo se confirma solo con el pago verificado, una vez enviada la captura', async () => {
+    const { unmount } = renderizar()
+    await screen.findByText('999 888 777')
+    expect(screen.queryByText('Tu inscripción fue registrada')).not.toBeInTheDocument()
+    unmount()
+
+    const capturas = [{ id: 1, subida_en: '2026-12-15T23:40:00Z', repetida: false }]
+    renderizar({ inscripcion: { ...INSCRIPCION, capturas } })
+    expect(await screen.findByText('Tu inscripción fue registrada')).toBeInTheDocument()
+    expect(
+      screen.getByText(/cupo quedará confirmado únicamente cuando verifiquemos/),
+    ).toBeInTheDocument()
+  })
+
+  it('no muestra el grupo de WhatsApp antes de que la academia confirme el pago', async () => {
+    vi.spyOn(inscripcionesApi, 'subirCaptura').mockResolvedValue({
+      ...INSCRIPCION,
+      capturas: [{ id: 1, subida_en: '2026-12-15T23:40:00Z', repetida: false }],
+    })
+    renderizar()
+    fireEvent.change(await screen.findByLabelText('Elegir captura'), {
+      target: { files: [new File(['imagen'], 'yape.jpg', { type: 'image/jpeg' })] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar captura' }))
+    // Solo avisa dónde aparecerá; el QR y el enlace todavía no están.
+    expect(await screen.findByText(/Captura enviada el/)).toHaveTextContent(
+      'La academia confirmará tu pago y verás tu matrícula en Mis inscripciones. Ahí también aparecerá el QR para unirte al grupo de WhatsApp.',
+    )
+    expect(screen.queryByRole('img', { name: /grupo de WhatsApp/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Unirme al grupo' })).toBeNull()
   })
 })

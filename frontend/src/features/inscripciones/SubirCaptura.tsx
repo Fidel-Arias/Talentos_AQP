@@ -66,7 +66,8 @@ export default function SubirCaptura({ inscripcion }: { inscripcion: Inscripcion
       {ultima && (
         <p className="nota exito" role="status">
           ✔ Captura enviada el {formatoFechaHora(ultima.subida_en)}. La academia confirmará tu pago
-          y verás tu matrícula en Mis inscripciones.
+          y verás tu matrícula en Mis inscripciones. Ahí también aparecerá el QR para unirte al
+          grupo de WhatsApp.
         </p>
       )}
       {puedeSubir && (

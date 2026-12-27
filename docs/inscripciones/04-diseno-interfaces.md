@@ -264,7 +264,7 @@ Convenciones: `[ Botón ]`, `[____]` campo de texto, `( )` opción única, `[x]`
 │     ▸ tratamiento de datos       │
 │                                  │
 │ ⓘ Al continuar, separamos su     │
-│   cupo por 30 minutos.           │
+│   cupo por 48 horas.             │
 │                                  │
 │ [ Atrás ]  [ Reservar y pagar ]  │
 └──────────────────────────────────┘
@@ -517,7 +517,7 @@ Las validaciones del frontend son una **ayuda** al usuario. El backend repite to
 | Datos del pago | Monto exacto y código de la inscripción con botón para copiar |
 | Pasos | Escanear el QR o yapear al número · escribir el código en el mensaje · **subir la captura aquí mismo** (hasta 3, JPG/PNG/WebP de 5 MB; se guardan como WebP). Muestra "Captura enviada el …" |
 | En celular | Nadie puede escanear su propia pantalla: se ofrece guardar el QR para subirlo en Yape, o copiar el número |
-| Alerta | La separación de cupos está sujeta a modificaciones si no se paga en el plazo de 24 a 48 horas |
+| Alerta | La separación de cupos está sujeta a modificaciones si no se paga en el plazo de 48 horas |
 | WhatsApp flotante | Para dudas, ya no para enviar la captura. Fijo en todas las páginas, salvo el panel. En computadora abre WhatsApp Web; en celular, la aplicación. Usa `CONTACTO_WHATSAPP` |
 | Confirmación | La academia ve la captura en el panel y registra el pago (P-14). La inscripción no cambia sola |
 
@@ -566,7 +566,7 @@ Las validaciones del frontend son una **ayuda** al usuario. El backend repite to
 | Elemento | Tipo | Validación | Acción asociada |
 |---|---|---|---|
 | Periodo: fechas de inicio, fin y corte de edad | Fechas | Fin posterior al inicio | — |
-| Minutos de reserva | Número | 10–1440 | — |
+| Minutos de reserva | Número | 10–2880 | — |
 | Inscripciones abiertas | Interruptor | — | Muestra u oculta la oferta |
 | Cancha: nombre y capacidad | Texto + número | Nombre único en la sede; capacidad > 0 | — |
 | Categoría: edad mín./máx. y sexo | Números + lista | Mín. ≥ 3; máx. ≥ mín. | — |

@@ -170,7 +170,7 @@ erDiagram
 | periodos | fecha_inicio_clases | DATE | NOT NULL | Primer día de clases |
 | periodos | fecha_fin | DATE | NOT NULL, CHECK > fecha_inicio_clases | Último día. También es el fin de la vigencia del carnet |
 | periodos | fecha_corte_edad | DATE | NOT NULL | Fecha a la que se calcula la edad para la categoría |
-| periodos | minutos_reserva | SMALLINT | NOT NULL, DEFAULT 30, CHECK BETWEEN 10 AND 1440 | Plazo de la reserva de cupo (RF-07) |
+| periodos | minutos_reserva | SMALLINT | NOT NULL, DEFAULT 2880 (48 h), CHECK BETWEEN 10 AND 2880 | Cuánto se guarda el cupo desde la primera captura, para revisar el pago (RF-07, C-19) |
 | periodos | inscripciones_abiertas | BOOLEAN | NOT NULL, DEFAULT false | Si se aceptan inscripciones |
 | sedes | id | BIGINT | PK, identidad | Identificador |
 | sedes | nombre | VARCHAR(60) | UNIQUE, NOT NULL | "Don Bosco", "Cayma" |
@@ -210,7 +210,7 @@ erDiagram
 | horarios_canchas | horario_id | BIGINT | PK (con cancha_id), FK → horarios ON DELETE CASCADE | Horario |
 | horarios_canchas | cancha_id | BIGINT | PK, FK → canchas | Cancha. Debe ser de la sede de la franja (lo valida el service) |
 | tarifas | id | BIGINT | PK, identidad | Identificador |
-| tarifas | concepto | VARCHAR(10) | NOT NULL, CHECK IN ('matricula','mensual','semestral','anual') | Qué se cobra |
+| tarifas | concepto | VARCHAR(10) | NOT NULL, CHECK IN ('matricula','mensual','semestral','anual','uniforme') | Qué se cobra |
 | tarifas | monto_centimos | INTEGER | NOT NULL, CHECK > 0 | Matrícula 3500 (S/ 35); mensual 17500 (S/ 175) desde 15-dic-2026 |
 | tarifas | vigente_desde | DATE | NOT NULL | Inicio de vigencia |
 | tarifas | vigente_hasta | DATE | NULL, CHECK ≥ vigente_desde | NULL = vigente |
@@ -250,9 +250,11 @@ erDiagram
 | inscripciones | plan | VARCHAR(10) | NOT NULL, CHECK IN ('mensual','semestral','anual') | Plan elegido |
 | inscripciones | monto_matricula_centimos | INTEGER | NOT NULL, CHECK ≥ 0 | Precio de matrícula **al inscribirse** |
 | inscripciones | monto_plan_centimos | INTEGER | NOT NULL, CHECK ≥ 0 | Precio del plan al inscribirse |
+| inscripciones | monto_uniforme_centimos | INTEGER | NOT NULL, DEFAULT 0, CHECK ≥ 0 | Precio del uniforme **al inscribirse**; 0 = no lo compró (C-18) |
+| inscripciones | talla_uniforme | VARCHAR(2) | CHECK IN ('12','14','16','S','M','L','XL') | Talla del uniforme comprado; NULL = no lo compró (C-20) |
 | inscripciones | fecha_inicio | DATE | NOT NULL | Primer día que se presenta (RF-12, E-01.20). Para alumnos nuevos es el día del examen |
 | inscripciones | estado | VARCHAR(20) | NOT NULL, CHECK IN ('pendiente_pago','pendiente_examen','matriculada','vencida','en_revision','anulada') | Estado (sección 4.3) |
-| inscripciones | reserva_expira_en | TIMESTAMPTZ | NOT NULL | Fin de la reserva mientras está pendiente de pago |
+| inscripciones | reserva_expira_en | TIMESTAMPTZ | NOT NULL | Fin de la reserva mientras está pendiente de pago: las 23:59:59 de Lima del día en que se reserva; la primera captura lo extiende `minutos_reserva` (C-19) |
 | inscripciones | codigo_carnet | VARCHAR(32) | UNIQUE, NULL, CHECK (length = 22) | `secrets.token_urlsafe(16)`, es decir 128 bits. Se genera al pagar |
 | inscripciones | motivo_anulacion | VARCHAR(300) | NULL | Obligatorio si está anulada |
 | inscripciones | creado_en | TIMESTAMPTZ | NOT NULL, DEFAULT now() | Creación |

@@ -47,6 +47,7 @@ describe('API real de inscripciones', () => {
       franja_id: 1,
       nivel_id: 1,
       plan: 'mensual',
+      talla_uniforme: null,
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     }
     await apiReal.crearInscripcion(datos)

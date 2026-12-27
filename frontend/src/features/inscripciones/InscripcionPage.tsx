@@ -8,9 +8,15 @@ import {
   type ReactNode,
 } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { formatoDuracion, formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
+import { formatoFecha, formatoSoles, rangoHoras } from '../../lib/formato'
 import { useSesion } from '../auth/sesion'
-import { useCrearInscripcion, useIniciarPago, useOferta, useSugerencias } from './api'
+import {
+  useCrearInscripcion,
+  useIniciarPago,
+  useMisInscripciones,
+  useOferta,
+  useSugerencias,
+} from './api'
 import {
   categoriasPara,
   edadAFecha,
@@ -24,8 +30,19 @@ import {
   VERSION_CONSENTIMIENTO,
   VERSION_CONSENTIMIENTO_ADULTO,
 } from './consentimiento'
-import ContadorReserva from './ContadorReserva'
-import type { Franja, Inscripcion, Nivel, Oferta, Parentesco, Plan, Sexo } from './tipos'
+import AvisoPlazo, { AvisoAntesDeReservar } from './AvisoPlazo'
+import {
+  TALLAS_UNIFORME,
+  type Franja,
+  type Inscripcion,
+  type Nivel,
+  type Oferta,
+  type Parentesco,
+  type Plan,
+  type Sexo,
+  type TallaUniforme,
+  type Tarifas,
+} from './tipos'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
 import { errorInscripcion, type ErrorInscripcion } from './errores'
 import OpcionesDePago from './OpcionesDePago'
@@ -33,8 +50,8 @@ import OpcionesDePago from './OpcionesDePago'
 // VG-7 · P-05: asistente de inscripción (RF-03 a RF-09).
 // Requiere sesión: el router lo envuelve con RutaProtegida (VG-25).
 
-const TOTAL_PASOS = 4
-const NOMBRES_PASOS = ['Alumno', 'Horario', 'Consentimiento', 'Pago'] as const
+const TOTAL_PASOS = 5
+const NOMBRES_PASOS = ['Alumno', 'Horario', 'Consentimiento', 'Uniforme', 'Pago'] as const
 // Desde esta edad (a la fecha de corte) el alumno se inscribe él mismo, como titular.
 const MAYORIA_DE_EDAD = 18
 const PATRON_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/
@@ -508,35 +525,31 @@ function PasoHorario({
 
 function PasoConsentimiento({
   adulto,
-  minutosReserva,
-  error,
-  enviando,
+  inicial,
   onAtras,
-  onReservar,
+  onContinuar,
 }: {
   /** 18 años o más: acepta él mismo (titular); no tiene apoderado. */
   adulto: boolean
-  minutosReserva: number
-  error: ErrorInscripcion | null
-  enviando: boolean
+  /** Quién ya aceptó, si se vuelve del paso siguiente; '' = aún nadie. */
+  inicial: Parentesco | ''
   onAtras: () => void
-  onReservar: (parentesco: Parentesco) => void
+  onContinuar: (parentesco: Parentesco) => void
 }) {
   const { usuario } = useSesion()
-  const [eleccion, setParentesco] = useState<Parentesco | ''>('')
+  const [eleccion, setParentesco] = useState(inicial)
   const parentesco: Parentesco | '' = adulto ? 'titular' : eleccion
   const texto = adulto ? TEXTO_CONSENTIMIENTO_ADULTO : TEXTO_CONSENTIMIENTO
   const version = adulto ? VERSION_CONSENTIMIENTO_ADULTO : VERSION_CONSENTIMIENTO
-  const [acepta, setAcepta] = useState(false)
+  const [acepta, setAcepta] = useState(inicial !== '')
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (parentesco && acepta) onReservar(parentesco)
+    if (parentesco && acepta) onContinuar(parentesco)
   }
 
   return (
     <Paso numero={3} titulo="Consentimiento de datos personales">
-      <AvisoError error={error} />
       <form className="formulario-paso" onSubmit={enviar}>
         {usuario && (
           // Los datos del apoderado salen de su cuenta: no se pide su DNI.
@@ -592,14 +605,146 @@ function PasoConsentimiento({
             ? 'Soy el alumno, tengo 18 años o más y acepto el tratamiento de mis datos personales.'
             : 'Declaro ser su representante legal y acepto el tratamiento de sus datos personales.'}
         </label>
-        <p className="info">
-          Al continuar, separamos su cupo por {formatoDuracion(minutosReserva)}.
-        </p>
         <div className="acciones">
           <button type="button" className="boton boton-secundario" onClick={onAtras}>
             Atrás
           </button>
-          <button type="submit" className="boton" disabled={!parentesco || !acepta || enviando}>
+          <button type="submit" className="boton" disabled={!parentesco || !acepta}>
+            Continuar
+          </button>
+        </div>
+      </form>
+    </Paso>
+  )
+}
+
+// --- Paso 4: uniforme ------------------------------------------------------------
+
+interface EleccionUniforme {
+  compra: boolean | null // null: aún no responde
+  talla: TallaUniforme | null
+}
+
+/** Pregunta si ya tiene uniforme y enseña cómo queda el total antes de reservar. Sin opción
+ * marcada por defecto: nadie debe pagarlo, ni quedarse sin él, por no haberse fijado. */
+function PasoUniforme({
+  tarifas,
+  plan,
+  inicial,
+  error,
+  enviando,
+  onAtras,
+  onReservar,
+}: {
+  tarifas: Tarifas
+  plan: Plan
+  inicial: EleccionUniforme
+  error: ErrorInscripcion | null
+  enviando: boolean
+  onAtras: (eleccion: EleccionUniforme) => void
+  onReservar: (eleccion: EleccionUniforme) => void
+}) {
+  const [compra, setCompra] = useState(inicial.compra)
+  const [talla, setTalla] = useState(inicial.talla)
+  const [falta, setFalta] = useState(false)
+  // El total definitivo lo calcula el servidor al reservar.
+  const base = tarifas.matricula + (tarifas[plan] ?? 0)
+  const uniforme = tarifas.uniforme ?? 0
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    if (compra === null || (compra && !talla)) return setFalta(true)
+    onReservar({ compra, talla })
+  }
+
+  return (
+    <Paso numero={4} titulo="¿El alumno ya tiene el uniforme?">
+      <AvisoError error={error} />
+      <form className="formulario-paso" onSubmit={enviar} noValidate>
+        <fieldset aria-describedby={falta && compra === null ? 'error-uniforme' : undefined}>
+          <legend className="solo-lector">¿El alumno ya tiene el uniforme de la academia?</legend>
+          {(
+            [
+              [false, 'Sí, ya lo tiene', 'No se agrega nada al pago'],
+              [true, 'No, quiero comprarlo', `Se suman ${formatoSoles(uniforme)} a este pago`],
+            ] as const
+          ).map(([valor, texto, detalle]) => (
+            <label key={texto} className="opcion opcion-doble">
+              <input
+                type="radio"
+                name="uniforme"
+                checked={compra === valor}
+                disabled={valor && tarifas.uniforme === null}
+                onChange={() => {
+                  setCompra(valor)
+                  setFalta(false)
+                }}
+              />
+              <span>
+                {texto}
+                <small>{detalle}</small>
+              </span>
+            </label>
+          ))}
+          {falta && compra === null && (
+            <small id="error-uniforme" role="alert" className="error">
+              Elige una opción para continuar.
+            </small>
+          )}
+        </fieldset>
+        {compra && (
+          <fieldset
+            aria-describedby={
+              falta && !talla ? 'recomendacion-talla error-talla' : 'recomendacion-talla'
+            }
+          >
+            <legend>Talla del uniforme</legend>
+            <p id="recomendacion-talla" className="info">
+              Te recomendamos elegir una talla más grande que la que usa normalmente.
+            </p>
+            <div className="tallas">
+              {TALLAS_UNIFORME.map((t) => (
+                <label key={t} className="opcion">
+                  <input
+                    type="radio"
+                    name="talla"
+                    checked={talla === t}
+                    onChange={() => setTalla(t)}
+                  />
+                  {t}
+                </label>
+              ))}
+            </div>
+            {falta && !talla && (
+              <small id="error-talla" role="alert" className="error">
+                Elige una talla para continuar.
+              </small>
+            )}
+          </fieldset>
+        )}
+        <dl className="resumen" aria-live="polite">
+          <dt>Matrícula y primer pago del plan</dt>
+          <dd>{formatoSoles(base)}</dd>
+          {compra && (
+            <>
+              <dt>Uniforme</dt>
+              <dd>{formatoSoles(uniforme)}</dd>
+            </>
+          )}
+          <dt className="total">Total a pagar</dt>
+          <dd className="total">{formatoSoles(compra ? base + uniforme : base)}</dd>
+        </dl>
+        <AvisoAntesDeReservar />
+        <div className="acciones">
+          <button
+            type="button"
+            className="boton boton-secundario"
+            disabled={enviando}
+            onClick={() => onAtras({ compra, talla })}
+          >
+            Atrás
+          </button>
+          <button type="submit" className="boton" disabled={enviando}>
             {enviando ? 'Reservando…' : 'Reservar cupo'}
           </button>
         </div>
@@ -608,7 +753,7 @@ function PasoConsentimiento({
   )
 }
 
-// --- Paso 4: resumen y pago ------------------------------------------------------
+// --- Paso 5: resumen y pago ------------------------------------------------------
 
 export function ResumenInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
   const plan = PLANES.find((p) => p.plan === inscripcion.plan)?.nombre ?? inscripcion.plan
@@ -640,6 +785,15 @@ export function ResumenInscripcion({ inscripcion }: { inscripcion: Inscripcion }
       <dd>{formatoSoles(inscripcion.monto_matricula_centimos)}</dd>
       <dt>Plan {plan.toLowerCase()}</dt>
       <dd>{formatoSoles(inscripcion.monto_plan_centimos)}</dd>
+      {inscripcion.monto_uniforme_centimos > 0 && (
+        <>
+          <dt>
+            Compra de uniforme
+            {inscripcion.talla_uniforme && ` (talla ${inscripcion.talla_uniforme})`}
+          </dt>
+          <dd>{formatoSoles(inscripcion.monto_uniforme_centimos)}</dd>
+        </>
+      )}
       <dt className="total">Total a pagar</dt>
       <dd className="total">{formatoSoles(inscripcion.monto_total_centimos)}</dd>
     </dl>
@@ -666,14 +820,17 @@ export function BotonPagar({ inscripcion }: { inscripcion: Inscripcion }) {
   )
 }
 
-function PasoResumen({ inscripcion }: { inscripcion: Inscripcion }) {
+function PasoResumen({ inscripcion: creada }: { inscripcion: Inscripcion }) {
+  // Al subir la captura se actualiza la lista: de ahí sale el nuevo plazo.
+  const { data } = useMisInscripciones()
+  const inscripcion = data?.find((i) => i.id === creada.id) ?? creada
   return (
-    <Paso numero={4} titulo="Resumen y pago">
-      <ContadorReserva expiraEn={inscripcion.reserva_expira_en} />
+    <Paso numero={5} titulo="Resumen y pago">
+      <AvisoPlazo inscripcion={inscripcion} />
       <ResumenInscripcion inscripcion={inscripcion} />
       <OpcionesDePago inscripcion={inscripcion} enResumen />
       <p>
-        <Link to="/mis-inscripciones">Pagar después desde Mis inscripciones</Link>
+        <Link to="/mis-inscripciones">Ir a Mis inscripciones</Link>
       </p>
     </Paso>
   )
@@ -701,11 +858,15 @@ export default function InscripcionPage() {
     franjaId: franjaDeLaOferta,
     plan: null,
   })
+  const [parentesco, setParentesco] = useState<Parentesco | ''>('')
+  const [uniforme, setUniforme] = useState<EleccionUniforme>({ compra: null, talla: null })
   const [error, setError] = useState<ErrorInscripcion | null>(null)
 
   const crear = useCrearInscripcion()
 
-  function reservar(parentesco: Parentesco) {
+  function reservar(elegido: EleccionUniforme) {
+    if (!parentesco) return
+    setUniforme(elegido)
     setError(null)
     crear.mutate(
       {
@@ -713,6 +874,7 @@ export default function InscripcionPage() {
         franja_id: eleccion.franjaId!,
         nivel_id: eleccion.nivelId!,
         plan: eleccion.plan!,
+        talla_uniforme: elegido.compra ? elegido.talla : null,
         consentimiento: {
           parentesco,
           declara_representacion: true,
@@ -721,7 +883,7 @@ export default function InscripcionPage() {
         },
       },
       {
-        onSuccess: () => setPaso(4),
+        onSuccess: () => setPaso(5),
         onError: (e) => {
           const traducido = errorInscripcion(e)
           setError(traducido)
@@ -765,6 +927,8 @@ export default function InscripcionPage() {
           oferta={oferta.data}
           inicial={alumno}
           onContinuar={(datos) => {
+            // Con otra edad cambia quién acepta y qué texto: se vuelve a pedir.
+            if (datos.fecha_nacimiento !== alumno.fecha_nacimiento) setParentesco('')
             setAlumno(datos)
             setError(null)
             setPaso(2)
@@ -791,14 +955,30 @@ export default function InscripcionPage() {
             edadAFecha(alumno.fecha_nacimiento, oferta.data.periodo.fecha_corte_edad) >=
             MAYORIA_DE_EDAD
           }
-          minutosReserva={oferta.data.periodo.minutos_reserva}
+          inicial={parentesco}
+          onAtras={() => setPaso(2)}
+          onContinuar={(quien) => {
+            setParentesco(quien)
+            setError(null)
+            setPaso(4)
+          }}
+        />
+      )}
+      {paso === 4 && eleccion.plan && (
+        <PasoUniforme
+          tarifas={oferta.data.tarifas}
+          plan={eleccion.plan}
+          inicial={uniforme}
           error={error}
           enviando={crear.isPending}
-          onAtras={() => setPaso(2)}
+          onAtras={(elegido) => {
+            setUniforme(elegido)
+            setPaso(3)
+          }}
           onReservar={reservar}
         />
       )}
-      {paso === 4 && crear.data && <PasoResumen inscripcion={crear.data} />}
+      {paso === 5 && crear.data && <PasoResumen inscripcion={crear.data} />}
     </div>
   )
 }

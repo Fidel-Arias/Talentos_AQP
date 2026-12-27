@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
 import { formatoSoles, rangoHoras } from '../../lib/formato'
 import { useDatosPagoManual, useMisInscripciones } from './api'
+import AvisoPlazo from './AvisoPlazo'
 import BotonComprobante from './BotonComprobante'
 import BotonVerificarPago from './BotonVerificarPago'
-import ContadorReserva from './ContadorReserva'
 import EnlaceWhatsapp from './EnlaceWhatsapp'
-import { tieneComprobante, textoEstado } from './estados'
+import { pagoConfirmado, tieneComprobante, textoEstado } from './estados'
+import GrupoWhatsapp from './GrupoWhatsapp'
 import OpcionesDePago from './OpcionesDePago'
 import type { EstadoInscripcion, Inscripcion } from './tipos'
 
@@ -59,7 +60,7 @@ function TarjetaInscripcion({ inscripcion }: { inscripcion: Inscripcion }) {
       </p>
       {pendiente && (
         <>
-          <ContadorReserva expiraEn={inscripcion.reserva_expira_en} />
+          <AvisoPlazo inscripcion={inscripcion} />
           <OpcionesDePago inscripcion={inscripcion} />
         </>
       )}
@@ -100,6 +101,7 @@ export default function MisInscripcionesPage() {
           ))}
         </ul>
       )}
+      {data?.some(pagoConfirmado) && <GrupoWhatsapp />}
       <p>
         <Link to="/matricula" className="boton">
           Inscribir a un alumno

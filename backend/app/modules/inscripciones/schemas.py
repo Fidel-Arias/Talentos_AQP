@@ -27,6 +27,7 @@ from app.modules.inscripciones.models.enums import (
     Parentesco,
     Plan,
     Sexo,
+    TallaUniforme,
 )
 
 # "08:00", hora de Lima: de 00:00 a 23:59. Solo dígitos ASCII (``\d`` aceptaría otros alfabetos).
@@ -51,6 +52,7 @@ class TarifasOferta(BaseModel):
     mensual: int
     semestral: int | None
     anual: int | None
+    uniforme: int | None
 
 
 class SedeOferta(BaseModel):
@@ -148,6 +150,8 @@ class NuevaInscripcion(BaseModel):
     # El examen del primer día puede corregirlo (el admin reasigna en el panel).
     nivel_id: int
     plan: Plan
+    # Con talla, compra el uniforme y se suma su tarifa; None: ya lo tiene.
+    talla_uniforme: TallaUniforme | None = None
     consentimiento: ConsentimientoEntrada
 
 
@@ -181,6 +185,8 @@ class InscripcionRespuesta(BaseModel):
     dias: str | None  # "Martes, jueves y sábado" cuando ya tiene horario
     monto_matricula_centimos: int
     monto_plan_centimos: int
+    monto_uniforme_centimos: int  # 0 = no compró uniforme
+    talla_uniforme: TallaUniforme | None
     monto_total_centimos: int
     fecha_inicio: date  # primer día; para alumnos nuevos, el del examen
     reserva_expira_en: datetime
@@ -441,8 +447,9 @@ class PeriodoEntrada(BaseModel):
     fecha_inicio_clases: date
     fecha_corte_edad: date
     fecha_fin: date
-    # Solo vale para las reservas nuevas (el CHECK de la tabla: de 10 minutos a 24 horas).
-    minutos_reserva: Annotated[int, Field(ge=10, le=1440)]
+    # Cuánto se mantiene el cupo desde la primera captura, mientras la academia revisa el pago
+    # (C-19; el plazo para pagar es el mismo día). El CHECK: de 10 minutos a 48 horas.
+    minutos_reserva: Annotated[int, Field(ge=10, le=2880)]
     inscripciones_abiertas: bool
 
 

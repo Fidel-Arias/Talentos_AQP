@@ -5,7 +5,7 @@ import { mensajeError } from './errores'
 import type { CambioPeriodo, Periodo } from './tipos'
 
 const MINUTOS_MIN = 10
-const MINUTOS_MAX = 1440
+const MINUTOS_MAX = 2880
 
 // P-15, pestaña Periodo: fechas del periodo y apertura de inscripciones, sin SQL.
 // Cambiar el inicio de clases mueve el primer día de las inscripciones activas (sale en el
@@ -66,7 +66,7 @@ function FormularioPeriodo({
       reserva < MINUTOS_MIN ||
       reserva > MINUTOS_MAX
     ) {
-      setAviso(`La reserva debe durar entre ${MINUTOS_MIN} y ${MINUTOS_MAX} minutos.`)
+      setAviso(`El plazo debe ser de entre ${MINUTOS_MIN} y ${MINUTOS_MAX} minutos.`)
       return
     }
     setAviso(null)
@@ -107,7 +107,7 @@ function FormularioPeriodo({
           />
         </label>
         <label>
-          Duración de la reserva (minutos)
+          Plazo para revisar el pago (minutos)
           <input
             type="number"
             min={MINUTOS_MIN}
@@ -118,9 +118,9 @@ function FormularioPeriodo({
           />
         </label>
         <p className="nota">
-          Con pagos manuales (Yape o transferencia) se recomienda {MINUTOS_MAX} (24 horas): la
-          academia necesita tiempo para registrar el pago. El cambio solo afecta a las reservas
-          nuevas; las que ya existen conservan su plazo.
+          La familia paga el mismo día en que reserva, hasta las 11:59 p. m. Cuando sube la captura,
+          su cupo se guarda este tiempo para que la academia registre el pago. Se recomienda{' '}
+          {MINUTOS_MAX} (48 horas): si pasa sin registrarlo, el cupo se libera.
         </p>
         <label className="opcion">
           <input
