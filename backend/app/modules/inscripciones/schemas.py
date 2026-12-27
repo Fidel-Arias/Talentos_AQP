@@ -252,9 +252,10 @@ class PagoManualEntrada(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     medio: MedioManual
-    numero_operacion: Annotated[
-        str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9]{6,20}$")
-    ] | None = None
+    numero_operacion: (
+        Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9]{6,20}$")]
+        | None
+    ) = None
     fecha_operacion: date
     monto_centimos: Annotated[int, Field(gt=0)]
 

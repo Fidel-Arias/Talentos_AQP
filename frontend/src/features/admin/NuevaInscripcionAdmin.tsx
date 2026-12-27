@@ -6,7 +6,14 @@ import {
   VERSION_CONSENTIMIENTO_ADULTO,
 } from '../inscripciones/consentimiento'
 import { useOferta } from '../inscripciones/api'
-import type { NuevaInscripcion, Parentesco, Plan, Sexo } from '../inscripciones/tipos'
+import {
+  TALLAS_UNIFORME,
+  type NuevaInscripcion,
+  type Parentesco,
+  type Plan,
+  type Sexo,
+  type TallaUniforme,
+} from '../inscripciones/tipos'
 import { mensajeError } from './errores'
 import { useCrearInscripcionAdmin } from './api'
 
@@ -30,6 +37,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
   const [franjaId, setFranjaId] = useState<number | null>(null)
   const [nivelId, setNivelId] = useState<number | null>(null)
   const [plan, setPlan] = useState<Plan>('mensual')
+  const [tallaUniforme, setTallaUniforme] = useState<TallaUniforme | ''>('')
   const [parentesco, setParentesco] = useState<Parentesco | ''>('')
   const [acepta, setAcepta] = useState(false)
   const [resultado, setResultado] = useState<'pagada' | 'anulada'>('pagada')
@@ -62,6 +70,11 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
   const planesDisponibles = oferta.data
     ? planes.filter((p) => p.valor === 'mensual' || oferta.data?.tarifas[p.valor] !== null)
     : []
+  const totalCentimos = oferta.data
+    ? oferta.data.tarifas.matricula +
+      (oferta.data.tarifas[plan] ?? 0) +
+      (tallaUniforme ? (oferta.data.tarifas.uniforme ?? 0) : 0)
+    : 0
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -79,6 +92,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
       franja_id: franjaId,
       nivel_id: nivelId,
       plan,
+      talla_uniforme: tallaUniforme || null,
       consentimiento: {
         parentesco: parentescoFinal,
         declara_representacion: true,
@@ -102,7 +116,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 medio,
                 numero_operacion: medio === 'efectivo' ? undefined : numeroOperacion,
                 fecha_operacion: fechaOperacion,
-                monto_centimos: oferta.data.tarifas.matricula + (oferta.data.tarifas[plan] ?? 0),
+                monto_centimos: totalCentimos,
               },
             }
           : { motivo_anulacion: motivoAnulacion.trim() }),
@@ -297,10 +311,21 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 ))}
               </select>
             </label>
-            <p>
-              Total:{' '}
-              {formatoSoles(oferta.data.tarifas.matricula + (oferta.data.tarifas[plan] ?? 0))}
-            </p>
+            <label>
+              Uniforme
+              <select
+                value={tallaUniforme}
+                onChange={(e) => setTallaUniforme(e.target.value as TallaUniforme | '')}
+              >
+                <option value="">Ya tiene uniforme</option>
+                {TALLAS_UNIFORME.map((talla) => (
+                  <option key={talla} value={talla}>
+                    Comprar talla {talla}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>Total: {formatoSoles(totalCentimos)}</p>
             {adulto ? (
               <p>El alumno tiene 18 años o más y acepta como titular de sus datos.</p>
             ) : (
@@ -380,10 +405,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                     onChange={(e) => setFechaOperacion(e.target.value)}
                   />
                 </label>
-                <p>
-                  Se registrará como pago aprobado por{' '}
-                  {formatoSoles(oferta.data.tarifas.matricula + (oferta.data.tarifas[plan] ?? 0))}.
-                </p>
+                <p>Se registrará como pago aprobado por {formatoSoles(totalCentimos)}.</p>
               </div>
             ) : (
               <label>
