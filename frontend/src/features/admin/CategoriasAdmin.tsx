@@ -174,6 +174,11 @@ export default function CategoriasAdmin() {
           {mensajeError(error)}
         </p>
       )}
+      {agregando && (
+        <div className="nueva-categoria">
+          <FormCategoria categoria={null} onCreada={() => setAgregando(false)} />
+        </div>
+      )}
       {categorias && categorias.length > 0 && (
         <div className="lista-categorias" aria-label="Categorías existentes">
           {categorias.map((c) => (
@@ -183,11 +188,6 @@ export default function CategoriasAdmin() {
               categoria={c}
             />
           ))}
-        </div>
-      )}
-      {agregando && (
-        <div className="nueva-categoria">
-          <FormCategoria categoria={null} onCreada={() => setAgregando(false)} />
         </div>
       )}
     </div>

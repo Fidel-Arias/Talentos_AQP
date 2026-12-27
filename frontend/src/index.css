@@ -2188,6 +2188,7 @@ details[open] > :not(summary) {
 }
 
 .nueva-categoria {
+  order: 0;
   width: 100%;
   max-width: 620px;
   padding: var(--e-4);
