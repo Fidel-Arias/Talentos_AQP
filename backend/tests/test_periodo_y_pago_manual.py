@@ -81,37 +81,26 @@ def test_cambiar_el_inicio_mueve_el_primer_dia_de_las_inscripciones_activas(
 
 
 @pytest.mark.usefixtures("periodo")
-def test_los_minutos_de_reserva_se_guardan_y_solo_valen_para_reservas_nuevas(
+def test_los_minutos_de_reserva_se_guardan_y_no_mueven_las_reservas(
     client: TestClient,
 ) -> None:
     _, cabecera = h.usuario()
     vieja = client.post(URL, json=h.cuerpo(), headers=cabecera).json()
     _, admin = h.usuario(Rol.ADMIN)
 
-    respuesta = client.patch(ADMIN, json=_periodo(minutos_reserva=1440), headers=admin)
+    respuesta = client.patch(ADMIN, json=_periodo(minutos_reserva=2880), headers=admin)
 
     assert respuesta.status_code == 200, respuesta.json()
-    assert respuesta.json()["minutos_reserva"] == 1440
-    assert client.get(ADMIN, headers=admin).json()["minutos_reserva"] == 1440
-    assert client.get(f"{URL}/oferta").json()["periodo"]["minutos_reserva"] == 1440
-    nueva = client.post(URL, json=h.cuerpo(alumno={"dni": "71234513"}), headers=cabecera).json()
-    assert (
-        client.get(f"{URL}/{vieja['id']}", headers=cabecera).json()["reserva_expira_en"]
-        == (vieja["reserva_expira_en"])
-    )
-    with SessionLocal() as db:
-        minutos = db.scalar(
-            text(
-                "SELECT round(extract(epoch FROM reserva_expira_en - creado_en) / 60)"
-                " FROM inscripciones WHERE id = :id"
-            ),
-            {"id": nueva["id"]},
-        )
-    assert minutos == 1440
+    assert respuesta.json()["minutos_reserva"] == 2880
+    assert client.get(ADMIN, headers=admin).json()["minutos_reserva"] == 2880
+    assert client.get(f"{URL}/oferta").json()["periodo"]["minutos_reserva"] == 2880
+    # El plazo para pagar no cambia: sigue siendo el mismo día (C-19).
+    actual = client.get(f"{URL}/{vieja['id']}", headers=cabecera).json()
+    assert actual["reserva_expira_en"] == vieja["reserva_expira_en"]
 
 
 @pytest.mark.usefixtures("periodo")
-@pytest.mark.parametrize("minutos", [9, 1441, 0, -5])
+@pytest.mark.parametrize("minutos", [9, 2881, 0, -5])
 def test_minutos_de_reserva_fuera_de_rango_es_422(client: TestClient, minutos: int) -> None:
     _, admin = h.usuario(Rol.ADMIN)
     respuesta = client.patch(ADMIN, json=_periodo(minutos_reserva=minutos), headers=admin)
@@ -120,7 +109,7 @@ def test_minutos_de_reserva_fuera_de_rango_es_422(client: TestClient, minutos: i
 
 
 @pytest.mark.usefixtures("periodo")
-@pytest.mark.parametrize("minutos", [10, 1440])
+@pytest.mark.parametrize("minutos", [10, 2880])
 def test_minutos_de_reserva_en_los_limites(client: TestClient, minutos: int) -> None:
     _, admin = h.usuario(Rol.ADMIN)
     respuesta = client.patch(ADMIN, json=_periodo(minutos_reserva=minutos), headers=admin)

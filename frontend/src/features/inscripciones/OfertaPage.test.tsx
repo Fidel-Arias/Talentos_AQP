@@ -107,6 +107,15 @@ describe('OfertaPage', () => {
     expect(screen.getByRole('note')).toHaveTextContent('No hay devoluciones')
   })
 
+  it('destaca como nota importante la elección de nivel y el inicio de clases, sin examen', async () => {
+    renderizar()
+    await esperarOferta()
+    const nota = screen.getByRole('complementary', { name: /Importante/ })
+    expect(nota).toHaveTextContent('eliges el nivel')
+    expect(nota).toHaveTextContent('Las clases empiezan el lun 4 ene 2027.')
+    expect(nota).not.toHaveTextContent(/examen/i)
+  })
+
   it('oculta los botones de inscripción si las inscripciones están cerradas', async () => {
     const oferta = ofertaSimulada()
     oferta.periodo.inscripciones_abiertas = false

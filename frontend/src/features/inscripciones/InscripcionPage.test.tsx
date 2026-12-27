@@ -5,11 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ErrorApi, type Usuario } from '../../api/client'
 import { SesionContext, type ContextoSesion } from '../auth/sesion'
 import { inscripcionesApi } from './api'
+import { ENLACE_GRUPO_WHATSAPP } from './GrupoWhatsapp'
 import InscripcionPage from './InscripcionPage'
 import MisInscripcionesPage from './MisInscripcionesPage'
 import { apiSimulada, reiniciarSimulacion } from './mocks/api'
 import { ofertaSimulada } from './mocks/oferta'
-import type { DatosPagoManual, Inscripcion, Sitio } from './tipos'
+import type { DatosPagoManual, EstadoInscripcion, Inscripcion, Sitio } from './tipos'
 
 const apoderada: Usuario = {
   id: 1,
@@ -54,7 +55,7 @@ async function completarPasoAlumno(dni = '71234512', nacimiento = '2013-05-10') 
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
 }
 
-async function completarHastaReservar(dni?: string) {
+async function completarHastaReservar(dni?: string, compraUniforme = false) {
   await completarPasoAlumno(dni)
   await screen.findByRole('heading', { name: 'Horario y plan' })
   // La franja 1 llega preseleccionada desde la oferta (?franja=1).
@@ -66,6 +67,13 @@ async function completarHastaReservar(dni?: string) {
   expect(screen.getByText(/rosa@ejemplo.com/)).toBeInTheDocument() // datos de la cuenta
   fireEvent.change(screen.getByLabelText('Soy su'), { target: { value: 'madre' } })
   fireEvent.click(screen.getByLabelText(/Declaro ser su representante legal/))
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+  await screen.findByRole('heading', { name: '¿El alumno ya tiene el uniforme?' })
+  fireEvent.click(
+    screen.getByLabelText(compraUniforme ? /No, quiero comprarlo/ : /Sí, ya lo tiene/),
+  )
+  if (compraUniforme) fireEvent.click(screen.getByLabelText('14'))
+  expect(screen.getByText('Si no pagas hoy, no se reserva tu cupo')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
 }
 
@@ -93,6 +101,8 @@ const VENCIDA: Inscripcion = {
   dias: null,
   monto_matricula_centimos: 3500,
   monto_plan_centimos: 17500,
+  monto_uniforme_centimos: 0,
+  talla_uniforme: null,
   monto_total_centimos: 21000,
   fecha_inicio: '2027-03-01',
   reserva_expira_en: '2027-02-01T10:00:00Z',
@@ -181,26 +191,80 @@ describe('InscripcionPage', () => {
 
     await screen.findByRole('heading', { name: 'Resumen y pago' })
     expect(screen.getByText('S/ 210.00', { selector: 'dd' })).toBeInTheDocument()
-    expect(screen.getByText(/Cupo reservado: quedan/)).toHaveTextContent(/(29:5\d|30:00)/)
+    expect(screen.getByText('Si no pagas, no se reserva tu cupo')).toBeInTheDocument()
+    expect(screen.getByText(/^hoy .*, 11:59 p\. m\.$/)).toBeInTheDocument()
     expect(screen.getByText(/DNI 7•••••12/)).toBeInTheDocument()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pagar S/ 210.00' }))
     await vi.waitFor(() => expect(asignar).toHaveBeenCalledWith('/pago/exito?external_reference=1'))
   })
 
-  it('dice la duración de la reserva en horas cuando es larga', async () => {
-    const oferta = ofertaSimulada()
-    vi.spyOn(inscripcionesApi, 'obtenerOferta').mockResolvedValue({
-      ...oferta,
-      periodo: { ...oferta.periodo, minutos_reserva: 1440 },
-    })
+  it('sin uniforme suma su precio y lo detalla en el resumen', async () => {
+    const crear = vi.spyOn(inscripcionesApi, 'crearInscripcion')
+    renderizar(<InscripcionPage />)
+    await completarHastaReservar('71234512', true)
+
+    await screen.findByRole('heading', { name: 'Resumen y pago' })
+    expect(crear).toHaveBeenCalledWith(expect.objectContaining({ talla_uniforme: '14' }))
+    expect(screen.getByText('Compra de uniforme (talla 14)').nextElementSibling).toHaveTextContent(
+      'S/ 90.00',
+    )
+    expect(screen.getByText('S/ 300.00', { selector: 'dd' })).toBeInTheDocument()
+  })
+
+  it('pregunta por el uniforme sin marcar nada y muestra el total al elegir', async () => {
+    const crear = vi.spyOn(inscripcionesApi, 'crearInscripcion')
     renderizar(<InscripcionPage />)
     await completarPasoAlumno()
     await screen.findByRole('heading', { name: 'Horario y plan' })
     fireEvent.click(await screen.findByLabelText(/Mensual/))
     fireEvent.click(screen.getByLabelText(/Básico/))
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
-    expect(await screen.findByText(/separamos su cupo por 24 horas\./)).toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'Consentimiento de datos personales' })
+    fireEvent.change(screen.getByLabelText('Soy su'), { target: { value: 'madre' } })
+    fireEvent.click(screen.getByLabelText(/Declaro ser su representante legal/))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    await screen.findByRole('heading', { name: '¿El alumno ya tiene el uniforme?' })
+
+    // Sin elegir no se reserva.
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige una opción')
+    expect(crear).not.toHaveBeenCalled()
+
+    const total = () => screen.getByText('Total a pagar').nextElementSibling
+    fireEvent.click(screen.getByLabelText(/No, quiero comprarlo/))
+    expect(total()).toHaveTextContent('S/ 300.00')
+    // Con uniforme hace falta la talla.
+    expect(screen.getByText(/una talla más grande/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Talla del uniforme' })).toHaveTextContent(
+      '121416SMLXL',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar cupo' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige una talla')
+    expect(crear).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByLabelText(/Sí, ya lo tiene/))
+    expect(total()).toHaveTextContent('S/ 210.00')
+    expect(screen.queryByText('Talla del uniforme')).not.toBeInTheDocument()
+
+    // Al volver atrás no se pierde el consentimiento ya aceptado.
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+    expect(screen.getByLabelText('Soy su')).toHaveValue('madre')
+    expect(screen.getByLabelText(/Declaro ser su representante legal/)).toBeChecked()
+  })
+
+  it('al subir la captura deja de pedir el pago y guarda el cupo mientras se revisa', async () => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(SIN_LINEA)
+    const { container } = renderizar(<InscripcionPage />)
+    await completarHastaReservar()
+    await screen.findByText('Si no pagas, no se reserva tu cupo')
+    await screen.findByText('Elegir captura')
+
+    const foto = new File(['x'], 'yape.png', { type: 'image/png' })
+    fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [foto] } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Enviar captura' }))
+
+    expect(await screen.findByText('Recibimos tu captura')).toBeInTheDocument()
+    expect(screen.queryByText('Si no pagas, no se reserva tu cupo')).not.toBeInTheDocument()
   })
 
   it('sin pago en línea el resumen no ofrece Pagar y muestra los datos manuales abiertos', async () => {
@@ -273,6 +337,7 @@ describe('InscripcionPage', () => {
       franja_id: 4,
       nivel_id: 1,
       plan: 'mensual',
+      talla_uniforme: null,
       consentimiento: { parentesco: 'madre', declara_representacion: true, version: '2027-01' },
     })
     renderizar(<InscripcionPage />)
@@ -285,9 +350,7 @@ describe('InscripcionPage', () => {
       'href',
       '/mis-inscripciones',
     )
-    expect(
-      screen.getByRole('heading', { name: 'Consentimiento de datos personales' }),
-    ).toBeVisible()
+    expect(screen.getByRole('heading', { name: '¿El alumno ya tiene el uniforme?' })).toBeVisible()
   })
 })
 
@@ -306,13 +369,14 @@ describe('MisInscripcionesPage', () => {
       franja_id: 5,
       nivel_id: 1,
       plan: 'mensual',
+      talla_uniforme: null,
       consentimiento: { parentesco: 'padre', declara_representacion: true, version: '2027-01' },
     })
     renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
 
     expect(await screen.findByRole('heading', { name: 'Luis Pérez' })).toBeInTheDocument()
     expect(screen.getByText(/Falta pagar · reserva hasta/)).toBeInTheDocument()
-    expect(screen.getByText(/Cupo reservado: quedan/)).toBeInTheDocument()
+    expect(screen.getByText('Si no pagas, no se reserva tu cupo')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Pagar S/ 210.00' })).toBeInTheDocument()
   })
 
@@ -361,6 +425,51 @@ describe('MisInscripcionesPage', () => {
 
     expect(await screen.findByText('900 000 000')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Pagar/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('Grupo de WhatsApp en Mis inscripciones', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const CAPTURA = { id: 1, subida_en: '2026-12-15T23:40:00Z', repetida: false }
+  const abrir = async (...estados: EstadoInscripcion[]) => {
+    vi.spyOn(inscripcionesApi, 'obtenerDatosPagoManual').mockResolvedValue(SIN_LINEA)
+    vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue(
+      estados.map((estado, i) => ({ ...VENCIDA, id: i + 1, estado, capturas: [CAPTURA] })),
+    )
+    renderizar(<MisInscripcionesPage />, '/mis-inscripciones')
+    await screen.findAllByRole('heading', { name: 'Luis Pérez' })
+  }
+
+  it.each<EstadoInscripcion>(['pendiente_pago', 'vencida', 'anulada'])(
+    'en %s no se muestra, aunque ya se haya subido la captura',
+    async (estado) => {
+      await abrir(estado)
+      expect(screen.queryByRole('heading', { name: 'Únete al grupo de WhatsApp' })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'Unirme al grupo' })).toBeNull()
+    },
+  )
+
+  it.each<EstadoInscripcion>(['pendiente_examen', 'matriculada', 'en_revision'])(
+    'en %s, con el pago confirmado, muestra el QR y el enlace',
+    async (estado) => {
+      await abrir(estado)
+      expect(
+        screen.getByRole('heading', { name: 'Únete al grupo de WhatsApp' }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('img', { name: /Código QR para unirse al grupo de WhatsApp/ }),
+      ).toBeInTheDocument()
+      const enlace = screen.getByRole('link', { name: 'Unirme al grupo' })
+      expect(enlace).toHaveAttribute('href', ENLACE_GRUPO_WHATSAPP)
+      expect(enlace).toHaveAttribute('target', '_blank')
+      expect(enlace).toHaveAttribute('rel', 'noopener noreferrer')
+    },
+  )
+
+  it('con varios alumnos basta un pago confirmado y se muestra una sola vez', async () => {
+    await abrir('pendiente_pago', 'pendiente_examen', 'matriculada')
+    expect(screen.getAllByRole('link', { name: 'Unirme al grupo' })).toHaveLength(1)
   })
 })
 

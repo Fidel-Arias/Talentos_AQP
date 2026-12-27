@@ -710,8 +710,7 @@ small.error {
 /* Avisos: barra de color a la izquierda */
 .info,
 .aviso,
-.alerta-error,
-.contador {
+.alerta-error {
   padding: var(--e-3) var(--e-4);
   border-left: 4px solid;
   border-radius: 0 var(--radio) var(--radio) 0;
@@ -739,6 +738,36 @@ small.error {
 
 .nota {
   color: var(--texto-suave);
+}
+
+/* Nota que la familia no debe pasar por alto (nivel y examen del primer día) */
+.nota-importante {
+  margin: var(--e-5) 0 0;
+  padding: var(--e-4) var(--e-5);
+  border: 2px solid var(--amarillo);
+  border-left-width: 8px;
+  border-radius: var(--radio);
+  background: var(--alerta-fondo);
+  color: var(--texto);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.nota-importante p {
+  margin: 0 0 var(--e-2);
+}
+
+.nota-importante p:last-child {
+  margin-bottom: 0;
+}
+
+.nota-importante-titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--azul);
 }
 
 /* Etiquetas de estado */
@@ -1192,7 +1221,7 @@ small.error {
 
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0 0 var(--e-5);
   padding: 0;
   list-style: none;
@@ -1204,8 +1233,8 @@ small.error {
   content: '';
   position: absolute;
   top: calc(var(--tam) / 2 - 2px);
-  left: 12.5%;
-  width: 75%;
+  left: 10%;
+  width: 80%;
   height: 4px;
   border-radius: 2px;
   background: var(--linea);
@@ -1265,7 +1294,7 @@ small.error {
 }
 
 /* En celulares angostos solo se lee el nombre del paso actual */
-@media (max-width: 420px) {
+@media (max-width: 560px) {
   .pasos li:not([data-estado='actual']) .pasos-nombre {
     visibility: hidden;
   }
@@ -1338,6 +1367,29 @@ small.error {
 }
 
 /* Franja sin cupos para el nivel elegido: visible pero apagada */
+/* Tallas del uniforme: 4 por fila en celular, las 7 en una desde 560 px. */
+.tallas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--e-2);
+}
+
+.tallas .opcion {
+  justify-content: center;
+  gap: var(--e-2);
+  padding-inline: var(--e-2);
+}
+
+.tallas .opcion input {
+  margin: 0;
+}
+
+@media (min-width: 560px) {
+  .tallas {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
 .opcion[data-sin-cupos='true'] {
   border-style: dashed;
   color: var(--texto-suave);
@@ -1367,18 +1419,53 @@ small.error {
   font-size: 0.92rem;
 }
 
-.contador {
-  border-color: var(--amarillo);
-  background: var(--alerta-fondo);
-  color: var(--alerta);
-  font-weight: 600;
+/* Sin pago no hay cupo (C-19): el aviso más fuerte del sitio, en rojo solo aquí y en los
+ * errores. Con la captura enviada pasa a verde y baja el tono. */
+.plazo {
+  padding: var(--e-4);
+  border: 2px solid var(--peligro);
+  border-left-width: 8px;
+  border-radius: var(--radio);
+  background: var(--peligro-fondo);
+  color: var(--texto);
+}
+
+.paso > .plazo {
+  margin-bottom: var(--e-4);
+}
+
+.plazo p,
+p.plazo {
+  margin: 0;
+}
+
+.plazo .plazo-titulo {
+  margin-bottom: var(--e-2);
+  color: var(--peligro);
+  font-family: var(--fuente-titulos);
+  font-size: clamp(1.5rem, 6vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.plazo .plazo-reloj {
+  margin-top: var(--e-3);
+}
+
+.plazo-reloj strong {
+  color: var(--peligro);
+  font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
 }
 
-.contador-vencido {
-  border-color: var(--peligro);
-  background: var(--peligro-fondo);
-  color: var(--peligro);
+.plazo-en-revision {
+  border-color: var(--ok);
+  background: var(--ok-fondo);
+}
+
+.plazo-en-revision .plazo-titulo {
+  color: var(--ok);
 }
 
 .resumen {
@@ -2639,5 +2726,112 @@ img.ty-logo {
   .ty-yape,
   .ty-pago {
     padding: var(--e-5);
+  }
+}
+
+/* Aviso al registrar la inscripción: el cupo se confirma solo con el pago verificado.
+ * Barra morada de Yape, para que se lea como parte de la tarjeta. */
+.ty-registrada {
+  margin-bottom: var(--e-4);
+  padding: var(--e-3) var(--e-4);
+  border: 1px solid #d9c2df;
+  border-left: 4px solid var(--yape);
+  border-radius: 0 var(--radio) var(--radio) 0;
+  background: #f7eff9;
+  color: var(--texto);
+}
+
+.tarjeta-yape .ty-registrada p {
+  margin: 0;
+}
+
+.ty-registrada-titulo {
+  color: var(--yape);
+  font-weight: 800;
+}
+
+.tarjeta-yape .ty-registrada .ty-registrada-titulo {
+  margin-bottom: var(--e-1);
+}
+
+/* ── Grupo de WhatsApp ─────────────────────────────────────────────────
+ * En Mis inscripciones, con el pago confirmado; en el verde de WhatsApp (el del botón flotante).
+ * QR a la izquierda y texto a la derecha desde 480 px; en celular, uno sobre otro. */
+.gw-contenedor {
+  container-type: inline-size;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.grupo-whatsapp {
+  --wa: #1a9c4c;
+  --wa-oscuro: #14803d;
+  display: grid;
+  justify-items: center;
+  gap: var(--e-4);
+  margin-top: var(--e-4);
+  padding: var(--e-5) var(--e-4);
+  border: 2px solid var(--wa);
+  border-radius: var(--radio);
+  background: #eaf7ef;
+  text-align: center;
+}
+
+.gw-qr {
+  width: 160px;
+  padding: var(--e-2);
+  border: 1px solid #cfe9d8;
+  border-radius: var(--radio);
+  background: #fff;
+}
+
+.gw-qr img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gw-texto {
+  display: grid;
+  gap: var(--e-2);
+  justify-items: center;
+}
+
+.grupo-whatsapp h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--wa-oscuro);
+}
+
+.grupo-whatsapp p {
+  margin: 0;
+  max-width: 46ch;
+}
+
+.grupo-whatsapp .gw-boton {
+  border-color: var(--wa);
+  background: var(--wa);
+  color: #fff;
+}
+
+.grupo-whatsapp .gw-boton:hover {
+  border-color: var(--wa-oscuro);
+  background: var(--wa-oscuro);
+}
+
+@container (min-width: 480px) {
+  .grupo-whatsapp {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .gw-texto {
+    justify-items: start;
   }
 }

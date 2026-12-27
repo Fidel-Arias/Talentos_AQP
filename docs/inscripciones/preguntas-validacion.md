@@ -18,7 +18,7 @@ Solo se incluye lo que **no** está en la entrevista E-01. Lo demás se toma de 
 | P-24 | ¿Cancha o grupo dentro del horario? | Basta con asignar el horario (2026-12-14) |
 | P-14, P-15 | Límites con `pagos` y `auth` | Por ahora este es el único módulo: incluye el cobro y el acceso de usuarios (2026-12-14) |
 | P-10 | Primer pago | Matrícula más la primera mensualidad: S/ 35 + S/ 175 = S/ 210 (E-02.5) |
-| P-18 | Venta de uniformes y equipos | Fuera del MVP |
+| P-18 | Venta de uniformes y equipos | El uniforme se puede comprar con la matrícula por S/ 90 (C-18, 2026-12-17). Los demás equipos siguen fuera del MVP |
 | P-19 | Edad y categoría | La edad define la franja horaria (E-01.4 a E-01.6). Fecha de corte configurable; por defecto, edad al inicio de clases |
 
 ## Abiertas: para el propietario
