@@ -2126,6 +2126,12 @@ details[open] > :not(summary) {
   margin: 0;
 }
 
+.acciones-categorias {
+  display: flex;
+  justify-content: flex-start;
+  margin: calc(-1 * var(--e-1)) 0 var(--e-1);
+}
+
 .lista-categorias {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
