@@ -354,7 +354,7 @@ describe('Capturas por revisar (VG-35)', () => {
     expect(await screen.findByRole('button', { name: /1 captura por revisar/ })).toBeVisible()
     await abrir()
     const form = screen.getByRole('form', { name: 'Registrar pago manual' })
-    fireEvent.change(within(form).getByLabelText('N.º de operación'), {
+    fireEvent.change(within(form).getByLabelText('Código de operación'), {
       target: { value: '12345678' },
     })
     fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
@@ -413,9 +413,10 @@ describe('Inscripciones', () => {
     // Solo Yape (cambio C-17, D-4): sin selector de medio ni transferencia.
     expect(within(form).queryByText('Transferencia')).toBeNull()
     expect(within(form).queryByRole('radio')).toBeNull()
-    expect(within(form).getByText('Medio: Yape directo')).toBeInTheDocument()
-    fireEvent.change(within(form).getByLabelText('N.º de operación'), {
-      target: { value: '00123456' },
+    fireEvent.change(within(form).getByLabelText('Medio'), { target: { value: 'plin' } })
+    expect(within(form).getByLabelText('Medio')).toHaveValue('plin')
+    fireEvent.change(within(form).getByLabelText('Código de operación'), {
+      target: { value: 'AB12CD34' },
     })
     expect(within(form).getByLabelText('Monto recibido (S/)')).toHaveValue('200.00')
     fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
@@ -424,8 +425,8 @@ describe('Inscripciones', () => {
     expect(pagar.mock.calls[0]).toEqual([
       7,
       expect.objectContaining({
-        medio: 'yape_directo',
-        numero_operacion: '00123456',
+        medio: 'plin',
+        numero_operacion: 'AB12CD34',
         monto_centimos: 20000,
       }),
     ])
@@ -441,7 +442,7 @@ describe('Inscripciones', () => {
     renderizar()
     await abrir()
     const form = screen.getByRole('form', { name: 'Registrar pago manual' })
-    fireEvent.change(within(form).getByLabelText('N.º de operación'), {
+    fireEvent.change(within(form).getByLabelText('Código de operación'), {
       target: { value: '12345678' },
     })
     fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
@@ -454,9 +455,13 @@ describe('Inscripciones', () => {
     renderizar()
     await abrir()
     const form = screen.getByRole('form', { name: 'Registrar pago manual' })
-    fireEvent.change(within(form).getByLabelText('N.º de operación'), { target: { value: '12' } })
+    fireEvent.change(within(form).getByLabelText('Código de operación'), {
+      target: { value: '12' },
+    })
     fireEvent.click(within(form).getByRole('button', { name: 'Confirmar pago' }))
-    expect(await within(form).findByRole('alert')).toHaveTextContent('entre 6 y 20 dígitos')
+    expect(await within(form).findByRole('alert')).toHaveTextContent(
+      'entre 6 y 20 letras o dígitos',
+    )
     expect(pagar).not.toHaveBeenCalled()
   })
 
@@ -512,6 +517,7 @@ describe('Precios y franjas', () => {
     renderizar()
     fireEvent.click(screen.getByRole('tab', { name: 'Precios' }))
     expect(await screen.findByText('S/ 170.00')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar precio' }))
 
     const form = screen.getByRole('form', { name: 'Nuevo precio' })
     fireEvent.change(within(form).getByLabelText('Monto (S/)'), { target: { value: '185.5' } })
@@ -635,6 +641,7 @@ describe('Edades', () => {
     const crear = vi.spyOn(adminApi, 'crearCategoria')
     renderizar()
     fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar categoría' }))
     const form = await screen.findByRole('form', { name: 'Nueva categoría' })
     fireEvent.change(within(form).getByLabelText('Nombre'), { target: { value: 'Mixta' } })
     fireEvent.change(within(form).getByLabelText('Edad mínima'), { target: { value: '10' } })
@@ -651,6 +658,7 @@ describe('Edades', () => {
     vi.spyOn(adminApi, 'listarCategorias').mockResolvedValue([])
     renderizar()
     fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar categoría' }))
     const form = await screen.findByRole('form', { name: 'Nueva categoría' })
     const campo = within(form).getByLabelText('Edad mínima para mujeres (si es mixta)')
     expect(campo).toBeEnabled()
@@ -663,6 +671,7 @@ describe('Edades', () => {
     const crear = vi.spyOn(adminApi, 'crearCategoria')
     renderizar()
     fireEvent.click(screen.getByRole('tab', { name: 'Edades' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar categoría' }))
     const form = await screen.findByRole('form', { name: 'Nueva categoría' })
     fireEvent.change(within(form).getByLabelText('Nombre'), { target: { value: 'Varones 18+' } })
     fireEvent.change(within(form).getByLabelText('Edad mínima'), { target: { value: '18' } })

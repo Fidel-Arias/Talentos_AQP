@@ -149,6 +149,7 @@ function Captura({ inscripcionId, captura }: { inscripcionId: number; captura: C
 
 function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
   const pagar = usePagoManual()
+  const [medio, setMedio] = useState<'efectivo' | 'yape_directo' | 'plin'>('yape_directo')
   const [numero, setNumero] = useState('')
   const [fecha, setFecha] = useState(hoyEnLima())
   const [monto, setMonto] = useState((inscripcion.monto_total_centimos / 100).toFixed(2))
@@ -157,9 +158,11 @@ function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
   function enviar(e: FormEvent) {
     e.preventDefault()
     const centimos = solesACentimos(monto)
-    if (!/^\d{6,20}$/.test(numero.trim())) {
-      setAviso('El número de operación debe tener entre 6 y 20 dígitos.')
-      return
+    if (medio !== 'efectivo') {
+      if (!/^[A-Za-z0-9]{6,20}$/.test(numero.trim())) {
+        setAviso('El código de operación debe tener entre 6 y 20 letras o dígitos.')
+        return
+      }
     }
     if (centimos === null || centimos <= 0) {
       setAviso('Escribe el monto en soles, por ejemplo 200.00.')
@@ -169,8 +172,8 @@ function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
     pagar.mutate({
       id: inscripcion.id,
       datos: {
-        medio: 'yape_directo', // solo Yape (cambio C-17, D-4)
-        numero_operacion: numero.trim(),
+        medio,
+        numero_operacion: medio === 'efectivo' ? undefined : numero.trim(),
         fecha_operacion: fecha,
         monto_centimos: centimos,
       },
@@ -180,11 +183,29 @@ function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
   return (
     <form className="formulario-admin" onSubmit={enviar} aria-label="Registrar pago manual">
       <h3>Registrar pago manual</h3>
-      <p className="nota">Medio: {TEXTO_MEDIO.yape_directo}</p>
       <label>
-        N.º de operación
-        <input inputMode="numeric" value={numero} onChange={(e) => setNumero(e.target.value)} />
+        Medio
+        <select
+          value={medio}
+          onChange={(e) => setMedio(e.target.value as 'efectivo' | 'yape_directo' | 'plin')}
+        >
+          <option value="efectivo">Efectivo</option>
+          <option value="yape_directo">Yape</option>
+          <option value="plin">Plin</option>
+        </select>
       </label>
+      {medio !== 'efectivo' && (
+        <label>
+          Código de operación
+          <input
+            inputMode="text"
+            minLength={6}
+            maxLength={20}
+            value={numero}
+            onChange={(e) => setNumero(e.target.value.replace(/[^A-Za-z0-9]/g, ''))}
+          />
+        </label>
+      )}
       <label>
         Fecha de operación
         <input
