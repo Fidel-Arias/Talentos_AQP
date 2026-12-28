@@ -14,7 +14,13 @@ const SEXOS = [
   { valor: 'M', texto: 'Solo varones' },
 ] as const
 
-function FormCategoria({ categoria }: { categoria: Categoria | null }) {
+function FormCategoria({
+  categoria,
+  onCreada,
+}: {
+  categoria: Categoria | null
+  onCreada?: () => void
+}) {
   const guardar = useGuardarCategoria()
   const [nombre, setNombre] = useState(categoria?.nombre ?? '')
   const [edadMin, setEdadMin] = useState(String(categoria?.edad_min ?? ''))
@@ -61,6 +67,7 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
             setEdadMax('')
             setSexo('')
             setEdadMujeres('')
+            onCreada?.()
           }
         },
       },
@@ -73,6 +80,7 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
       onSubmit={enviar}
       aria-label={nueva ? 'Nueva categoría' : `Categoría ${categoria.nombre}`}
     >
+      <h4>{nueva ? 'Nueva categoría' : categoria.nombre}</h4>
       <label>
         Nombre
         <input value={nombre} maxLength={60} onChange={(e) => setNombre(e.target.value)} />
@@ -143,27 +151,45 @@ function FormCategoria({ categoria }: { categoria: Categoria | null }) {
 
 export default function CategoriasAdmin() {
   const { data: categorias, isPending, isError, error } = useCategoriasAdmin()
+  const [agregando, setAgregando] = useState(false)
   return (
-    <>
+    <div className="categorias-admin">
       <p className="nota">
         La edad se cuenta en la fecha de corte del periodo. Los cambios valen para las inscripciones
         nuevas; las ya hechas no cambian.
       </p>
+      <div className="acciones-categorias">
+        <button
+          type="button"
+          className="boton"
+          aria-expanded={agregando}
+          onClick={() => setAgregando((abierto) => !abierto)}
+        >
+          {agregando ? 'Cerrar nueva categoría' : 'Agregar categoría'}
+        </button>
+      </div>
       {isPending && <p role="status">Cargando…</p>}
       {isError && (
         <p role="alert" className="error">
           {mensajeError(error)}
         </p>
       )}
-      {categorias?.map((c) => (
-        // key con los datos: al guardar, el formulario arranca con los valores nuevos.
-        <FormCategoria
-          key={`${c.id}-${c.nombre}-${c.edad_min}-${c.edad_max}-${c.sexo}-${c.edad_min_femenino}`}
-          categoria={c}
-        />
-      ))}
-      <h3>Nueva categoría</h3>
-      <FormCategoria categoria={null} />
-    </>
+      {agregando && (
+        <div className="nueva-categoria">
+          <FormCategoria categoria={null} onCreada={() => setAgregando(false)} />
+        </div>
+      )}
+      {categorias && categorias.length > 0 && (
+        <div className="lista-categorias" aria-label="Categorías existentes">
+          {categorias.map((c) => (
+            // key con los datos: al guardar, el formulario arranca con los valores nuevos.
+            <FormCategoria
+              key={`${c.id}-${c.nombre}-${c.edad_min}-${c.edad_max}-${c.sexo}-${c.edad_min_femenino}`}
+              categoria={c}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

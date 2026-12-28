@@ -22,6 +22,7 @@ from app.modules.inscripciones.schemas import (
     HorarioCanchasEntrada,
     HorarioEntrada,
     InscripcionAdmin,
+    InscripcionAdminEntrada,
     NuevaFranja,
     PaginaInscripciones,
     PagoManualEntrada,
@@ -58,6 +59,14 @@ def listar(
     """Inscripciones del periodo vigente, filtrables por sede, franja y estado.
     ``con_captura``: con captura del pago subida y sin pago registrado (cambio C-17)."""
     return admin_service.listar(db, sede_id, franja_id, estado, pagina, por_pagina, con_captura)
+
+
+@router.post("/inscripciones", status_code=201)
+def crear_inscripcion(
+    datos: InscripcionAdminEntrada, admin: AdminDep, db: DbSession
+) -> InscripcionAdmin:
+    """Crea la cuenta, reserva la franja y registra el pago ya recibido."""
+    return admin_service.crear_inscripcion_admin(db, admin.usuario_id, datos)
 
 
 @router.get("/inscripciones.csv", response_class=Response)
@@ -105,7 +114,7 @@ def captura(inscripcion_id: int, captura_id: int, db: DbSession) -> Response:
 def pago_manual(
     inscripcion_id: int, datos: PagoManualEntrada, admin: AdminDep, db: DbSession
 ) -> InscripcionAdmin:
-    """Registra un Yape directo o una transferencia y pasa a ``pendiente_examen``."""
+    """Registra un pago manual y pasa la inscripción a ``pendiente_examen``."""
     return admin_service.registrar_pago_manual(db, admin.usuario_id, inscripcion_id, datos)
 
 

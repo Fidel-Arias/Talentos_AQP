@@ -33,7 +33,7 @@ from app.modules.inscripciones.models.enums import (
     en_sql,
 )
 
-PATRON_OPERACION = r"^[0-9]{6,20}$"
+PATRON_OPERACION = r"^[A-Za-z0-9]{6,20}$"
 _MANUAL = f"medio IN ({en_sql(MEDIOS_MANUALES)})"
 
 
@@ -44,10 +44,11 @@ class Pago(IdMixin, Base):
         CheckConstraint(f"estado IN ({en_sql(EstadoPago)})", name="estado"),
         CheckConstraint("monto_centimos > 0", name="monto"),
         CheckConstraint(f"numero_operacion ~ '{PATRON_OPERACION}'", name="numero_operacion"),
-        # Un pago manual (Yape directo o transferencia) tiene voucher y quien lo registró.
+        # Todo pago manual registra fecha y responsable; Yape/transferencia también operación.
         CheckConstraint(
-            f"NOT ({_MANUAL}) OR (numero_operacion IS NOT NULL"
-            " AND fecha_operacion IS NOT NULL AND registrado_por IS NOT NULL)",
+            "medio NOT IN ('yape_directo', 'transferencia', 'efectivo') OR "
+            "(fecha_operacion IS NOT NULL AND registrado_por IS NOT NULL AND "
+            "(medio = 'efectivo' OR numero_operacion IS NOT NULL))",
             name="manual",
         ),
         # Un pago de la pasarela aprobado tiene el id de Mercado Pago.
