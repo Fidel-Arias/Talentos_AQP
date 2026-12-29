@@ -80,13 +80,13 @@ describe('API real de inscripciones', () => {
   })
 
   it('verifica el pago con POST a /pagos/verificar', async () => {
-    const fetch = responder({ id: 5, estado: 'pendiente_examen' })
+    const fetch = responder({ id: 5, estado: 'matriculada' })
     const actualizada = await apiReal.verificarPago(5)
     expect(llamada(fetch)).toMatchObject({
       url: '/api/v1/inscripciones/5/pagos/verificar',
       metodo: 'POST',
     })
-    expect(actualizada.estado).toBe('pendiente_examen')
+    expect(actualizada.estado).toBe('matriculada')
   })
 
   it('traduce el error del backend', async () => {

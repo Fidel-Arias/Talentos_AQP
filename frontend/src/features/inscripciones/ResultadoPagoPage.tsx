@@ -18,7 +18,6 @@ const MAXIMO_MS = 60_000
 const VERIFICAR_CADA_MS = 12_000
 
 function Confirmada({ inscripcion: i }: { inscripcion: Inscripcion }) {
-  const examen = i.estado === 'pendiente_examen'
   return (
     <div role="status">
       <h2>Pago confirmado</h2>
@@ -32,8 +31,7 @@ function Confirmada({ inscripcion: i }: { inscripcion: Inscripcion }) {
         <p>La academia te asignará un horario y te avisará.</p>
       ) : (
         <p>
-          {examen ? 'Examen de rendimiento' : 'Primer día'}: {formatoFecha(i.fecha_inicio)},{' '}
-          {i.hora_inicio}
+          Primer día: {formatoFecha(i.fecha_inicio)}, {i.hora_inicio}
         </p>
       )}
       <BotonComprobante inscripcion={i} />

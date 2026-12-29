@@ -19,10 +19,9 @@ import type { FranjaAdmin, InscripcionAdmin } from './tipos'
 // P-14: detalle de una inscripción con las acciones de la secretaria.
 
 const PAGABLES: EstadoInscripcion[] = ['pendiente_pago', 'vencida']
-const CON_HORARIO: EstadoInscripcion[] = ['pendiente_examen', 'en_revision', 'matriculada']
+const CON_HORARIO: EstadoInscripcion[] = ['matriculada', 'en_revision']
 const ANULABLES: EstadoInscripcion[] = [
   'pendiente_pago',
-  'pendiente_examen',
   'matriculada',
   'en_revision',
 ]
@@ -249,7 +248,7 @@ function AsignarHorarioForm({
   const dias = horarios.find((h) => h.id === horarioId)?.dias
   const niveles = oferta?.niveles.filter((n) => n.dias.codigo === dias?.codigo) ?? []
   const [nivelId, setNivelId] = useState(0)
-  // Por defecto, el nivel que eligió el apoderado al matricular (el examen puede cambiarlo).
+  // Por defecto, el nivel que eligió el apoderado al inscribirse.
   const nivelInicial = niveles.find((n) => n.nombre === inscripcion.nivel)?.id
   const nivelElegido = niveles.some((n) => n.id === nivelId)
     ? nivelId

@@ -87,11 +87,11 @@ describe('Resultado del pago: espera de la confirmación', () => {
     expect(screen.queryByRole('button', { name: /Pagar/ })).toBeNull()
   })
 
-  it('consulta cada 3 s y confirma cuando pasa a pendiente_examen', async () => {
+  it('consulta cada 3 s y confirma cuando pasa a matriculada', async () => {
     const listar = vi
       .spyOn(inscripcionesApi, 'listarInscripciones')
       .mockResolvedValueOnce([inscripcion('pendiente_pago')])
-      .mockResolvedValue([inscripcion('pendiente_examen')])
+      .mockResolvedValue([inscripcion('matriculada')])
     renderizar('/pago/pendiente?external_reference=7')
     await screen.findByText(/confirmando tu pago/i)
     expect(listar).toHaveBeenCalledTimes(1)
@@ -103,7 +103,7 @@ describe('Resultado del pago: espera de la confirmación', () => {
     expect(estado).toHaveTextContent('Ana Pérez')
     expect(estado).toHaveTextContent('Don Bosco')
     expect(estado).toHaveTextContent('08:00–09:30')
-    expect(estado).toHaveTextContent(/Examen.*1 mar 2027/)
+    expect(estado).toHaveTextContent(/Primer día.*1 mar 2027/)
     expect(screen.getByRole('button', { name: 'Descargar comprobante' })).toBeEnabled()
   })
 
@@ -152,7 +152,7 @@ describe('Resultado del pago: espera de la confirmación', () => {
   it('pasa de vencida a confirmada si el webhook llega tarde', async () => {
     vi.spyOn(inscripcionesApi, 'listarInscripciones')
       .mockResolvedValueOnce([inscripcion('vencida', -5)])
-      .mockResolvedValue([inscripcion('pendiente_examen')])
+      .mockResolvedValue([inscripcion('matriculada')])
     renderizar('/pago/exito?external_reference=7')
     await screen.findByText(/confirmando tu pago/i)
 
@@ -210,7 +210,7 @@ describe('Resultado del pago: verificación contra Mercado Pago (respaldo del we
   it('con la verificación fallando la página sigue consultando la lista y confirma', async () => {
     vi.spyOn(inscripcionesApi, 'listarInscripciones')
       .mockResolvedValueOnce([inscripcion('pendiente_pago')])
-      .mockResolvedValue([inscripcion('pendiente_examen')])
+      .mockResolvedValue([inscripcion('matriculada')])
     renderizar('/pago/pendiente?external_reference=7')
     await screen.findByText(/confirmando tu pago/i)
 
@@ -222,7 +222,7 @@ describe('Resultado del pago: verificación contra Mercado Pago (respaldo del we
 
   it('si la verificación confirma el pago, la página lo muestra y deja de verificar', async () => {
     lista(inscripcion('pendiente_pago', 120))
-    verificar.mockResolvedValue(inscripcion('pendiente_examen'))
+    verificar.mockResolvedValue(inscripcion('matriculada'))
     renderizar('/pago/exito?external_reference=7')
 
     expect(await screen.findByText('Pago confirmado')).toBeInTheDocument()
@@ -254,7 +254,7 @@ describe('Resultado del pago: verificación contra Mercado Pago (respaldo del we
     const { unmount } = renderizar('/pago/error?external_reference=7')
     await screen.findByRole('button', { name: /Pagar/ })
     unmount()
-    lista(inscripcion('pendiente_examen'))
+    lista(inscripcion('matriculada'))
     renderizar('/pago/exito?external_reference=7')
     await screen.findByText('Pago confirmado')
     await avanzar(15_000)
@@ -302,7 +302,7 @@ describe('Resultado del pago: error', () => {
 
 describe('Resultado del pago: sin inscripción', () => {
   it('sin external_reference no afirma que se pagó', async () => {
-    lista(inscripcion('pendiente_examen'))
+    lista(inscripcion('matriculada'))
     renderizar('/pago/exito')
 
     expect(await screen.findByText(/No pudimos identificar tu inscripción/)).toBeInTheDocument()

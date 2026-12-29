@@ -450,7 +450,7 @@ describe('Grupo de WhatsApp en Mis inscripciones', () => {
     },
   )
 
-  it.each<EstadoInscripcion>(['pendiente_examen', 'matriculada', 'en_revision'])(
+  it.each<EstadoInscripcion>(['matriculada', 'en_revision'])(
     'en %s, con el pago confirmado, muestra el QR y el enlace',
     async (estado) => {
       await abrir(estado)
@@ -468,7 +468,7 @@ describe('Grupo de WhatsApp en Mis inscripciones', () => {
   )
 
   it('con varios alumnos basta un pago confirmado y se muestra una sola vez', async () => {
-    await abrir('pendiente_pago', 'pendiente_examen', 'matriculada')
+    await abrir('pendiente_pago', 'matriculada', 'en_revision')
     expect(screen.getAllByRole('link', { name: 'Unirme al grupo' })).toHaveLength(1)
   })
 })

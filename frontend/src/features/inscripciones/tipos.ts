@@ -79,7 +79,7 @@ export interface Oferta {
 export type Plan = 'mensual' | 'semestral' | 'anual'
 export type Parentesco = 'madre' | 'padre' | 'tutor' | 'titular' // titular: el propio alumno adulto
 export type EstadoInscripcion =
-  'pendiente_pago' | 'pendiente_examen' | 'matriculada' | 'vencida' | 'en_revision' | 'anulada'
+  'pendiente_pago' | 'matriculada' | 'matriculada' | 'vencida' | 'en_revision' | 'anulada'
 
 /** GET /inscripciones/oferta/sugerencias?fecha_nacimiento&sexo (público). */
 export interface Sugerencias {
@@ -140,7 +140,7 @@ export interface Inscripcion {
   monto_uniforme_centimos: number // 0 = no compró uniforme
   talla_uniforme: TallaUniforme | null
   monto_total_centimos: number // lo calcula el servidor
-  fecha_inicio: string // primer día; para alumnos nuevos, el del examen
+  fecha_inicio: string // primer día de clases que se presenta
   reserva_expira_en: string // ISO datetime
   motivo_anulacion: string | null
   capturas: CapturaPago[]

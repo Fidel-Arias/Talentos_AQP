@@ -15,7 +15,6 @@ import type { EstadoInscripcion, Inscripcion } from './tipos'
 
 const TONO: Record<EstadoInscripcion, string> = {
   pendiente_pago: 'pendiente',
-  pendiente_examen: 'ok',
   matriculada: 'ok',
   en_revision: 'pendiente',
   vencida: 'apagado',

@@ -348,7 +348,7 @@ describe('Capturas por revisar (VG-35)', () => {
       .mockResolvedValueOnce({ total: 1 })
       .mockResolvedValue({ total: 0 })
     vi.spyOn(adminApi, 'registrarPagoManual').mockResolvedValue(
-      inscripcion({ estado: 'pendiente_examen' }),
+      inscripcion({ estado: 'matriculada' }),
     )
     renderizar()
     expect(await screen.findByRole('button', { name: /1 captura por revisar/ })).toBeVisible()
@@ -405,7 +405,7 @@ describe('Inscripciones', () => {
   it('registra un pago manual en céntimos', async () => {
     const pagar = vi
       .spyOn(adminApi, 'registrarPagoManual')
-      .mockResolvedValue(inscripcion({ estado: 'pendiente_examen' }))
+      .mockResolvedValue(inscripcion({ estado: 'matriculada' }))
     renderizar()
     await abrir()
 
@@ -489,7 +489,7 @@ describe('Inscripciones', () => {
   })
 
   it('asigna horario con un nivel de los mismos días', async () => {
-    listar.mockResolvedValue(pagina([inscripcion({ estado: 'pendiente_examen' })]))
+    listar.mockResolvedValue(pagina([inscripcion({ estado: 'matriculada' })]))
     const asignar = vi
       .spyOn(adminApi, 'asignarHorario')
       .mockResolvedValue(inscripcion({ estado: 'matriculada' }))

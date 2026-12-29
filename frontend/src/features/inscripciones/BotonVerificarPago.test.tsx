@@ -65,7 +65,7 @@ describe('Mis inscripciones: Ya pagué', () => {
     vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([
       inscripcion('pendiente_pago', 1),
       inscripcion('vencida', 2),
-      inscripcion('pendiente_examen', 3),
+      inscripcion('matriculada', 3),
       inscripcion('anulada', 4),
     ])
     renderizar()
@@ -133,13 +133,13 @@ describe('Mis inscripciones: Ya pagué', () => {
     vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([
       inscripcion('pendiente_pago'),
     ])
-    vi.spyOn(inscripcionesApi, 'verificarPago').mockResolvedValue(inscripcion('pendiente_examen'))
+    vi.spyOn(inscripcionesApi, 'verificarPago').mockResolvedValue(inscripcion('matriculada'))
     renderizar()
 
     fireEvent.click(await screen.findByRole('button', BOTON))
 
     await vi.waitFor(() => expect(screen.queryByRole('button', BOTON)).toBeNull())
-    expect(screen.getByText(/Pagado · Examen/)).toBeVisible()
+    expect(screen.getByText(/Matriculado/)).toBeVisible()
     expect(screen.queryByText(/Todavía no vemos/)).toBeNull()
   })
 

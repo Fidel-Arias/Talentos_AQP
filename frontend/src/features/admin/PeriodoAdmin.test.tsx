@@ -34,7 +34,7 @@ describe('PeriodoAdmin', () => {
       .mockImplementation(async (datos) => ({ ...PERIODO, ...datos }))
     renderizar()
 
-    const inicio = await screen.findByLabelText('Inicio de clases (día del examen)')
+    const inicio = await screen.findByLabelText('Inicio de clases')
     fireEvent.change(inicio, { target: { value: '2027-01-04' } })
     fireEvent.change(screen.getByLabelText('Fecha de corte de edad'), {
       target: { value: '2027-01-04' },

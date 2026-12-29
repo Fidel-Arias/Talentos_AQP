@@ -423,10 +423,7 @@ function PasoHorario({
                     </span>
                   </label>
                 ))}
-                <small>
-                  ¿No sabes cuál? Elige Básico. El primer día hay un examen de rendimiento y, si
-                  corresponde otro nivel, la academia lo cambia.
-                </small>
+                <small>¿No sabes cuál? Elige Básico. La academia lo corrige si corresponde otro nivel.</small>
               </fieldset>
               <fieldset>
                 <legend>Sede</legend>
@@ -779,7 +776,7 @@ export function ResumenInscripcion({ inscripcion }: { inscripcion: Inscripcion }
       )}
       <dt>Primer día</dt>
       <dd>
-        {formatoFecha(inscripcion.fecha_inicio)}, {inscripcion.hora_inicio} (examen de rendimiento)
+        {formatoFecha(inscripcion.fecha_inicio)}, {inscripcion.hora_inicio}
       </dd>
       <dt>Matrícula anual</dt>
       <dd>{formatoSoles(inscripcion.monto_matricula_centimos)}</dd>

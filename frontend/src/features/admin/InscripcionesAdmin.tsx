@@ -32,7 +32,7 @@ export default function InscripcionesAdmin({
 }) {
   const [seleccionada, setSeleccionada] = useState<number | null>(null)
   const [incluirDni, setIncluirDni] = useState(false)
-  const [exportando, setExportando] = useState(false)
+  const [exportando, setExportando] = useState<'csv' | 'pdf' | null>(null)
   const [errorExportar, setErrorExportar] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState(false)
   const { data, isPending, isError, error, refetch } = useInscripcionesAdmin(filtros)
@@ -47,8 +47,8 @@ export default function InscripcionesAdmin({
     setFiltros((actuales) => ({ ...actuales, ...cambios, pagina: 1 }))
   }
 
-  async function exportar() {
-    setExportando(true)
+  async function exportarCsv() {
+    setExportando('csv')
     setErrorExportar(null)
     try {
       const csv = await adminApi.exportarCsv(filtros, incluirDni)
@@ -56,7 +56,20 @@ export default function InscripcionesAdmin({
     } catch (e) {
       setErrorExportar(mensajeError(e))
     } finally {
-      setExportando(false)
+      setExportando(null)
+    }
+  }
+
+  async function exportarPdf() {
+    setExportando('pdf')
+    setErrorExportar(null)
+    try {
+      const pdf = await adminApi.exportarPdf(filtros, incluirDni)
+      guardarArchivo(pdf, `inscripciones-${hoyEnLima()}.pdf`)
+    } catch (e) {
+      setErrorExportar(mensajeError(e))
+    } finally {
+      setExportando(null)
     }
   }
 
@@ -148,10 +161,18 @@ export default function InscripcionesAdmin({
           <button
             type="button"
             className="boton boton-secundario"
-            onClick={() => void exportar()}
-            disabled={exportando}
+            onClick={() => void exportarCsv()}
+            disabled={exportando !== null}
           >
-            {exportando ? 'Exportando…' : 'Exportar CSV'}
+            {exportando === 'csv' ? 'Exportando…' : 'Exportar CSV'}
+          </button>
+          <button
+            type="button"
+            className="boton boton-secundario"
+            onClick={() => void exportarPdf()}
+            disabled={exportando !== null}
+          >
+            {exportando === 'pdf' ? 'Generando…' : 'Exportar PDF'}
           </button>
         </div>
       </div>

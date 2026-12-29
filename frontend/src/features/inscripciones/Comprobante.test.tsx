@@ -75,7 +75,7 @@ let clicEnEnlace: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
   vi.spyOn(inscripcionesApi, 'listarInscripciones').mockResolvedValue([
-    inscripcion(2, 'pendiente_examen'),
+    inscripcion(2, 'matriculada'),
     inscripcion(1, 'vencida'),
   ])
   URL.createObjectURL = vi.fn(() => 'blob:comprobante')

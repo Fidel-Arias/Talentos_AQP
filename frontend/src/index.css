@@ -740,7 +740,7 @@ small.error {
   color: var(--texto-suave);
 }
 
-/* Nota que la familia no debe pasar por alto (nivel y examen del primer día) */
+/* Nota que la familia no debe pasar por alto (nivel y primer día) */
 .nota-importante {
   margin: var(--e-5) 0 0;
   padding: var(--e-4) var(--e-5);

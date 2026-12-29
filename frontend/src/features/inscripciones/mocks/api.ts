@@ -28,7 +28,7 @@ interface Estado {
 const PAGO_EN_LINEA = import.meta.env.VITE_MOCK_PAGO_EN_LINEA === 'true'
 const MAYORIA_DE_EDAD = 18
 const CLAVE = 'talentos:simulacion-inscripciones'
-const ACTIVAS = new Set(['pendiente_pago', 'pendiente_examen', 'matriculada', 'en_revision'])
+const ACTIVAS = new Set(['pendiente_pago', 'matriculada', 'en_revision'])
 let estado: Estado | null = null
 
 function leer(): Estado {
@@ -227,7 +227,7 @@ export const apiSimulada: InscripcionesApi = {
     }
     // Simula que Mercado Pago aprobó el pago y que el webhook ya llegó (en el backend real la
     // confirmación puede tardar unos segundos tras volver a /pago/exito).
-    inscripcion.estado = 'pendiente_examen'
+    inscripcion.estado = 'matriculada'
     guardar()
     return { init_point: `/pago/exito?external_reference=${id}` }
   },

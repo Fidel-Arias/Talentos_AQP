@@ -42,6 +42,10 @@ export const adminApi = {
     apiArchivo(
       `${BASE}/inscripciones.csv${consulta({ ...filtros, pagina: undefined, incluir_dni: incluirDni || undefined })}`,
     ),
+  exportarPdf: (filtros: FiltrosInscripciones, incluirDni: boolean) =>
+    apiArchivo(
+      `${BASE}/inscripciones.pdf${consulta({ ...filtros, pagina: undefined, incluir_dni: incluirDni || undefined })}`,
+    ),
   /** La captura del pago que subió el apoderado (cambio C-17), con la sesión del admin. */
   obtenerCaptura: (inscripcionId: number, capturaId: number) =>
     apiArchivo(`${BASE}/inscripciones/${inscripcionId}/capturas/${capturaId}`),
@@ -207,7 +211,6 @@ export function useCanchas() {
 
 export const ESTADOS: { valor: EstadoInscripcion; texto: string }[] = [
   { valor: 'pendiente_pago', texto: 'Falta pagar' },
-  { valor: 'pendiente_examen', texto: 'Pagado, falta examen' },
   { valor: 'matriculada', texto: 'Matriculado' },
   { valor: 'en_revision', texto: 'En revisión' },
   { valor: 'vencida', texto: 'Reserva vencida' },

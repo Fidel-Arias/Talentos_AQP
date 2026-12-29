@@ -107,7 +107,7 @@ describe('OfertaPage', () => {
     expect(screen.getByRole('note')).toHaveTextContent('No hay devoluciones')
   })
 
-  it('destaca como nota importante la elección de nivel y el inicio de clases, sin examen', async () => {
+  it('destaca como nota importante la elección de nivel y el inicio de clases', async () => {
     renderizar()
     await esperarOferta()
     const nota = screen.getByRole('complementary', { name: /Importante/ })

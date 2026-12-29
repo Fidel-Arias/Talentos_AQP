@@ -83,7 +83,7 @@ function FormularioPeriodo({
       <form className="formulario-admin" onSubmit={enviar} aria-label="Cambiar periodo" noValidate>
         <h3>Cambiar periodo</h3>
         <label>
-          Inicio de clases (día del examen)
+          Inicio de clases
           <input
             type="date"
             value={datos.fecha_inicio_clases}
