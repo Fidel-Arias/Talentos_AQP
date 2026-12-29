@@ -364,9 +364,7 @@ def _filtrar[S: Select[*tuple[Any, ...]]](consulta: S, filtro: FiltroInscripcion
 def tiene_pagos_o_capturas(db: Session, inscripcion_id: int) -> bool:
     """No permite retirar del historial registros con evidencia de pago asociada."""
     tiene_pago = db.scalar(select(exists().where(Pago.inscripcion_id == inscripcion_id)))
-    tiene_captura = db.scalar(
-        select(exists().where(CapturaPago.inscripcion_id == inscripcion_id))
-    )
+    tiene_captura = db.scalar(select(exists().where(CapturaPago.inscripcion_id == inscripcion_id)))
     return bool(tiene_pago or tiene_captura)
 
 
