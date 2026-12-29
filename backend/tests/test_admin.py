@@ -181,7 +181,7 @@ def test_no_archiva_inscripcion_con_pago_rechazado_en_historial(
         headers=admin[1],
     )
 
-    assert respuesta.status_code == 422
+    assert respuesta.status_code == 409
     assert respuesta.json()["codigo"] == "ESTADO_NO_PERMITE"
 
 
