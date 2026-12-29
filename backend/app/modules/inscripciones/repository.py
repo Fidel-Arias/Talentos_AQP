@@ -318,6 +318,7 @@ class FiltroInscripciones:
     estado: EstadoInscripcion | None = None
     # Panel: con captura subida y sin pago registrado (cambio C-17).
     con_captura: bool = False
+    incluir_anuladas: bool = True
 
 
 def _condicion_estado(estado: EstadoInscripcion) -> ColumnElement[bool]:
@@ -355,7 +356,16 @@ def _filtrar[S: Select[*tuple[Any, ...]]](consulta: S, filtro: FiltroInscripcion
             Inscripcion.estado.in_((EstadoInscripcion.PENDIENTE_PAGO, EstadoInscripcion.VENCIDA)),
             exists().where(CapturaPago.inscripcion_id == Inscripcion.id),
         )
+    if not filtro.incluir_anuladas and filtro.estado is not EstadoInscripcion.ANULADA:
+        consulta = consulta.where(Inscripcion.estado != EstadoInscripcion.ANULADA)
     return consulta
+
+
+def tiene_pagos_o_capturas(db: Session, inscripcion_id: int) -> bool:
+    """No permite retirar del historial registros con evidencia de pago asociada."""
+    tiene_pago = db.scalar(select(exists().where(Pago.inscripcion_id == inscripcion_id)))
+    tiene_captura = db.scalar(select(exists().where(CapturaPago.inscripcion_id == inscripcion_id)))
+    return bool(tiene_pago or tiene_captura)
 
 
 def buscar_inscripciones(

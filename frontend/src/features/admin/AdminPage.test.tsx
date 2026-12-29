@@ -216,6 +216,20 @@ describe('Pagos por devolver (VG-9)', () => {
   })
 })
 
+describe('Conceptos de pago en el listado administrativo', () => {
+  it('muestra matrícula, pensión y uniforme en lugar del estado de inscripción', async () => {
+    listar.mockResolvedValue(
+      pagina([inscripcion({ monto_uniforme_centimos: 6500, monto_total_centimos: 26500 })]),
+    )
+
+    renderizar()
+
+    const fila = await screen.findByRole('row', { name: /INS-0007/ })
+    expect(within(fila).getByText('Matrícula + Pensión mensual + Uniforme')).toBeInTheDocument()
+    expect(within(fila).queryByText('Falta pagar')).toBeNull()
+  })
+})
+
 describe('Captura del pago (cambio C-17)', () => {
   const captura = { id: 3, subida_en: '2026-12-15T23:40:00Z', repetida: false }
 
@@ -384,22 +398,27 @@ describe('Inscripciones', () => {
     ])
   })
 
-  it('exporta el CSV con o sin DNI', async () => {
-    const exportar = vi.spyOn(adminApi, 'exportarCsv').mockResolvedValue(new Blob(['a']))
-    URL.createObjectURL = vi.fn(() => 'blob:csv')
+  it('exporta Excel y PDF, y agrega DNI solo cuando se solicita', async () => {
+    const exportarExcel = vi.spyOn(adminApi, 'exportarExcel').mockResolvedValue(new Blob(['a']))
+    const exportarPdf = vi.spyOn(adminApi, 'exportarPdf').mockResolvedValue(new Blob(['b']))
+    URL.createObjectURL = vi.fn(() => 'blob:reporte')
     URL.revokeObjectURL = vi.fn()
     const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     renderizar()
     await screen.findByText('INS-0007')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }))
     await vi.waitFor(() => expect(clic).toHaveBeenCalledTimes(1))
-    expect(exportar).toHaveBeenLastCalledWith({ pagina: 1 }, false)
+    expect(exportarExcel).toHaveBeenLastCalledWith({ pagina: 1 }, false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }))
+    await vi.waitFor(() => expect(clic).toHaveBeenCalledTimes(2))
+    expect(exportarPdf).toHaveBeenLastCalledWith({ pagina: 1 }, false)
 
     fireEvent.click(screen.getByLabelText('Con DNI'))
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }))
-    await vi.waitFor(() => expect(clic).toHaveBeenCalledTimes(2))
-    expect(exportar).toHaveBeenLastCalledWith({ pagina: 1 }, true)
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }))
+    await vi.waitFor(() => expect(clic).toHaveBeenCalledTimes(3))
+    expect(exportarExcel).toHaveBeenLastCalledWith({ pagina: 1 }, true)
   })
 
   it('registra un pago manual en céntimos', async () => {

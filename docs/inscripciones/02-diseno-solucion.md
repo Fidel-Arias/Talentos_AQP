@@ -183,11 +183,14 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 | `POST /entrenador/cambios-sugeridos` · `PATCH /admin/cambios-sugeridos/{id}` | Entrenador / Admin | Sugerir y resolver cambios de nivel o de franja | RF-19 |
 | `GET/POST/PATCH /admin/catalogo/...` | Admin | Sedes, canchas, niveles, categorías, franjas, horarios y precios | RF-14, RF-15 |
 | `GET/POST /admin/categorias` · `PATCH /admin/categorias/{id}` · `GET/POST /admin/franjas` · `PATCH /admin/franjas/{id}` · `PATCH /admin/horarios/{id}` · `GET /admin/canchas` | Admin | Construido en la Entrega 1: editar nombre, edades y sexo de las categorías, crear franjas y cambiar horas, canchas y estado. Rechaza cruces de cancha y cupos por debajo de los inscritos | RF-14 |
-| `GET /admin/inscripciones?sede&franja&horario&categoria&estado&formato=csv` | Admin | Listado filtrable y exportable (incluye *en revisión*). El CSV no incluye el DNI salvo que se pida, y cada exportación se audita | RF-16 |
+| `GET /admin/inscripciones?sede_id&franja_id&estado&con_captura&incluir_anuladas` | Admin | Listado filtrable: muestra matrícula, pensión y uniforme; oculta las anuladas salvo que se pidan | RF-16 |
+| `GET /admin/inscripciones.xlsx` | Admin | Excel con los mismos filtros del listado, resumen por estado y datos de pago; el DNI se incluye solo si se solicita | RF-16 |
+| `GET /admin/inscripciones.pdf` | Admin | PDF A4 horizontal con los mismos datos y filtros, resumen por estado y DNI opcional | RF-16 |
 | `POST /admin/inscripciones/{id}/pago-yape-directo` | Admin | Confirmar con el número y la fecha de operación del Yape y el monto recibido | RF-11 |
 | `GET /admin/pagos?estado=por_devolver` · `POST /admin/pagos/{id}/devolucion` | Admin | Bandeja de devoluciones y registro de la devolución | RF-17 |
 | `POST /admin/inscripciones/{id}/horario` | Admin | Resolver una inscripción en revisión asignando un horario (`horario_id` y, si cambia, `franja_id`) | RF-21 |
 | `POST /admin/inscripciones/{id}/anulacion` | Admin | Anular con motivo y liberar el cupo | RF-17 |
+| `POST /admin/inscripciones/{id}/archivar` | Admin | Retirar del listado una reserva vencida o duplicada sin pagos ni capturas; conserva la inscripción anulada como historial | RF-16 |
 | `GET/PATCH /admin/periodo` | Admin | Fechas, apertura y duración de la reserva. Si cambia el inicio, mueve el primer día de quien aún no empezó | RF-14 |
 | `GET /admin/ocupacion` | Admin | Ocupación por franja, horario y sede | RF-20 |
 

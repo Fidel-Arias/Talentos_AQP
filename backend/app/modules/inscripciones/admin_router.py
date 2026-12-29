@@ -28,6 +28,7 @@ from app.modules.inscripciones.schemas import (
     PagoManualEntrada,
     PeriodoAdmin,
     PeriodoEntrada,
+    RetiroHistorialEntrada,
     TarifaAdmin,
     TarifaEntrada,
 )
@@ -55,10 +56,13 @@ def listar(
     pagina: Annotated[int, Query(ge=1)] = 1,
     por_pagina: Annotated[int, Query(ge=1, le=100)] = 50,
     con_captura: bool = False,
+    incluir_anuladas: bool = False,
 ) -> PaginaInscripciones:
     """Inscripciones del periodo vigente, filtrables por sede, franja y estado.
     ``con_captura``: con captura del pago subida y sin pago registrado (cambio C-17)."""
-    return admin_service.listar(db, sede_id, franja_id, estado, pagina, por_pagina, con_captura)
+    return admin_service.listar(
+        db, sede_id, franja_id, estado, pagina, por_pagina, con_captura, incluir_anuladas
+    )
 
 
 @router.post("/inscripciones", status_code=201)
@@ -69,25 +73,66 @@ def crear_inscripcion(
     return admin_service.crear_inscripcion_admin(db, admin.usuario_id, datos)
 
 
-@router.get("/inscripciones.csv", response_class=Response)
-def exportar(
+@router.get("/inscripciones.xlsx", response_class=Response)
+def exportar_excel(
     db: DbSession,
     admin: AdminDep,
     sede_id: SedeQ = None,
     franja_id: FranjaQ = None,
     estado: EstadoQ = None,
+    con_captura: bool = False,
+    incluir_anuladas: bool = False,
     incluir_dni: bool = False,
 ) -> Response:
-    """Los mismos filtros del listado. Sin DNI salvo ``incluir_dni=true`` (RF-16)."""
-    contenido = admin_service.exportar_csv(
-        db, admin.usuario_id, sede_id, franja_id, estado, incluir_dni
+    """Excel con los mismos filtros; el DNI se incluye solo si se pide (RF-16)."""
+    contenido = admin_service.exportar_excel(
+        db,
+        admin.usuario_id,
+        sede_id,
+        franja_id,
+        estado,
+        con_captura,
+        incluir_anuladas,
+        incluir_dni,
     )
     return Response(
         content=contenido,
-        media_type="text/csv; charset=utf-8",
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={
-            "Content-Disposition": f'attachment; filename="inscripciones-{hoy_en_lima()}.csv"',
+            "Content-Disposition": f'attachment; filename="inscripciones-{hoy_en_lima()}.xlsx"',
             "Cache-Control": "no-store",  # datos personales
+        },
+    )
+
+
+@router.get("/inscripciones.pdf", response_class=Response)
+def exportar_pdf(
+    db: DbSession,
+    admin: AdminDep,
+    sede_id: SedeQ = None,
+    franja_id: FranjaQ = None,
+    estado: EstadoQ = None,
+    con_captura: bool = False,
+    incluir_anuladas: bool = False,
+    incluir_dni: bool = False,
+) -> Response:
+    """PDF A4 horizontal con los mismos filtros y datos que el Excel (RF-16)."""
+    contenido = admin_service.exportar_pdf(
+        db,
+        admin.usuario_id,
+        sede_id,
+        franja_id,
+        estado,
+        con_captura,
+        incluir_anuladas,
+        incluir_dni,
+    )
+    return Response(
+        content=contenido,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="inscripciones-{hoy_en_lima()}.pdf"',
+            "Cache-Control": "no-store",
         },
     )
 
@@ -122,6 +167,14 @@ def pago_manual(
 def anulacion(inscripcion_id: int, datos: AnulacionEntrada, db: DbSession) -> InscripcionAdmin:
     """Anula con motivo obligatorio y libera el cupo."""
     return admin_service.anular(db, inscripcion_id, datos)
+
+
+@router.post("/inscripciones/{inscripcion_id}/archivar")
+def archivar(
+    inscripcion_id: int, datos: RetiroHistorialEntrada, admin: AdminDep, db: DbSession
+) -> InscripcionAdmin:
+    """Retira una reserva sin pago/captura del listado habitual, sin borrar evidencia."""
+    return admin_service.archivar(db, admin.usuario_id, inscripcion_id, datos)
 
 
 @router.post("/inscripciones/{inscripcion_id}/horario")
