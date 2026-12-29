@@ -27,14 +27,25 @@ describe('API admin', () => {
     ])
   })
 
-  it('exporta el CSV sin la página y con DNI solo si se pide', async () => {
+  it('exporta Excel y PDF con filtros y DNI solo si se pide', async () => {
     const fetch = responder()
-    await adminApi.exportarCsv({ franja_id: 3, pagina: 4 }, false)
-    expect(llamada(fetch)[1]).toBe('/api/v1/inscripciones/admin/inscripciones.csv?franja_id=3')
+    await adminApi.exportarExcel(
+      { franja_id: 3, con_captura: true, incluir_anuladas: true, pagina: 4 },
+      false,
+    )
+    expect(llamada(fetch)[1]).toBe(
+      '/api/v1/inscripciones/admin/inscripciones.xlsx?franja_id=3&con_captura=true&incluir_anuladas=true',
+    )
 
     const otro = responder()
-    await adminApi.exportarCsv({}, true)
-    expect(llamada(otro)[1]).toBe('/api/v1/inscripciones/admin/inscripciones.csv?incluir_dni=true')
+    await adminApi.exportarExcel({}, true)
+    expect(llamada(otro)[1]).toBe('/api/v1/inscripciones/admin/inscripciones.xlsx?incluir_dni=true')
+
+    const pdf = responder()
+    await adminApi.exportarPdf({ estado: 'vencida', incluir_anuladas: true }, false)
+    expect(llamada(pdf)[1]).toBe(
+      '/api/v1/inscripciones/admin/inscripciones.pdf?estado=vencida&incluir_anuladas=true',
+    )
   })
 
   it('acciones sobre la inscripción, tarifas y franjas', async () => {

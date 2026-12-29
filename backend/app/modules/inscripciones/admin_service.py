@@ -5,8 +5,6 @@ que ocupan o liberan cupo siguen el orden de bloqueo franja → horario → insc
 (diseño de datos §4.4).
 """
 
-import csv
-import io
 import logging
 import secrets
 from collections.abc import Mapping
@@ -41,6 +39,13 @@ from app.modules.inscripciones.models import (
     Tarifa,
 )
 from app.modules.inscripciones.models.enums import EstadoInscripcion, EstadoPago
+from app.modules.inscripciones.reporte_admin import (
+    ZONA_LIMA,
+    DatosReporte,
+    FilaReporte,
+    generar_reporte_excel,
+    generar_reporte_pdf,
+)
 from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     ApoderadoAdmin,
@@ -60,6 +65,7 @@ from app.modules.inscripciones.schemas import (
     PaginaInscripciones,
     PagoAdmin,
     PagoManualEntrada,
+    RetiroHistorialEntrada,
     TarifaAdmin,
     TarifaEntrada,
 )
@@ -104,7 +110,7 @@ CON_HORARIO_ASIGNABLE = (
 )
 
 
-# --- Listado y CSV ------------------------------------------------------------------------
+# --- Listado y reportes -------------------------------------------------------------------
 
 
 def _filtro(
@@ -114,6 +120,7 @@ def _filtro(
     estado: EstadoInscripcion | None,
     inscripcion_id: int | None = None,
     con_captura: bool = False,
+    incluir_anuladas: bool = True,
 ) -> repository.FiltroInscripciones | None:
     """Inscripciones del periodo vigente. None si todavía no hay periodo."""
     periodo = repository.periodo_vigente(db)
@@ -126,6 +133,7 @@ def _filtro(
         franja_id=franja_id,
         estado=estado,
         con_captura=con_captura,
+        incluir_anuladas=incluir_anuladas,
     )
 
 
@@ -170,8 +178,16 @@ def listar(
     pagina: int,
     por_pagina: int,
     con_captura: bool = False,
+    incluir_anuladas: bool = False,
 ) -> PaginaInscripciones:
-    filtro = _filtro(db, sede_id, franja_id, estado, con_captura=con_captura)
+    filtro = _filtro(
+        db,
+        sede_id,
+        franja_id,
+        estado,
+        con_captura=con_captura,
+        incluir_anuladas=incluir_anuladas,
+    )
     if filtro is None:
         return PaginaInscripciones(items=[], total=0, pagina=pagina, por_pagina=por_pagina)
     detalles = repository.buscar_inscripciones(
@@ -200,15 +216,8 @@ def obtener(db: Session, inscripcion_id: int) -> InscripcionAdmin:
     return _admin(db, detalles)[0]
 
 
-def _celda(valor: object) -> str:
-    """Evita la inyección de fórmulas al abrir el CSV en Excel (los nombres los escriben
-    los apoderados): una celda que empieza con = + - @ se toma como texto."""
-    texto = "" if valor is None else str(valor)
-    return f"'{texto}" if texto[:1] in ("=", "+", "-", "@", "\t", "\r") else texto
-
-
-# Textos del CSV: la secretaria lo abre en Excel, no debe ver los códigos internos.
-_ESTADOS_CSV = {
+# Textos de los reportes: no se exponen los códigos internos.
+_ESTADOS_REPORTE = {
     EstadoInscripcion.PENDIENTE_PAGO: "Falta pagar",
     EstadoInscripcion.PENDIENTE_EXAMEN: "Pagado, falta examen",
     EstadoInscripcion.MATRICULADA: "Matriculado",
@@ -216,7 +225,7 @@ _ESTADOS_CSV = {
     EstadoInscripcion.EN_REVISION: "En revisión",
     EstadoInscripcion.ANULADA: "Anulada",
 }
-_ESTADOS_PAGO_CSV = {
+_ESTADOS_PAGO_REPORTE = {
     EstadoPago.PENDIENTE: "Pendiente",
     EstadoPago.APROBADO: "Aprobado",
     EstadoPago.RECHAZADO: "Rechazado",
@@ -225,68 +234,137 @@ _ESTADOS_PAGO_CSV = {
 }
 
 
-def _texto_csv(textos: Mapping[Any, str], valor: str | None) -> str | None:
+def _texto_reporte(textos: Mapping[Any, str], valor: str | None) -> str | None:
     return None if valor is None else textos.get(valor, valor)
 
 
-def exportar_csv(
+def _datos_reporte(
     db: Session,
     admin_id: int,
     sede_id: int | None,
     franja_id: int | None,
     estado: EstadoInscripcion | None,
+    con_captura: bool,
+    incluir_anuladas: bool,
     incluir_dni: bool,
-) -> str:
-    """CSV con los mismos filtros del listado. El DNI solo si se pide (RF-16)."""
-    filtro = _filtro(db, sede_id, franja_id, estado)
+) -> DatosReporte:
+    """Datos comunes del Excel y PDF: filtros idénticos y DNI solo si se solicita."""
+    filtro = _filtro(
+        db,
+        sede_id,
+        franja_id,
+        estado,
+        con_captura=con_captura,
+        incluir_anuladas=incluir_anuladas,
+    )
     detalles = repository.buscar_inscripciones(db, filtro) if filtro else []
-    filas = _admin(db, detalles)
+    inscripciones = _admin(db, detalles)
     dnis = {d.inscripcion.id: d.alumno.dni for d in detalles}
-    # Sin tabla de auditoría en la Entrega 1: al menos queda en el log quién exportó.
     logger.info(
-        "Exportación CSV de inscripciones: admin=%s incluir_dni=%s filas=%s",
+        "Exportación de inscripciones: admin=%s incluir_dni=%s filas=%s",
         admin_id,
         incluir_dni,
-        len(filas),
+        len(inscripciones),
+    )
+    reporte = []
+    for item in inscripciones:
+        pension = _texto_reporte(TEXTO_PLAN, item.plan) or ""
+        conceptos = ["Matrícula", f"Pensión {pension.lower()}"]
+        if item.monto_uniforme_centimos:
+            conceptos.append("Uniforme")
+        reporte.append(
+            FilaReporte(
+                codigo=item.codigo,
+                alumno=f"{item.alumno.nombres} {item.alumno.apellidos}",
+                dni=dnis.get(item.id) if incluir_dni else None,
+                apoderado=f"{item.apoderado.nombres} {item.apoderado.apellidos}",
+                telefono=item.apoderado.telefono,
+                correo=item.apoderado.correo,
+                sede=item.sede,
+                categoria=item.categoria,
+                horario=f"{item.hora_inicio}–{item.hora_fin}",
+                nivel=item.nivel,
+                dias=item.dias,
+                estado=_texto_reporte(_ESTADOS_REPORTE, item.estado) or "",
+                conceptos=" + ".join(conceptos),
+                plan=pension,
+                uniforme=(
+                    formato_soles(item.monto_uniforme_centimos)
+                    if item.monto_uniforme_centimos
+                    else None
+                ),
+                talla=item.talla_uniforme,
+                total=formato_soles(item.monto_total_centimos),
+                total_centimos=item.monto_total_centimos,
+                medio_pago=_texto_reporte(TEXTO_MEDIO, item.pago.medio) if item.pago else None,
+                estado_pago=(
+                    _texto_reporte(_ESTADOS_PAGO_REPORTE, item.pago.estado) if item.pago else None
+                ),
+                numero_operacion=item.pago.numero_operacion if item.pago else None,
+                fecha_operacion=(
+                    item.pago.fecha_operacion.isoformat()
+                    if item.pago and item.pago.fecha_operacion
+                    else None
+                ),
+            )
+        )
+    periodo = repository.periodo_vigente(db)
+    return DatosReporte(
+        filas=reporte,
+        incluir_dni=incluir_dni,
+        periodo=periodo.nombre if periodo else "",
+        fecha_emision=repository.ahora(db).astimezone(ZONA_LIMA),
     )
 
-    salida = io.StringIO()
-    escritor = csv.writer(salida)
-    encabezado = ["Código", "Alumno"]
-    if incluir_dni:
-        encabezado.append("DNI")
-    encabezado += [
-        "Apoderado", "Teléfono", "Correo", "Sede", "Categoría", "Horario", "Nivel", "Días",
-        "Estado", "Plan", "Uniforme", "Talla", "Total", "Medio de pago", "Estado del pago",
-        "N.º de operación", "Fecha de operación",
-    ]  # fmt: skip
-    escritor.writerow(encabezado)
-    for i in filas:
-        fila: list[object] = [i.codigo, f"{i.alumno.nombres} {i.alumno.apellidos}"]
-        if incluir_dni:
-            fila.append(dnis.get(i.id))
-        fila += [
-            f"{i.apoderado.nombres} {i.apoderado.apellidos}",
-            i.apoderado.telefono,
-            i.apoderado.correo,
-            i.sede,
-            i.categoria,
-            f"{i.hora_inicio}–{i.hora_fin}",
-            i.nivel,
-            i.dias,
-            _texto_csv(_ESTADOS_CSV, i.estado),
-            _texto_csv(TEXTO_PLAN, i.plan),
-            formato_soles(i.monto_uniforme_centimos) if i.monto_uniforme_centimos else None,
-            i.talla_uniforme,
-            formato_soles(i.monto_total_centimos),
-            _texto_csv(TEXTO_MEDIO, i.pago.medio) if i.pago else None,
-            _texto_csv(_ESTADOS_PAGO_CSV, i.pago.estado) if i.pago else None,
-            i.pago.numero_operacion if i.pago else None,
-            i.pago.fecha_operacion.isoformat() if i.pago and i.pago.fecha_operacion else None,
-        ]
-        escritor.writerow([_celda(valor) for valor in fila])
-    # BOM: Excel reconoce las tildes y la ñ al abrir el archivo con doble clic.
-    return "﻿" + salida.getvalue()
+
+def exportar_excel(
+    db: Session,
+    admin_id: int,
+    sede_id: int | None,
+    franja_id: int | None,
+    estado: EstadoInscripcion | None,
+    con_captura: bool,
+    incluir_anuladas: bool,
+    incluir_dni: bool,
+) -> bytes:
+    """Libro XLSX filtrado, con resumen por estado y DNI opcional (RF-16)."""
+    return generar_reporte_excel(
+        _datos_reporte(
+            db,
+            admin_id,
+            sede_id,
+            franja_id,
+            estado,
+            con_captura,
+            incluir_anuladas,
+            incluir_dni,
+        )
+    )
+
+
+def exportar_pdf(
+    db: Session,
+    admin_id: int,
+    sede_id: int | None,
+    franja_id: int | None,
+    estado: EstadoInscripcion | None,
+    con_captura: bool,
+    incluir_anuladas: bool,
+    incluir_dni: bool,
+) -> bytes:
+    """PDF A4 horizontal con el mismo listado y filtros del Excel (RF-16)."""
+    return generar_reporte_pdf(
+        _datos_reporte(
+            db,
+            admin_id,
+            sede_id,
+            franja_id,
+            estado,
+            con_captura,
+            incluir_anuladas,
+            incluir_dni,
+        )
+    )
 
 
 # --- Acciones sobre una inscripción ---------------------------------------------------------
@@ -364,6 +442,31 @@ def anular(db: Session, inscripcion_id: int, datos: AnulacionEntrada) -> Inscrip
     inscripcion.motivo_anulacion = datos.motivo
     db.flush()
     return obtener(db, inscripcion.id)
+
+
+def archivar(
+    db: Session, admin_id: int, inscripcion_id: int, datos: RetiroHistorialEntrada
+) -> InscripcionAdmin:
+    """Retira una reserva impaga del listado normal conservando su registro de auditoría."""
+    inscripcion = inscripciones_service.bloquear(db, inscripcion_id)
+    estado = estado_efectivo(db, inscripcion)
+    if datos.motivo == "reserva_vencida" and estado is not EstadoInscripcion.VENCIDA:
+        raise EstadoNoPermite("Solo se pueden retirar reservas vencidas por ese motivo.")
+    if datos.motivo == "matricula_duplicada" and estado is not EstadoInscripcion.PENDIENTE_PAGO:
+        raise EstadoNoPermite("Solo se pueden retirar reservas pendientes o vencidas.")
+    if repository.tiene_pagos_o_capturas(db, inscripcion_id):
+        raise EstadoNoPermite("No se puede retirar una inscripción con pagos o capturas asociados.")
+    inscripcion.estado = EstadoInscripcion.ANULADA
+    inscripcion.motivo_anulacion = (
+        "Reserva vencida retirada del historial"
+        if datos.motivo == "reserva_vencida"
+        else "Matrícula duplicada retirada del historial"
+    )
+    logger.info(
+        "Inscripción retirada del historial: admin=%s inscripcion=%s", admin_id, inscripcion_id
+    )
+    db.flush()
+    return obtener(db, inscripcion_id)
 
 
 def asignar_horario(db: Session, inscripcion_id: int, datos: HorarioEntrada) -> InscripcionAdmin:
