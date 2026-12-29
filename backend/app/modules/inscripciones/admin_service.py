@@ -65,6 +65,7 @@ from app.modules.inscripciones.schemas import (
     PaginaInscripciones,
     PagoAdmin,
     PagoManualEntrada,
+    RetiroHistorialEntrada,
     TarifaAdmin,
     TarifaEntrada,
 )
@@ -119,6 +120,7 @@ def _filtro(
     estado: EstadoInscripcion | None,
     inscripcion_id: int | None = None,
     con_captura: bool = False,
+    incluir_anuladas: bool = True,
 ) -> repository.FiltroInscripciones | None:
     """Inscripciones del periodo vigente. None si todavía no hay periodo."""
     periodo = repository.periodo_vigente(db)
@@ -131,6 +133,7 @@ def _filtro(
         franja_id=franja_id,
         estado=estado,
         con_captura=con_captura,
+        incluir_anuladas=incluir_anuladas,
     )
 
 
@@ -175,8 +178,16 @@ def listar(
     pagina: int,
     por_pagina: int,
     con_captura: bool = False,
+    incluir_anuladas: bool = False,
 ) -> PaginaInscripciones:
-    filtro = _filtro(db, sede_id, franja_id, estado, con_captura=con_captura)
+    filtro = _filtro(
+        db,
+        sede_id,
+        franja_id,
+        estado,
+        con_captura=con_captura,
+        incluir_anuladas=incluir_anuladas,
+    )
     if filtro is None:
         return PaginaInscripciones(items=[], total=0, pagina=pagina, por_pagina=por_pagina)
     detalles = repository.buscar_inscripciones(
@@ -233,10 +244,19 @@ def _datos_reporte(
     sede_id: int | None,
     franja_id: int | None,
     estado: EstadoInscripcion | None,
+    con_captura: bool,
+    incluir_anuladas: bool,
     incluir_dni: bool,
 ) -> DatosReporte:
     """Datos comunes del Excel y PDF: filtros idénticos y DNI solo si se solicita."""
-    filtro = _filtro(db, sede_id, franja_id, estado)
+    filtro = _filtro(
+        db,
+        sede_id,
+        franja_id,
+        estado,
+        con_captura=con_captura,
+        incluir_anuladas=incluir_anuladas,
+    )
     detalles = repository.buscar_inscripciones(db, filtro) if filtro else []
     inscripciones = _admin(db, detalles)
     dnis = {d.inscripcion.id: d.alumno.dni for d in detalles}
@@ -303,11 +323,22 @@ def exportar_excel(
     sede_id: int | None,
     franja_id: int | None,
     estado: EstadoInscripcion | None,
+    con_captura: bool,
+    incluir_anuladas: bool,
     incluir_dni: bool,
 ) -> bytes:
     """Libro XLSX filtrado, con resumen por estado y DNI opcional (RF-16)."""
     return generar_reporte_excel(
-        _datos_reporte(db, admin_id, sede_id, franja_id, estado, incluir_dni)
+        _datos_reporte(
+            db,
+            admin_id,
+            sede_id,
+            franja_id,
+            estado,
+            con_captura,
+            incluir_anuladas,
+            incluir_dni,
+        )
     )
 
 
@@ -317,11 +348,22 @@ def exportar_pdf(
     sede_id: int | None,
     franja_id: int | None,
     estado: EstadoInscripcion | None,
+    con_captura: bool,
+    incluir_anuladas: bool,
     incluir_dni: bool,
 ) -> bytes:
     """PDF A4 horizontal con el mismo listado y filtros del Excel (RF-16)."""
     return generar_reporte_pdf(
-        _datos_reporte(db, admin_id, sede_id, franja_id, estado, incluir_dni)
+        _datos_reporte(
+            db,
+            admin_id,
+            sede_id,
+            franja_id,
+            estado,
+            con_captura,
+            incluir_anuladas,
+            incluir_dni,
+        )
     )
 
 
@@ -400,6 +442,31 @@ def anular(db: Session, inscripcion_id: int, datos: AnulacionEntrada) -> Inscrip
     inscripcion.motivo_anulacion = datos.motivo
     db.flush()
     return obtener(db, inscripcion.id)
+
+
+def archivar(
+    db: Session, admin_id: int, inscripcion_id: int, datos: RetiroHistorialEntrada
+) -> InscripcionAdmin:
+    """Retira una reserva impaga del listado normal conservando su registro de auditoría."""
+    inscripcion = inscripciones_service.bloquear(db, inscripcion_id)
+    estado = estado_efectivo(db, inscripcion)
+    if datos.motivo == "reserva_vencida" and estado is not EstadoInscripcion.VENCIDA:
+        raise EstadoNoPermite("Solo se pueden retirar reservas vencidas por ese motivo.")
+    if datos.motivo == "matricula_duplicada" and estado is not EstadoInscripcion.PENDIENTE_PAGO:
+        raise EstadoNoPermite("Solo se pueden retirar reservas pendientes o vencidas.")
+    if repository.tiene_pagos_o_capturas(db, inscripcion_id):
+        raise EstadoNoPermite("No se puede retirar una inscripción con pagos o capturas asociados.")
+    inscripcion.estado = EstadoInscripcion.ANULADA
+    inscripcion.motivo_anulacion = (
+        "Reserva vencida retirada del historial"
+        if datos.motivo == "reserva_vencida"
+        else "Matrícula duplicada retirada del historial"
+    )
+    logger.info(
+        "Inscripción retirada del historial: admin=%s inscripcion=%s", admin_id, inscripcion_id
+    )
+    db.flush()
+    return obtener(db, inscripcion_id)
 
 
 def asignar_horario(db: Session, inscripcion_id: int, datos: HorarioEntrada) -> InscripcionAdmin:

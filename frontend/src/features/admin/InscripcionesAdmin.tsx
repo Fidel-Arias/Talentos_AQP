@@ -1,9 +1,15 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { guardarArchivo } from '../../lib/archivos'
 import { formatoSoles, hoyEnLima, rangoHoras } from '../../lib/formato'
-import { textoEstado } from '../inscripciones/estados'
 import type { EstadoInscripcion } from '../inscripciones/tipos'
-import { adminApi, ESTADOS, TEXTO_MEDIO, useFranjasAdmin, useInscripcionesAdmin } from './api'
+import {
+  adminApi,
+  ESTADOS,
+  TEXTO_MEDIO,
+  useArchivar,
+  useFranjasAdmin,
+  useInscripcionesAdmin,
+} from './api'
 import DetalleInscripcion from './DetalleInscripcion'
 import NuevaInscripcionAdmin from './NuevaInscripcionAdmin'
 import { mensajeError } from './errores'
@@ -22,6 +28,19 @@ function Pago({ inscripcion }: { inscripcion: InscripcionAdmin }) {
   )
 }
 
+function conceptosPago(inscripcion: InscripcionAdmin): string {
+  const pension = {
+    mensual: 'Pensión mensual',
+    semestral: 'Pensión semestral',
+    anual: 'Pensión anual',
+  }[inscripcion.plan]
+  return [
+    'Matrícula',
+    pension,
+    ...(inscripcion.monto_uniforme_centimos > 0 ? ['Uniforme'] : []),
+  ].join(' + ')
+}
+
 /** Los filtros los guarda el panel: el aviso de capturas de la cabecera también los cambia. */
 export default function InscripcionesAdmin({
   filtros,
@@ -35,6 +54,7 @@ export default function InscripcionesAdmin({
   const [exportando, setExportando] = useState<'excel' | 'pdf' | null>(null)
   const [errorExportar, setErrorExportar] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState(false)
+  const archivar = useArchivar()
   const { data, isPending, isError, error, refetch } = useInscripcionesAdmin(filtros)
   const { data: franjas = [] } = useFranjasAdmin()
 
@@ -149,6 +169,14 @@ export default function InscripcionesAdmin({
           />
           Con captura sin registrar
         </label>
+        <label className="casilla">
+          <input
+            type="checkbox"
+            checked={Boolean(filtros.incluir_anuladas)}
+            onChange={(e) => filtrar({ incluir_anuladas: e.target.checked || undefined })}
+          />
+          Mostrar retiradas
+        </label>
         <div className="exportar">
           <label className="casilla">
             <input
@@ -181,6 +209,11 @@ export default function InscripcionesAdmin({
           {errorExportar}
         </p>
       )}
+      {archivar.isError && (
+        <p role="alert" className="error">
+          {mensajeError(archivar.error)}
+        </p>
+      )}
 
       {isPending && <p role="status">Cargando…</p>}
       {isError && (
@@ -203,7 +236,7 @@ export default function InscripcionesAdmin({
                   <th>Apoderado</th>
                   <th>Sede y franja</th>
                   <th>Nivel</th>
-                  <th>Estado</th>
+                  <th>Pagando</th>
                   <th>Pago</th>
                   <th>Total</th>
                   <th>
@@ -226,8 +259,9 @@ export default function InscripcionesAdmin({
                       {i.sede} · {rangoHoras(i.hora_inicio, i.hora_fin)}
                     </td>
                     <td>{i.nivel ?? '—'}</td>
+                    <td>{conceptosPago(i)}</td>
                     <td>
-                      {textoEstado(i)}
+                      <Pago inscripcion={i} />
                       {i.capturas.length > 0 && !i.pago && (
                         <>
                           <br />
@@ -241,9 +275,6 @@ export default function InscripcionesAdmin({
                         </>
                       )}
                     </td>
-                    <td>
-                      <Pago inscripcion={i} />
-                    </td>
                     <td>{formatoSoles(i.monto_total_centimos)}</td>
                     <td>
                       <button
@@ -254,6 +285,34 @@ export default function InscripcionesAdmin({
                       >
                         {i.id === seleccionada ? 'Cerrar' : 'Ver'}
                       </button>
+                      {(i.estado === 'pendiente_pago' || i.estado === 'vencida') &&
+                        !i.pago &&
+                        i.pagos_por_devolver.length === 0 &&
+                        i.capturas.length === 0 && (
+                          <button
+                            type="button"
+                            className="enlace"
+                            disabled={archivar.isPending}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `¿Quitar ${i.codigo} del historial habitual? El registro se conservará como anulado.`,
+                                )
+                              ) {
+                                archivar.mutate({
+                                  id: i.id,
+                                  motivo:
+                                    i.estado === 'vencida'
+                                      ? 'reserva_vencida'
+                                      : 'matricula_duplicada',
+                                })
+                              }
+                            }}
+                            aria-label={`Quitar ${i.codigo} del historial`}
+                          >
+                            Quitar
+                          </button>
+                        )}
                     </td>
                   </tr>
                 ))}

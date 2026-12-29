@@ -28,6 +28,7 @@ from app.modules.inscripciones.schemas import (
     PagoManualEntrada,
     PeriodoAdmin,
     PeriodoEntrada,
+    RetiroHistorialEntrada,
     TarifaAdmin,
     TarifaEntrada,
 )
@@ -55,10 +56,13 @@ def listar(
     pagina: Annotated[int, Query(ge=1)] = 1,
     por_pagina: Annotated[int, Query(ge=1, le=100)] = 50,
     con_captura: bool = False,
+    incluir_anuladas: bool = False,
 ) -> PaginaInscripciones:
     """Inscripciones del periodo vigente, filtrables por sede, franja y estado.
     ``con_captura``: con captura del pago subida y sin pago registrado (cambio C-17)."""
-    return admin_service.listar(db, sede_id, franja_id, estado, pagina, por_pagina, con_captura)
+    return admin_service.listar(
+        db, sede_id, franja_id, estado, pagina, por_pagina, con_captura, incluir_anuladas
+    )
 
 
 @router.post("/inscripciones", status_code=201)
@@ -76,11 +80,20 @@ def exportar_excel(
     sede_id: SedeQ = None,
     franja_id: FranjaQ = None,
     estado: EstadoQ = None,
+    con_captura: bool = False,
+    incluir_anuladas: bool = False,
     incluir_dni: bool = False,
 ) -> Response:
     """Excel con los mismos filtros; el DNI se incluye solo si se pide (RF-16)."""
     contenido = admin_service.exportar_excel(
-        db, admin.usuario_id, sede_id, franja_id, estado, incluir_dni
+        db,
+        admin.usuario_id,
+        sede_id,
+        franja_id,
+        estado,
+        con_captura,
+        incluir_anuladas,
+        incluir_dni,
     )
     return Response(
         content=contenido,
@@ -99,11 +112,20 @@ def exportar_pdf(
     sede_id: SedeQ = None,
     franja_id: FranjaQ = None,
     estado: EstadoQ = None,
+    con_captura: bool = False,
+    incluir_anuladas: bool = False,
     incluir_dni: bool = False,
 ) -> Response:
     """PDF A4 horizontal con los mismos filtros y datos que el Excel (RF-16)."""
     contenido = admin_service.exportar_pdf(
-        db, admin.usuario_id, sede_id, franja_id, estado, incluir_dni
+        db,
+        admin.usuario_id,
+        sede_id,
+        franja_id,
+        estado,
+        con_captura,
+        incluir_anuladas,
+        incluir_dni,
     )
     return Response(
         content=contenido,
@@ -145,6 +167,14 @@ def pago_manual(
 def anulacion(inscripcion_id: int, datos: AnulacionEntrada, db: DbSession) -> InscripcionAdmin:
     """Anula con motivo obligatorio y libera el cupo."""
     return admin_service.anular(db, inscripcion_id, datos)
+
+
+@router.post("/inscripciones/{inscripcion_id}/archivar")
+def archivar(
+    inscripcion_id: int, datos: RetiroHistorialEntrada, admin: AdminDep, db: DbSession
+) -> InscripcionAdmin:
+    """Retira una reserva sin pago/captura del listado habitual, sin borrar evidencia."""
+    return admin_service.archivar(db, admin.usuario_id, inscripcion_id, datos)
 
 
 @router.post("/inscripciones/{inscripcion_id}/horario")

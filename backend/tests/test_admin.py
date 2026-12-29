@@ -68,8 +68,8 @@ def _rutas_admin() -> list[tuple[str, str]]:
 
 
 def test_hay_rutas_admin() -> None:
-    # + captura, contador de capturas y los dos reportes (RF-16)
-    assert len(_rutas_admin()) == 22
+    # Incluye archivo de historial, captura, contador de capturas y reportes Excel/PDF.
+    assert len(_rutas_admin()) == 23
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), _rutas_admin())
@@ -134,6 +134,55 @@ def test_listado_con_filtros(client: TestClient, admin: tuple[int, Cabecera]) ->
 def test_listado_sin_periodo(client: TestClient, admin: tuple[int, Cabecera]) -> None:
     pagina = client.get(f"{ADMIN}/inscripciones", headers=admin[1]).json()
     assert (pagina["total"], pagina["items"]) == (0, [])
+
+
+@pytest.mark.usefixtures("periodo")
+def test_archivar_reserva_vencida_la_oculta_y_conserva_el_registro(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    inscripcion = _inscribir(client)
+    h.vencer(inscripcion["id"])
+
+    respuesta = client.post(
+        f"{ADMIN}/inscripciones/{inscripcion['id']}/archivar",
+        json={"motivo": "reserva_vencida"},
+        headers=admin[1],
+    )
+
+    assert respuesta.status_code == 200, respuesta.json()
+    assert respuesta.json()["estado"] == "anulada"
+    normal = client.get(f"{ADMIN}/inscripciones", headers=admin[1]).json()
+    archivadas = client.get(
+        f"{ADMIN}/inscripciones", params={"incluir_anuladas": True}, headers=admin[1]
+    ).json()
+    assert normal["items"] == []
+    assert [item["id"] for item in archivadas["items"]] == [inscripcion["id"]]
+
+
+@pytest.mark.usefixtures("periodo")
+def test_no_archiva_inscripcion_con_pago_rechazado_en_historial(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    inscripcion = _inscribir(client)
+    with SessionLocal() as db:
+        db.add(
+            Pago(
+                inscripcion_id=inscripcion["id"],
+                medio="yape_pasarela",
+                monto_centimos=21000,
+                estado="rechazado",
+            )
+        )
+        db.commit()
+
+    respuesta = client.post(
+        f"{ADMIN}/inscripciones/{inscripcion['id']}/archivar",
+        json={"motivo": "matricula_duplicada"},
+        headers=admin[1],
+    )
+
+    assert respuesta.status_code == 409
+    assert respuesta.json()["codigo"] == "ESTADO_NO_PERMITE"
 
 
 # --- Pago manual --------------------------------------------------------------------------
@@ -388,6 +437,31 @@ def test_excel_sin_dni_por_defecto(client: TestClient, admin: tuple[int, Cabecer
         contenido_dni = libro.read("xl/worksheets/sheet1.xml").decode("utf-8")
     assert "DNI" in contenido_dni
     assert "71234512" in contenido_dni
+
+
+@pytest.mark.usefixtures("periodo")
+def test_reportes_respetan_si_se_incluyen_inscripciones_anuladas(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    inscripcion = _inscribir(client)
+    archivada = client.post(
+        f"{ADMIN}/inscripciones/{inscripcion['id']}/archivar",
+        json={"motivo": "matricula_duplicada"},
+        headers=admin[1],
+    )
+    assert archivada.status_code == 200
+
+    excel = client.get(f"{ADMIN}/inscripciones.xlsx", headers=admin[1])
+    with zipfile.ZipFile(io.BytesIO(excel.content)) as libro:
+        hoja_excel = libro.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    assert inscripcion["codigo"] not in hoja_excel
+
+    pdf = client.get(
+        f"{ADMIN}/inscripciones.pdf",
+        params={"incluir_anuladas": "true"},
+        headers=admin[1],
+    )
+    assert inscripcion["codigo"] in PdfReader(io.BytesIO(pdf.content)).pages[0].extract_text()
 
 
 @pytest.mark.usefixtures("periodo")

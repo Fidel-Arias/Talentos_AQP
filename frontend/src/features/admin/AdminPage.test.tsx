@@ -216,6 +216,20 @@ describe('Pagos por devolver (VG-9)', () => {
   })
 })
 
+describe('Conceptos de pago en el listado administrativo', () => {
+  it('muestra matrícula, pensión y uniforme en lugar del estado de inscripción', async () => {
+    listar.mockResolvedValue(
+      pagina([inscripcion({ monto_uniforme_centimos: 6500, monto_total_centimos: 26500 })]),
+    )
+
+    renderizar()
+
+    const fila = await screen.findByRole('row', { name: /INS-0007/ })
+    expect(within(fila).getByText('Matrícula + Pensión mensual + Uniforme')).toBeInTheDocument()
+    expect(within(fila).queryByText('Falta pagar')).toBeNull()
+  })
+})
+
 describe('Captura del pago (cambio C-17)', () => {
   const captura = { id: 3, subida_en: '2026-12-15T23:40:00Z', repetida: false }
 
