@@ -279,9 +279,7 @@ def _celda_excel(columna: int, fila: int, valor: object, estilo: int = 0) -> str
     )
 
 
-def _hoja_excel(
-    filas: list[list[object]], anchos: list[int], *, filtro: bool = False
-) -> str:
+def _hoja_excel(filas: list[list[object]], anchos: list[int], *, filtro: bool = False) -> str:
     filas_xml = []
     for numero, valores in enumerate(filas, start=1):
         celdas = "".join(
@@ -305,9 +303,9 @@ def _hoja_excel(
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
         '<sheetViews><sheetView workbookViewId="0">'
         '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
-        '</sheetView></sheetViews>'
-        f'<cols>{columnas}</cols><sheetData>{"".join(filas_xml)}</sheetData>{auto_filtro}'
-        '</worksheet>'
+        "</sheetView></sheetViews>"
+        f"<cols>{columnas}</cols><sheetData>{''.join(filas_xml)}</sheetData>{auto_filtro}"
+        "</worksheet>"
     )
 
 
@@ -394,7 +392,7 @@ def generar_reporte_excel(datos: DatosReporte) -> bytes:
         'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
         '<Override PartName="/xl/styles.xml" ContentType="'
         'application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-        '</Types>'
+        "</Types>"
     )
     raiz_relaciones = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -402,7 +400,7 @@ def generar_reporte_excel(datos: DatosReporte) -> bytes:
         '<Relationship Id="rId1" '
         'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
         'Target="xl/workbook.xml"/>'
-        '</Relationships>'
+        "</Relationships>"
     )
     libro = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -423,7 +421,7 @@ def generar_reporte_excel(datos: DatosReporte) -> bytes:
         '<Relationship Id="rId3" '
         'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
         'Target="styles.xml"/>'
-        '</Relationships>'
+        "</Relationships>"
     )
     estilos = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -443,7 +441,7 @@ def generar_reporte_excel(datos: DatosReporte) -> bytes:
         '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" '
         'applyNumberFormat="1"/></cellXfs>'
         '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
-        '</styleSheet>'
+        "</styleSheet>"
     )
     with ZipFile(salida, "w", ZIP_DEFLATED) as libro_xlsx:
         libro_xlsx.writestr("[Content_Types].xml", contenido_tipos)

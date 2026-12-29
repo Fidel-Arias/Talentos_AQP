@@ -517,6 +517,7 @@ def test_pdf_reporte_con_formato(client: TestClient, admin: tuple[int, Cabecera]
     )
     assert "71234514" in PdfReader(io.BytesIO(con_dni.content)).pages[0].extract_text()
 
+
 # --- Uniforme ----------------------------------------------------------------------------
 
 
