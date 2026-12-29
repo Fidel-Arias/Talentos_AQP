@@ -384,22 +384,27 @@ describe('Inscripciones', () => {
     ])
   })
 
-  it('exporta el CSV con o sin DNI', async () => {
-    const exportar = vi.spyOn(adminApi, 'exportarCsv').mockResolvedValue(new Blob(['a']))
-    URL.createObjectURL = vi.fn(() => 'blob:csv')
+  it('exporta Excel y PDF, y agrega DNI solo cuando se solicita', async () => {
+    const exportarExcel = vi.spyOn(adminApi, 'exportarExcel').mockResolvedValue(new Blob(['a']))
+    const exportarPdf = vi.spyOn(adminApi, 'exportarPdf').mockResolvedValue(new Blob(['b']))
+    URL.createObjectURL = vi.fn(() => 'blob:reporte')
     URL.revokeObjectURL = vi.fn()
     const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     renderizar()
     await screen.findByText('INS-0007')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }))
     await vi.waitFor(() => expect(clic).toHaveBeenCalledTimes(1))
-    expect(exportar).toHaveBeenLastCalledWith({ pagina: 1 }, false)
+    expect(exportarExcel).toHaveBeenLastCalledWith({ pagina: 1 }, false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }))
+    await vi.waitFor(() => expect(clic).toHaveBeenCalledTimes(2))
+    expect(exportarPdf).toHaveBeenLastCalledWith({ pagina: 1 }, false)
 
     fireEvent.click(screen.getByLabelText('Con DNI'))
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }))
-    await vi.waitFor(() => expect(clic).toHaveBeenCalledTimes(2))
-    expect(exportar).toHaveBeenLastCalledWith({ pagina: 1 }, true)
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }))
+    await vi.waitFor(() => expect(clic).toHaveBeenCalledTimes(3))
+    expect(exportarExcel).toHaveBeenLastCalledWith({ pagina: 1 }, true)
   })
 
   it('registra un pago manual en céntimos', async () => {

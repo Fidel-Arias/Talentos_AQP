@@ -657,7 +657,7 @@ Son **menos de 15,000 filas al año**, unos pocos MB. No hace falta particionar 
 | RF-12 | Sí | inscripciones.fecha_inicio + franja + sede, y el registro de envío en notificaciones |
 | RF-13 | Sí | codigo_carnet (128 bits) + alumno, franja, nivel y estado del pago; vigente hasta `periodos.fecha_fin` |
 | RF-14, RF-15 | Sí | Tablas del catálogo y tarifas (sin superposición por EXCLUDE) |
-| RF-16 | Sí | inscripciones filtradas por franja (sede y categoría), horario y estado. El CSV excluye el DNI salvo que se pida, y cada exportación se audita |
+| RF-16 | Sí | inscripciones filtradas por franja (sede y categoría), horario y estado. Excel y PDF comparten datos y filtros; ambos excluyen el DNI salvo que se solicite |
 | RF-17 | Sí | estado anulada + motivo + pago por_devolver → devuelto + auditoría |
 | RF-18 | Sí | horarios.entrenador_id → inscripciones.horario_id |
 | RF-19 | Sí | cambios_sugeridos (nivel o franja destino) → actualiza nivel_id, horario_id y franja_id con bloqueo |

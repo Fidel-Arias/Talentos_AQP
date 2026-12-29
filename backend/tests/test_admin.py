@@ -1,7 +1,7 @@
 """Panel admin mínimo (VG-11): inscritos, pago manual, anulación, horario, tarifas y franjas."""
 
-import csv
 import io
+import zipfile
 from collections.abc import Iterator
 from datetime import date, timedelta
 from typing import Any
@@ -68,8 +68,8 @@ def _rutas_admin() -> list[tuple[str, str]]:
 
 
 def test_hay_rutas_admin() -> None:
-    # + la captura del pago (cambio C-17) y el contador de capturas por revisar (VG-35)
-    assert len(_rutas_admin()) == 21
+    # + captura, contador de capturas y los dos reportes (RF-16)
+    assert len(_rutas_admin()) == 22
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), _rutas_admin())
@@ -354,37 +354,44 @@ def test_asignar_horario(client: TestClient, admin: tuple[int, Cabecera]) -> Non
     )
 
 
-# --- CSV ----------------------------------------------------------------------------------
+# --- Excel y PDF --------------------------------------------------------------------------
 
 
 @pytest.mark.usefixtures("periodo")
-def test_csv_sin_dni_por_defecto(client: TestClient, admin: tuple[int, Cabecera]) -> None:
+def test_excel_sin_dni_por_defecto(client: TestClient, admin: tuple[int, Cabecera]) -> None:
     _inscribir(client, alumno={"nombres": "=HYPERLINK(1)"})
 
-    respuesta = client.get(f"{ADMIN}/inscripciones.csv", headers=admin[1])
+    respuesta = client.get(f"{ADMIN}/inscripciones.xlsx", headers=admin[1])
 
     assert respuesta.status_code == 200
-    assert respuesta.headers["content-type"] == "text/csv; charset=utf-8"
-    assert respuesta.headers["content-disposition"].startswith("attachment;")
-    contenido = respuesta.content.decode("utf-8")
-    assert contenido.startswith("﻿")  # Excel reconoce las tildes
-    encabezado, fila = contenido.lstrip("﻿").splitlines()
-    assert "DNI" not in encabezado
+    assert (
+        respuesta.headers["content-type"]
+        == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    assert respuesta.headers["content-disposition"].endswith('.xlsx"')
+    with zipfile.ZipFile(io.BytesIO(respuesta.content)) as libro:
+        assert "xl/workbook.xml" in libro.namelist()
+        contenido = libro.read("xl/worksheets/sheet1.xml").decode("utf-8")
+        resumen = libro.read("xl/worksheets/sheet2.xml").decode("utf-8")
+    assert "DNI" not in contenido
     assert "71234512" not in contenido
-    assert "INS-0001" in fila
-    assert ",'=HYPERLINK(1) Pérez Quispe," in fila  # sin inyección de fórmulas
-    assert "S/ 210.00" in fila
-    assert ",Falta pagar,Mensual," in fila  # textos legibles, no los códigos internos
+    assert "INS-0001" in contenido
+    assert "=HYPERLINK(1)" in contenido and "<f>" not in contenido
+    assert "210" in contenido
+    assert "Falta pagar" in contenido and "Pagando" in contenido
+    assert "Falta pagar" in resumen
 
     con_dni = client.get(
-        f"{ADMIN}/inscripciones.csv", params={"incluir_dni": "true"}, headers=admin[1]
-    ).content.decode("utf-8")
-    assert "DNI" in con_dni.splitlines()[0]
-    assert "71234512" in con_dni
+        f"{ADMIN}/inscripciones.xlsx", params={"incluir_dni": "true"}, headers=admin[1]
+    ).content
+    with zipfile.ZipFile(io.BytesIO(con_dni)) as libro:
+        contenido_dni = libro.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    assert "DNI" in contenido_dni
+    assert "71234512" in contenido_dni
 
 
 @pytest.mark.usefixtures("periodo")
-def test_csv_indica_el_estado_del_pago(client: TestClient, admin: tuple[int, Cabecera]) -> None:
+def test_excel_indica_el_estado_del_pago(client: TestClient, admin: tuple[int, Cabecera]) -> None:
     pagada = _inscribir(client)
     rechazada = _inscribir(client, dni="71234513")
     sin_pago = _inscribir(client, dni="71234514")
@@ -402,16 +409,39 @@ def test_csv_indica_el_estado_del_pago(client: TestClient, admin: tuple[int, Cab
         )
         db.commit()
 
-    contenido = client.get(f"{ADMIN}/inscripciones.csv", headers=admin[1]).content.decode("utf-8")
+    contenido = client.get(f"{ADMIN}/inscripciones.xlsx", headers=admin[1]).content
+    with zipfile.ZipFile(io.BytesIO(contenido)) as libro:
+        xml = libro.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    assert "Medio de pago" in xml and "Estado del pago" in xml
+    assert pagada["codigo"] in xml and rechazada["codigo"] in xml and sin_pago["codigo"] in xml
+    assert "Aprobado" in xml and "Rechazado" in xml
 
-    filas = list(csv.reader(io.StringIO(contenido.lstrip("\ufeff"))))
-    columna = filas[0].index("Estado del pago")
-    assert filas[0][columna - 1] == "Medio de pago"
-    por_codigo = {f[0]: f for f in filas[1:]}
-    assert por_codigo[pagada["codigo"]][columna] == "Aprobado"
-    assert por_codigo[rechazada["codigo"]][columna] == "Rechazado"
-    assert por_codigo[sin_pago["codigo"]][columna] == ""
 
+@pytest.mark.usefixtures("periodo")
+def test_pdf_reporte_con_formato(client: TestClient, admin: tuple[int, Cabecera]) -> None:
+    pagada = _inscribir(client)
+    sin_pago = _inscribir(client, dni="71234514")
+    r = client.post(
+        f"{ADMIN}/inscripciones/{pagada['id']}/pago-manual", json=_pago(), headers=admin[1]
+    )
+    assert r.status_code == 200
+
+    respuesta = client.get(f"{ADMIN}/inscripciones.pdf", headers=admin[1])
+
+    assert respuesta.status_code == 200
+    assert respuesta.headers["content-type"] == "application/pdf"
+    assert respuesta.headers["content-disposition"].startswith("attachment;")
+    texto = PdfReader(io.BytesIO(respuesta.content)).pages[0].extract_text()
+    assert "Talentos AQP" in texto and "Reporte de inscripciones" in texto
+    assert pagada["codigo"] in texto and sin_pago["codigo"] in texto
+    assert "S/ 210.00" in texto
+    assert "Pagado, falta examen" in texto
+    assert "Pensión mensual" in texto
+    assert "71234514" not in texto
+    con_dni = client.get(
+        f"{ADMIN}/inscripciones.pdf", params={"incluir_dni": "true"}, headers=admin[1]
+    )
+    assert "71234514" in PdfReader(io.BytesIO(con_dni.content)).pages[0].extract_text()
 
 # --- Uniforme ----------------------------------------------------------------------------
 
@@ -438,9 +468,10 @@ def test_con_uniforme_se_cobra_y_se_detalla(
     texto = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
     assert "S/ 90.00 (talla 14)" in texto and "S/ 300.00" in texto
 
-    contenido = client.get(f"{ADMIN}/inscripciones.csv", headers=admin[1]).content.decode("utf-8")
-    fila = next(csv.DictReader(io.StringIO(contenido.lstrip("\ufeff"))))
-    assert (fila["Uniforme"], fila["Talla"], fila["Total"]) == ("S/ 90.00", "14", "S/ 300.00")
+    contenido = client.get(f"{ADMIN}/inscripciones.xlsx", headers=admin[1]).content
+    with zipfile.ZipFile(io.BytesIO(contenido)) as libro:
+        xml = libro.read("xl/worksheets/sheet1.xml").decode("utf-8")
+    assert "S/ 90.00" in xml and "14" in xml and "300.0" in xml
 
 
 @pytest.mark.usefixtures("periodo")

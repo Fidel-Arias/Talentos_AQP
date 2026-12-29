@@ -38,9 +38,13 @@ export const adminApi = {
     apiPost<InscripcionAdmin>(`${BASE}/inscripciones`, datos),
   listarInscripciones: (filtros: FiltrosInscripciones) =>
     apiGet<PaginaInscripciones>(`${BASE}/inscripciones${consulta(filtros)}`),
-  exportarCsv: (filtros: FiltrosInscripciones, incluirDni: boolean) =>
+  exportarExcel: (filtros: FiltrosInscripciones, incluirDni: boolean) =>
     apiArchivo(
-      `${BASE}/inscripciones.csv${consulta({ ...filtros, pagina: undefined, incluir_dni: incluirDni || undefined })}`,
+      `${BASE}/inscripciones.xlsx${consulta({ ...filtros, pagina: undefined, incluir_dni: incluirDni || undefined })}`,
+    ),
+  exportarPdf: (filtros: FiltrosInscripciones, incluirDni: boolean) =>
+    apiArchivo(
+      `${BASE}/inscripciones.pdf${consulta({ ...filtros, pagina: undefined, incluir_dni: incluirDni || undefined })}`,
     ),
   /** La captura del pago que subió el apoderado (cambio C-17), con la sesión del admin. */
   obtenerCaptura: (inscripcionId: number, capturaId: number) =>

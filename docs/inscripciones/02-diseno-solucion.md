@@ -183,7 +183,9 @@ Prefijo: `/api/v1/inscripciones`. FastAPI genera el documento OpenAPI completo a
 | `POST /entrenador/cambios-sugeridos` · `PATCH /admin/cambios-sugeridos/{id}` | Entrenador / Admin | Sugerir y resolver cambios de nivel o de franja | RF-19 |
 | `GET/POST/PATCH /admin/catalogo/...` | Admin | Sedes, canchas, niveles, categorías, franjas, horarios y precios | RF-14, RF-15 |
 | `GET/POST /admin/categorias` · `PATCH /admin/categorias/{id}` · `GET/POST /admin/franjas` · `PATCH /admin/franjas/{id}` · `PATCH /admin/horarios/{id}` · `GET /admin/canchas` | Admin | Construido en la Entrega 1: editar nombre, edades y sexo de las categorías, crear franjas y cambiar horas, canchas y estado. Rechaza cruces de cancha y cupos por debajo de los inscritos | RF-14 |
-| `GET /admin/inscripciones?sede&franja&horario&categoria&estado&formato=csv` | Admin | Listado filtrable y exportable (incluye *en revisión*). El CSV no incluye el DNI salvo que se pida, y cada exportación se audita | RF-16 |
+| `GET /admin/inscripciones` | Admin | Listado filtrable por sede, franja, horario, categoría y estado | RF-16 |
+| `GET /admin/inscripciones.xlsx` | Admin | Excel con los filtros del listado, resumen por estado y datos de pago; el DNI se incluye solo si se solicita | RF-16 |
+| `GET /admin/inscripciones.pdf` | Admin | PDF A4 horizontal con los mismos datos y filtros, resumen por estado y DNI opcional | RF-16 |
 | `POST /admin/inscripciones/{id}/pago-yape-directo` | Admin | Confirmar con el número y la fecha de operación del Yape y el monto recibido | RF-11 |
 | `GET /admin/pagos?estado=por_devolver` · `POST /admin/pagos/{id}/devolucion` | Admin | Bandeja de devoluciones y registro de la devolución | RF-17 |
 | `POST /admin/inscripciones/{id}/horario` | Admin | Resolver una inscripción en revisión asignando un horario (`horario_id` y, si cambia, `franja_id`) | RF-21 |
