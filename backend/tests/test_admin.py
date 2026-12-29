@@ -387,10 +387,20 @@ def test_asignar_horario(client: TestClient, admin: tuple[int, Cabecera]) -> Non
     respuesta = client.post(url, json=avanzado, headers=cabecera)
     assert (respuesta.status_code, respuesta.json()["codigo"]) == (422, "HORARIO_INVALIDO")
 
-    # Un horario de otra franja tampoco.
-    ajeno = {"horario_id": _horario(client, cabecera, h.franja_id(sede="Cayma"), "MJS"),
-             "nivel_id": _nivel(client, "Básico")}  # fmt: skip
-    assert client.post(url, json=ajeno, headers=cabecera).status_code == 422
+    cayma = h.franja_id(sede="Cayma")
+    libres = _cupos(client, cayma, "LMV")
+    avanzado["horario_id"] = _horario(client, cabecera, cayma, "LMV")
+    traslado = client.post(url, json=avanzado, headers=cabecera)
+    assert traslado.status_code == 200
+    assert traslado.json()["franja_id"] == cayma
+    assert traslado.json()["nivel"] == "Avanzado"
+    assert _cupos(client, cayma, "LMV") == libres - 1
+
+    basico["nivel_id"] = _nivel(client, "Intermedio")
+    regreso = client.post(url, json=basico, headers=cabecera)
+    assert regreso.json()["nivel"] == "Intermedio"
+    assert _cupos(client, cayma, "LMV") == libres
+    basico["nivel_id"] = _nivel(client, "Básico")
 
     respuesta = client.post(url, json=basico, headers=cabecera)
     assert respuesta.status_code == 200

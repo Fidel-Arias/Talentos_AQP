@@ -179,7 +179,7 @@ def archivar(
 
 @router.post("/inscripciones/{inscripcion_id}/horario")
 def horario(inscripcion_id: int, datos: HorarioEntrada, db: DbSession) -> InscripcionAdmin:
-    """Asigna un horario de la misma franja (mientras no exista la vista del entrenador)."""
+    """Actualiza sede, horario y nivel dentro de la categoría del alumno."""
     return admin_service.asignar_horario(db, inscripcion_id, datos)
 
 
