@@ -1,4 +1,4 @@
-/** Guarda un archivo descargado con la sesión (PDF del comprobante, CSV del panel admin). */
+/** Guarda un archivo descargado con la sesión (comprobante o reporte del panel admin). */
 export function guardarArchivo(archivo: Blob, nombre: string) {
   const url = URL.createObjectURL(archivo)
   const enlace = document.createElement('a')

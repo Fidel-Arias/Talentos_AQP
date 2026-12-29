@@ -414,7 +414,7 @@ por horario, con [Sugerir cambio]       propietario".
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ Inscripciones 2027                         [ Exportar CSV ] [ ] Con DNI  │
+│ Inscripciones 2027          [ Exportar Excel ] [ Exportar PDF ] [ ] DNI │
 │ Sede ▾  Franja ▾  Horario ▾  Categoría ▾  Estado ▾   Buscar [________]   │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ Alumno        Sede/Franja        Nivel       Estado               Pago   │
@@ -552,7 +552,7 @@ Las validaciones del frontend son una **ayuda** al usuario. El backend repite to
 |---|---|---|---|
 | Filtros (sede, franja, horario, categoría, estado) | Listas desplegables | — | Recarga la lista (se reflejan en la URL para compartir el filtro) |
 | Buscar | Texto | Mín. 3 caracteres; nombre o DNI | — |
-| Exportar CSV + casilla "Con DNI" | Botón + casilla | Casilla desmarcada por defecto | Descarga con los filtros aplicados; queda en la auditoría |
+| Exportar Excel / PDF + casilla "Con DNI" | Dos botones + casilla | Casilla desmarcada por defecto | Ambos reportes respetan los filtros aplicados; el DNI se incluye solo si se solicita |
 | Medio del pago manual (Entrega 1) | Opción única: Yape directo, transferencia | Obligatorio | Define el medio guardado (`yape_directo` o `transferencia`) |
 | N.º de operación (Yape directo o transferencia) | Texto numérico | Obligatorio, 6–20 dígitos | El backend rechaza un número ya usado (`OPERACION_YAPE_DUPLICADA`) |
 | Fecha de operación | Fecha | Obligatoria, no posterior a hoy | — |
@@ -624,7 +624,7 @@ Las validaciones del frontend son una **ayuda** al usuario. El backend repite to
 | 4 | Consistencia y estándares | Mismo botón principal a la derecha y abajo; mismos chips de estado en todas las vistas; formato único de error |
 | 5 | Prevención de errores | Solo se muestran franjas compatibles y con cupo; DNI con teclado numérico; botones desactivados hasta tener datos válidos y tras el primer clic; confirmación al anular o asignar |
 | 6 | Reconocer antes que recordar | Renovación con los datos del alumno precargados; la categoría se calcula sola; el total se muestra antes de pagar |
-| 7 | Flexibilidad y eficiencia | Filtros en la URL; exportar CSV; el entrenador evalúa con un toque desde la lista |
+| 7 | Flexibilidad y eficiencia | Filtros en la URL; exportar Excel y PDF; el entrenador evalúa con un toque desde la lista |
 | 8 | Diseño estético y minimalista | Un objetivo por pantalla; la información de precios y días aparece donde se decide |
 | 9 | Ayudar a reconocer y corregir errores | Mensajes en español con la acción para salir del error (sección 6); foco en el campo con error |
 | 10 | Ayuda y documentación | Notas ⓘ en el paso de horario (por qué no se eligen los días); enlace a WhatsApp de la academia; manual de usuario en la Fase 3 |
