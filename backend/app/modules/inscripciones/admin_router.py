@@ -70,7 +70,7 @@ def crear_inscripcion(
 
 
 @router.get("/inscripciones.csv", response_class=Response)
-def exportar(
+def exportar_csv(
     db: DbSession,
     admin: AdminDep,
     sede_id: SedeQ = None,
@@ -87,6 +87,27 @@ def exportar(
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": f'attachment; filename="inscripciones-{hoy_en_lima()}.csv"',
+            "Cache-Control": "no-store",  # datos personales
+        },
+    )
+
+
+@router.get("/inscripciones.pdf", response_class=Response)
+def exportar_pdf(
+    db: DbSession,
+    admin: AdminDep,
+    sede_id: SedeQ = None,
+    franja_id: FranjaQ = None,
+    estado: EstadoQ = None,
+    incluir_dni: bool = False,
+) -> Response:
+    """Reporte PDF con formato: los mismos datos y filtros que el CSV (RF-16)."""
+    pdf = admin_service.exportar_pdf(db, admin.usuario_id, sede_id, franja_id, estado, incluir_dni)
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="inscripciones-{hoy_en_lima()}.pdf"',
             "Cache-Control": "no-store",  # datos personales
         },
     )
@@ -114,7 +135,7 @@ def captura(inscripcion_id: int, captura_id: int, db: DbSession) -> Response:
 def pago_manual(
     inscripcion_id: int, datos: PagoManualEntrada, admin: AdminDep, db: DbSession
 ) -> InscripcionAdmin:
-    """Registra un pago manual y pasa la inscripción a ``pendiente_examen``."""
+    """Registra un pago manual y matricula al alumno."""
     return admin_service.registrar_pago_manual(db, admin.usuario_id, inscripcion_id, datos)
 
 

@@ -29,7 +29,12 @@ from app.core.errors import (
 from app.modules.auth import service as auth_service
 from app.modules.inscripciones import captura_service, repository
 from app.modules.inscripciones import service as inscripciones_service
-from app.modules.inscripciones.comprobante import TEXTO_MEDIO, TEXTO_PLAN, formato_soles
+from app.modules.inscripciones.comprobante import (
+    TEXTO_MEDIO,
+    TEXTO_PLAN,
+    ZONA_LIMA,
+    formato_soles,
+)
 from app.modules.inscripciones.models import (
     Categoria,
     Franja,
@@ -41,6 +46,7 @@ from app.modules.inscripciones.models import (
     Tarifa,
 )
 from app.modules.inscripciones.models.enums import EstadoInscripcion, EstadoPago
+from app.modules.inscripciones.reporte_admin import DatosReporte, FilaReporte, generar_reporte_pdf
 from app.modules.inscripciones.schemas import (
     AnulacionEntrada,
     ApoderadoAdmin,
@@ -92,13 +98,11 @@ def crear_inscripcion_admin(
 # Estados que se pueden anular (diseño de datos §4.3). Las vencidas ya no ocupan cupo.
 ANULABLES = (
     EstadoInscripcion.PENDIENTE_PAGO,
-    EstadoInscripcion.PENDIENTE_EXAMEN,
     EstadoInscripcion.MATRICULADA,
     EstadoInscripcion.EN_REVISION,
 )
 # Mientras no exista la vista del entrenador (VG-26), el admin asigna el horario.
 CON_HORARIO_ASIGNABLE = (
-    EstadoInscripcion.PENDIENTE_EXAMEN,
     EstadoInscripcion.EN_REVISION,
     EstadoInscripcion.MATRICULADA,
 )
@@ -210,7 +214,6 @@ def _celda(valor: object) -> str:
 # Textos del CSV: la secretaria lo abre en Excel, no debe ver los códigos internos.
 _ESTADOS_CSV = {
     EstadoInscripcion.PENDIENTE_PAGO: "Falta pagar",
-    EstadoInscripcion.PENDIENTE_EXAMEN: "Pagado, falta examen",
     EstadoInscripcion.MATRICULADA: "Matriculado",
     EstadoInscripcion.VENCIDA: "Reserva vencida",
     EstadoInscripcion.EN_REVISION: "En revisión",
@@ -229,6 +232,61 @@ def _texto_csv(textos: Mapping[Any, str], valor: str | None) -> str | None:
     return None if valor is None else textos.get(valor, valor)
 
 
+def _filas_exportacion(
+    db: Session,
+    admin_id: int,
+    sede_id: int | None,
+    franja_id: int | None,
+    estado: EstadoInscripcion | None,
+    incluir_dni: bool,
+) -> tuple[list[FilaReporte], list[InscripcionAdmin]]:
+    """Filas ya formateadas para el reporte (CSV y PDF), con los mismos filtros del listado.
+
+    El DNI solo si se pide (RF-16). Sin tabla de auditoría en la Entrega 1: al menos
+    queda en el log quién exportó."""
+    filtro = _filtro(db, sede_id, franja_id, estado)
+    detalles = repository.buscar_inscripciones(db, filtro) if filtro else []
+    filas = _admin(db, detalles)
+    dnis = {d.inscripcion.id: d.alumno.dni for d in detalles}
+    logger.info(
+        "Exportación de inscripciones: admin=%s incluir_dni=%s filas=%s",
+        admin_id,
+        incluir_dni,
+        len(filas),
+    )
+    reporte = [
+        FilaReporte(
+            codigo=i.codigo,
+            alumno=f"{i.alumno.nombres} {i.alumno.apellidos}",
+            dni=dnis.get(i.id) if incluir_dni else None,
+            apoderado=f"{i.apoderado.nombres} {i.apoderado.apellidos}",
+            telefono=i.apoderado.telefono,
+            correo=i.apoderado.correo,
+            sede=i.sede,
+            categoria=i.categoria,
+            horario=f"{i.hora_inicio}–{i.hora_fin}",
+            nivel=i.nivel,
+            dias=i.dias,
+            estado=_texto_csv(_ESTADOS_CSV, i.estado) or "",
+            plan=_texto_csv(TEXTO_PLAN, i.plan) or "",
+            uniforme=(
+                formato_soles(i.monto_uniforme_centimos) if i.monto_uniforme_centimos else None
+            ),
+            talla=i.talla_uniforme,
+            total=formato_soles(i.monto_total_centimos),
+            total_centimos=i.monto_total_centimos,
+            medio_pago=_texto_csv(TEXTO_MEDIO, i.pago.medio) if i.pago else None,
+            estado_pago=_texto_csv(_ESTADOS_PAGO_CSV, i.pago.estado) if i.pago else None,
+            numero_operacion=i.pago.numero_operacion if i.pago else None,
+            fecha_operacion=(
+                i.pago.fecha_operacion.isoformat() if i.pago and i.pago.fecha_operacion else None
+            ),
+        )
+        for i in filas
+    ]
+    return reporte, filas
+
+
 def exportar_csv(
     db: Session,
     admin_id: int,
@@ -238,17 +296,7 @@ def exportar_csv(
     incluir_dni: bool,
 ) -> str:
     """CSV con los mismos filtros del listado. El DNI solo si se pide (RF-16)."""
-    filtro = _filtro(db, sede_id, franja_id, estado)
-    detalles = repository.buscar_inscripciones(db, filtro) if filtro else []
-    filas = _admin(db, detalles)
-    dnis = {d.inscripcion.id: d.alumno.dni for d in detalles}
-    # Sin tabla de auditoría en la Entrega 1: al menos queda en el log quién exportó.
-    logger.info(
-        "Exportación CSV de inscripciones: admin=%s incluir_dni=%s filas=%s",
-        admin_id,
-        incluir_dni,
-        len(filas),
-    )
+    reporte, filas = _filas_exportacion(db, admin_id, sede_id, franja_id, estado, incluir_dni)
 
     salida = io.StringIO()
     escritor = csv.writer(salida)
@@ -261,32 +309,52 @@ def exportar_csv(
         "N.º de operación", "Fecha de operación",
     ]  # fmt: skip
     escritor.writerow(encabezado)
-    for i in filas:
-        fila: list[object] = [i.codigo, f"{i.alumno.nombres} {i.alumno.apellidos}"]
+    for r in reporte:
+        fila: list[object] = [r.codigo, r.alumno]
         if incluir_dni:
-            fila.append(dnis.get(i.id))
+            fila.append(r.dni)
         fila += [
-            f"{i.apoderado.nombres} {i.apoderado.apellidos}",
-            i.apoderado.telefono,
-            i.apoderado.correo,
-            i.sede,
-            i.categoria,
-            f"{i.hora_inicio}–{i.hora_fin}",
-            i.nivel,
-            i.dias,
-            _texto_csv(_ESTADOS_CSV, i.estado),
-            _texto_csv(TEXTO_PLAN, i.plan),
-            formato_soles(i.monto_uniforme_centimos) if i.monto_uniforme_centimos else None,
-            i.talla_uniforme,
-            formato_soles(i.monto_total_centimos),
-            _texto_csv(TEXTO_MEDIO, i.pago.medio) if i.pago else None,
-            _texto_csv(_ESTADOS_PAGO_CSV, i.pago.estado) if i.pago else None,
-            i.pago.numero_operacion if i.pago else None,
-            i.pago.fecha_operacion.isoformat() if i.pago and i.pago.fecha_operacion else None,
+            r.apoderado,
+            r.telefono,
+            r.correo,
+            r.sede,
+            r.categoria,
+            r.horario,
+            r.nivel,
+            r.dias,
+            r.estado,
+            r.plan,
+            r.uniforme,
+            r.talla,
+            r.total,
+            r.medio_pago,
+            r.estado_pago,
+            r.numero_operacion,
+            r.fecha_operacion,
         ]
         escritor.writerow([_celda(valor) for valor in fila])
     # BOM: Excel reconoce las tildes y la ñ al abrir el archivo con doble clic.
     return "﻿" + salida.getvalue()
+
+
+def exportar_pdf(
+    db: Session,
+    admin_id: int,
+    sede_id: int | None,
+    franja_id: int | None,
+    estado: EstadoInscripcion | None,
+    incluir_dni: bool,
+) -> bytes:
+    """Reporte PDF con formato (misma data que el CSV)."""
+    reporte, _ = _filas_exportacion(db, admin_id, sede_id, franja_id, estado, incluir_dni)
+    periodo = repository.periodo_vigente(db)
+    datos = DatosReporte(
+        filas=reporte,
+        incluir_dni=incluir_dni,
+        periodo=periodo.nombre if periodo else "",
+        fecha_emision=repository.ahora(db).astimezone(ZONA_LIMA),
+    )
+    return generar_reporte_pdf(datos)
 
 
 # --- Acciones sobre una inscripción ---------------------------------------------------------
@@ -295,7 +363,7 @@ def exportar_csv(
 def registrar_pago_manual(
     db: Session, admin_id: int, inscripcion_id: int, datos: PagoManualEntrada
 ) -> InscripcionAdmin:
-    """Registra efectivo, Yape o transferencia y pasa a ``pendiente_examen``."""
+    """Registra efectivo, Yape o transferencia y matricula al alumno."""
     inscripcion = bloquear(db, inscripcion_id)
     estado = estado_efectivo(db, inscripcion)
     if estado not in (EstadoInscripcion.PENDIENTE_PAGO, EstadoInscripcion.VENCIDA):
@@ -346,7 +414,7 @@ def registrar_pago_manual(
             raise EstadoNoPermite("La inscripción ya tiene un pago aprobado.") from error
         raise
 
-    inscripcion.estado = EstadoInscripcion.PENDIENTE_EXAMEN
+    inscripcion.estado = EstadoInscripcion.MATRICULADA
     inscripcion.codigo_carnet = secrets.token_urlsafe(16)  # 128 bits, para el carnet (VG-19)
     db.flush()
     return obtener(db, inscripcion.id)

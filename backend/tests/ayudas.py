@@ -68,7 +68,8 @@ def llenar(
     """Inserta ``n`` inscripciones de otros alumnos en la franja (``minutos`` < 0: vencidas).
 
     Con ``dias`` ("LMV" o "MJS") quedan en ese horario; sin ``dias``, sin horario (como las
-    hechas antes de elegir nivel, que cuentan en todos los grupos de días).
+    hechas antes de elegir nivel, que cuentan en todos los grupos de días). Las
+    ``matriculada`` llevan horario y nivel: el CHECK lo exige.
     """
     with SessionLocal() as db:
         db.execute(
@@ -97,9 +98,16 @@ def llenar(
                   CASE WHEN CAST(:estado AS varchar) <> 'pendiente_pago'
                        THEN substr(md5(random()::text || alumno_id), 1, 22) END,
                   (SELECT ho.id FROM horarios ho JOIN grupos_dias g ON g.id = ho.grupo_dias_id
-                   WHERE ho.franja_id = :franja AND g.codigo = CAST(:dias AS varchar)),
+                   WHERE ho.franja_id = :franja
+                     AND g.codigo = CAST(:dias AS varchar)
+                     OR (ho.franja_id = :franja AND CAST(:dias AS varchar) IS NULL
+                         AND CAST(:estado AS varchar) = 'matriculada')
+                   ORDER BY ho.id LIMIT 1),
                   (SELECT n.id FROM niveles n JOIN grupos_dias g ON g.id = n.grupo_dias_id
-                   WHERE g.codigo = CAST(:dias AS varchar) ORDER BY n.orden LIMIT 1)
+                   WHERE g.codigo = CAST(:dias AS varchar)
+                      OR (CAST(:dias AS varchar) IS NULL
+                          AND CAST(:estado AS varchar) = 'matriculada')
+                   ORDER BY n.orden LIMIT 1)
                 FROM co
                 """
             ),

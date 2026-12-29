@@ -366,10 +366,18 @@ def test_matriculada_requiere_horario_y_nivel(db: Session) -> None:
 
 
 def test_pagada_requiere_codigo(db: Session) -> None:
-    with pytest.raises(IntegrityError, match="ck_inscripciones_carnet"), db.begin_nested():
-        _inscripcion(db, estado=EstadoInscripcion.PENDIENTE_EXAMEN)
+    def _matriculada_valida() -> dict[str, Any]:
+        franja = _franja(db)
+        horario = db.scalars(select(Horario).where(Horario.franja_id == franja.id)).first()
+        nivel = db.scalars(select(Nivel)).first()
+        return {"horario_id": horario.id, "nivel_id": nivel.id}
 
-    _inscripcion(db, estado=EstadoInscripcion.PENDIENTE_EXAMEN, codigo_carnet=_codigo())
+    with pytest.raises(IntegrityError, match="ck_inscripciones_carnet"), db.begin_nested():
+        _inscripcion(db, estado=EstadoInscripcion.MATRICULADA, **_matriculada_valida())
+
+    _inscripcion(
+        db, estado=EstadoInscripcion.MATRICULADA, codigo_carnet=_codigo(), **_matriculada_valida()
+    )
 
 
 def test_anulada_requiere_motivo(db: Session) -> None:

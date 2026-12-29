@@ -1,7 +1,7 @@
 """Modelos del módulo de inscripción y matrícula (Entrega 1, Jira VG-5).
 
 Tablas del diseño de datos v0.2 que entran en la Entrega 1. Quedan para migraciones
-posteriores: examenes_rendimiento, cambios_sugeridos, notificaciones y auditoria.
+posteriores: cambios_sugeridos, notificaciones y auditoria.
 """
 
 from app.modules.inscripciones.models.captura import CapturaPago

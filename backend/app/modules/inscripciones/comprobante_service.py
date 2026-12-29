@@ -21,8 +21,8 @@ from app.modules.inscripciones.models.enums import (
 )
 from app.modules.inscripciones.service import codigo_de, respuesta_de
 
-# Ya pagó: el cupo es suyo y solo falta el examen o ya está matriculado.
-_PAGADAS = {EstadoInscripcion.PENDIENTE_EXAMEN, EstadoInscripcion.MATRICULADA}
+# Ya pagó: el cupo es suyo y está matriculado.
+_PAGADAS = {EstadoInscripcion.MATRICULADA}
 # Sin cupo reservado: no hay nada que presentar en la academia.
 _SIN_COMPROBANTE = {EstadoInscripcion.VENCIDA, EstadoInscripcion.ANULADA}
 

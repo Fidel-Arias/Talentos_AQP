@@ -68,8 +68,9 @@ def _rutas_admin() -> list[tuple[str, str]]:
 
 
 def test_hay_rutas_admin() -> None:
-    # + la captura del pago (cambio C-17) y el contador de capturas por revisar (VG-35)
-    assert len(_rutas_admin()) == 21
+    # + la captura del pago (cambio C-17), el contador de capturas por revisar (VG-35)
+    # y el reporte PDF (RF-16)
+    assert len(_rutas_admin()) == 22
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), _rutas_admin())
@@ -150,7 +151,7 @@ def test_pago_manual_correcto(client: TestClient, admin: tuple[int, Cabecera]) -
 
     assert respuesta.status_code == 200, respuesta.json()
     datos = respuesta.json()
-    assert datos["estado"] == "pendiente_examen"
+    assert datos["estado"] == "matriculada"
     assert datos["pago"] == {
         "medio": "yape_directo",
         "estado": "aprobado",
@@ -242,7 +243,7 @@ def test_pago_tardio_con_cupo(client: TestClient, admin: tuple[int, Cabecera]) -
         f"{ADMIN}/inscripciones/{inscripcion['id']}/pago-manual", json=_pago(), headers=admin[1]
     )
     assert respuesta.status_code == 200
-    assert respuesta.json()["estado"] == "pendiente_examen"
+    assert respuesta.json()["estado"] == "matriculada"
 
 
 def test_pago_tardio_sin_cupo_no_se_registra(
@@ -250,7 +251,7 @@ def test_pago_tardio_sin_cupo_no_se_registra(
 ) -> None:
     inscripcion = _inscribir(client)
     h.vencer(inscripcion["id"])
-    h.llenar(periodo, h.franja_id(), CAPACIDAD, "pendiente_examen")
+    h.llenar(periodo, h.franja_id(), CAPACIDAD, "matriculada")
 
     respuesta = client.post(
         f"{ADMIN}/inscripciones/{inscripcion['id']}/pago-manual", json=_pago(), headers=admin[1]
@@ -281,7 +282,7 @@ def test_la_anulacion_libera_el_cupo(
     client: TestClient, periodo: int, admin: tuple[int, Cabecera]
 ) -> None:
     franja = h.franja_id()
-    h.llenar(periodo, franja, CAPACIDAD_DIAS - 1, "pendiente_examen", dias="MJS")
+    h.llenar(periodo, franja, CAPACIDAD_DIAS - 1, "matriculada", dias="MJS")
     inscripcion = _inscribir(client)
     assert _cupos(client, franja) == 0
 
@@ -411,6 +412,34 @@ def test_csv_indica_el_estado_del_pago(client: TestClient, admin: tuple[int, Cab
     assert por_codigo[pagada["codigo"]][columna] == "Aprobado"
     assert por_codigo[rechazada["codigo"]][columna] == "Rechazado"
     assert por_codigo[sin_pago["codigo"]][columna] == ""
+
+
+@pytest.mark.usefixtures("periodo")
+def test_pdf_reporte_con_formato(client: TestClient, admin: tuple[int, Cabecera]) -> None:
+    pagada = _inscribir(client)
+    sin_pago = _inscribir(client, dni="71234514")
+    r = client.post(
+        f"{ADMIN}/inscripciones/{pagada['id']}/pago-manual", json=_pago(), headers=admin[1]
+    )
+    assert r.status_code == 200
+
+    respuesta = client.get(f"{ADMIN}/inscripciones.pdf", headers=admin[1])
+
+    assert respuesta.status_code == 200
+    assert respuesta.headers["content-type"] == "application/pdf"
+    assert respuesta.headers["content-disposition"].startswith("attachment;")
+    texto = PdfReader(io.BytesIO(respuesta.content)).pages[0].extract_text()
+    assert "Talentos AQP" in texto and "Reporte de inscripciones" in texto
+    assert pagada["codigo"] in texto and sin_pago["codigo"] in texto
+    assert "S/ 210.00" in texto
+    assert "Matriculado" in texto
+    assert "Mensual" in texto  # plan en la fila
+    # El DNI no va salvo que se pida (RF-16).
+    assert "71234514" not in texto
+    con_dni = client.get(
+        f"{ADMIN}/inscripciones.pdf", params={"incluir_dni": "true"}, headers=admin[1]
+    )
+    assert "71234514" in PdfReader(io.BytesIO(con_dni.content)).pages[0].extract_text()
 
 
 # --- Uniforme ----------------------------------------------------------------------------

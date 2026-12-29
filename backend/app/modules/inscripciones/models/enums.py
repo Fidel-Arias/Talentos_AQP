@@ -54,7 +54,6 @@ class Parentesco(StrEnum):
 
 class EstadoInscripcion(StrEnum):
     PENDIENTE_PAGO = "pendiente_pago"
-    PENDIENTE_EXAMEN = "pendiente_examen"
     MATRICULADA = "matriculada"
     VENCIDA = "vencida"
     EN_REVISION = "en_revision"
@@ -64,14 +63,12 @@ class EstadoInscripcion(StrEnum):
 # Estados que ocupan la matrícula del alumno en el periodo (ux_inscripcion_activa).
 ESTADOS_ACTIVOS = (
     EstadoInscripcion.PENDIENTE_PAGO,
-    EstadoInscripcion.PENDIENTE_EXAMEN,
     EstadoInscripcion.MATRICULADA,
     EstadoInscripcion.EN_REVISION,
 )
 
 # Estados que ya pagaron y ocupan cupo sin depender del vencimiento de la reserva (§4.5).
 ESTADOS_PAGADOS = (
-    EstadoInscripcion.PENDIENTE_EXAMEN,
     EstadoInscripcion.MATRICULADA,
     EstadoInscripcion.EN_REVISION,
 )

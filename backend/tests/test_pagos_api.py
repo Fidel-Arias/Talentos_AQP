@@ -119,7 +119,7 @@ def test_una_reserva_vencida_es_410(client: TestClient, pasarela: PasarelaFalsa)
     assert pasarela.preferencias == []
 
 
-@pytest.mark.parametrize("estado", ["pendiente_examen", "anulada"])
+@pytest.mark.parametrize("estado", ["matriculada", "anulada"])
 def test_otro_estado_es_409(client: TestClient, pasarela: PasarelaFalsa, estado: str) -> None:
     creada, cabecera = _inscribir(client)
     if estado == "anulada":

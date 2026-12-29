@@ -16,9 +16,10 @@ from app.modules.inscripciones.schemas import PagoManualDatos, PeriodoAdmin, Per
 from app.modules.inscripciones.service import fecha_de_inicio, hoy_en_lima
 
 # Inscripciones que todavía esperan su primer día: se les mueve la fecha si cambia el inicio.
-_ACTIVAS = (
+# Una matriculada cuya fecha ya pasó (ya asiste) conserva su fecha: la mueve _REPROGRAMABLES
+# solo si el inicio de clases sigue en el futuro.
+_REPROGRAMABLES = (
     EstadoInscripcion.PENDIENTE_PAGO,
-    EstadoInscripcion.PENDIENTE_EXAMEN,
     EstadoInscripcion.EN_REVISION,
 )
 
@@ -59,7 +60,11 @@ def cambiar_periodo(db: Session, datos: PeriodoEntrada) -> PeriodoAdmin:
 
     if inicio_anterior != datos.fecha_inicio_clases:
         hoy = hoy_en_lima()
-        estados = (*_ACTIVAS, EstadoInscripcion.MATRICULADA) if inicio_anterior >= hoy else _ACTIVAS
+        estados = (
+            (*_REPROGRAMABLES, EstadoInscripcion.MATRICULADA)
+            if inicio_anterior >= hoy
+            else _REPROGRAMABLES
+        )
         repository.mover_fecha_de_inicio(
             db, periodo.id, inicio_anterior, estados, fecha_de_inicio(periodo, hoy)
         )

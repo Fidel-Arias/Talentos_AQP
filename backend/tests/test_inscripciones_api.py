@@ -82,7 +82,7 @@ def test_cupos_libres_descuentan_lo_ocupado_pero_no_las_reservas_vencidas(
     client: TestClient, periodo: int
 ) -> None:
     franja_id = h.franja_id()
-    h.llenar(periodo, franja_id, 5, "pendiente_examen")
+    h.llenar(periodo, franja_id, 5, "matriculada")
     h.llenar(periodo, franja_id, 3, "pendiente_pago")  # reservas vigentes
     h.llenar(periodo, franja_id, 4, "pendiente_pago", minutos=-1)  # vencidas: no ocupan
     h.llenar(periodo, franja_id, 2, "vencida")
@@ -165,7 +165,7 @@ def test_franja_de_la_tarde_solo_en_don_bosco(client: TestClient) -> None:
 
 
 def test_sugerencias_omiten_franjas_sin_cupo(client: TestClient, periodo: int) -> None:
-    h.llenar(periodo, h.franja_id(), CAPACIDAD, "pendiente_examen")
+    h.llenar(periodo, h.franja_id(), CAPACIDAD, "matriculada")
     datos = client.get(
         f"{URL}/oferta/sugerencias", params={"fecha_nacimiento": "2014-01-10", "sexo": "F"}
     ).json()
@@ -202,7 +202,7 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
         "hora_fin": "09:30",
         "plan": "mensual",
         "estado": "pendiente_pago",
-        "nivel": "Básico",  # lo eligió el apoderado; el examen puede corregirlo
+        "nivel": "Básico",  # lo eligió el apoderado; el admin puede reasignarlo
         "dias": "Martes, jueves y sábado",
         "monto_matricula_centimos": 3500,
         "monto_plan_centimos": 17500,
@@ -226,7 +226,7 @@ def test_inscripcion_correcta(client: TestClient, apoderado: tuple[int, dict[str
 def test_cupo_agotado(
     client: TestClient, periodo: int, apoderado: tuple[int, dict[str, str]]
 ) -> None:
-    h.llenar(periodo, h.franja_id(), CAPACIDAD - 10, "pendiente_examen")
+    h.llenar(periodo, h.franja_id(), CAPACIDAD - 10, "matriculada")
     h.llenar(periodo, h.franja_id(), 10, "pendiente_pago")
     respuesta = client.post(URL, json=h.cuerpo(), headers=apoderado[1])
     assert respuesta.status_code == 409
@@ -238,7 +238,7 @@ def test_cupo_agotado(
 
 def _ocupar_horario(periodo: int, franja: int, dias: str, n: int) -> None:
     """``n`` inscripciones pagadas de otros alumnos en el horario de esos días."""
-    h.llenar(periodo, franja, n, "pendiente_examen", dias=dias)
+    h.llenar(periodo, franja, n, "matriculada", dias=dias)
 
 
 def test_el_cupo_es_por_grupo_de_dias(
@@ -268,7 +268,7 @@ def test_sin_dias_asignados_resta_de_los_dos_grupos(
 ) -> None:
     """Una inscripción anterior al nivel (sin horario) puede terminar en L-M-V o en M-J-S."""
     franja = h.franja_id()
-    h.llenar(periodo, franja, 1, "pendiente_examen")  # sin horario (dias=None)
+    h.llenar(periodo, franja, 1, "pendiente_pago")  # sin horario (dias=None)
     oferta = client.get(f"{URL}/oferta").json()
     publica = next(f for f in oferta["franjas"] if f["id"] == franja)
     assert publica["cupos_libres"] == 59
@@ -319,7 +319,7 @@ def test_las_reservas_vencidas_no_ocupan_cupo(
     client: TestClient, periodo: int, apoderado: tuple[int, dict[str, str]]
 ) -> None:
     # Básico entrena M-J-S: queda un cupo en ese grupo de días.
-    h.llenar(periodo, h.franja_id(), CAPACIDAD_DIAS - 1, "pendiente_examen", dias="MJS")
+    h.llenar(periodo, h.franja_id(), CAPACIDAD_DIAS - 1, "matriculada", dias="MJS")
     h.llenar(periodo, h.franja_id(), 5, "pendiente_pago", minutos=-1)
     respuesta = client.post(URL, json=h.cuerpo(), headers=apoderado[1])
     assert respuesta.status_code == 201
@@ -583,7 +583,7 @@ def test_reserva_vencida_se_muestra_vencida(
 
 def test_concurrencia_20_inscripciones_por_el_ultimo_cupo(periodo: int) -> None:
     franja_id = h.franja_id()
-    h.llenar(periodo, franja_id, CAPACIDAD_DIAS - 1, "pendiente_examen", dias="MJS")
+    h.llenar(periodo, franja_id, CAPACIDAD_DIAS - 1, "matriculada", dias="MJS")
     cabeceras = [h.usuario()[1] for _ in range(20)]
     app = create_app()
     barrera = threading.Barrier(len(cabeceras))

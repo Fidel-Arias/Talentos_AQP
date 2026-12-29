@@ -109,7 +109,7 @@ def test_no_baja_el_cupo_por_debajo_de_los_inscritos(
     client: TestClient, admin: Cabecera, periodo: int, franja_senoritas: dict[str, Any]
 ) -> None:
     lmv = franja_senoritas["horarios"][0]
-    h.llenar(periodo, franja_senoritas["id"], 20, "pendiente_examen")
+    h.llenar(periodo, franja_senoritas["id"], 20, "matriculada")
     with SessionLocal() as db:
         db.execute(
             text(

@@ -311,7 +311,7 @@ def _aplicar(
     pago.motivo_devolucion = motivo
     if nuevo == EstadoPago.APROBADO:
         pago.aprobado_en = repository.ahora(db)
-        inscripcion.estado = EstadoInscripcion.PENDIENTE_EXAMEN
+        inscripcion.estado = EstadoInscripcion.MATRICULADA
         inscripcion.codigo_carnet = secrets.token_urlsafe(16)  # 128 bits, para el carnet (VG-19)
     repository.agregar_pago(db, pago)
 

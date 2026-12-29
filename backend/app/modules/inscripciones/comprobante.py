@@ -66,7 +66,7 @@ class DatosComprobante:
     medio_pago: MedioPago | None  # None: aún no hay pago
     pagado: bool
     fecha_emision: datetime  # con zona horaria; se muestra en hora de Lima
-    nivel: str | None = None  # asignados tras el examen; None: todavía no
+    nivel: str | None = None  # el nivel que eligió el apoderado; None: en revisión
     dias: str | None = None
     uniforme_centimos: int = 0  # 0: no compró uniforme
     talla_uniforme: str | None = None

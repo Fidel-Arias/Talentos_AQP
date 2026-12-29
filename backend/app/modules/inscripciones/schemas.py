@@ -147,7 +147,7 @@ class NuevaInscripcion(BaseModel):
     alumno: AlumnoNuevo
     franja_id: int
     # El apoderado elige el nivel; sus días deciden el horario y el cupo que se reserva.
-    # El examen del primer día puede corregirlo (el admin reasigna en el panel).
+    # El admin puede reasignarlo en el panel.
     nivel_id: int
     plan: Plan
     # Con talla, compra el uniforme y se suma su tarifa; None: ya lo tiene.
@@ -188,7 +188,7 @@ class InscripcionRespuesta(BaseModel):
     monto_uniforme_centimos: int  # 0 = no compró uniforme
     talla_uniforme: TallaUniforme | None
     monto_total_centimos: int
-    fecha_inicio: date  # primer día; para alumnos nuevos, el del examen
+    fecha_inicio: date  # primer día de clases que se presenta
     reserva_expira_en: datetime
     motivo_anulacion: str | None
     capturas: list[CapturaResumen] = []

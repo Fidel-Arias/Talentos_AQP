@@ -59,7 +59,7 @@ def test_un_pago_aprobado_con_yape_confirma_la_inscripcion(
 
     assert respuesta.status_code == 200
     assert respuesta.json()["id"] == creada["id"]
-    assert respuesta.json()["estado"] == "pendiente_examen"
+    assert respuesta.json()["estado"] == "matriculada"
     assert pasarela.busquedas == [str(creada["id"])]
     assert _pagos() == [{"mp_payment_id": "5001", "estado": "aprobado", "medio": "yape_pasarela"}]
     assert _eventos() == 0  # no es un evento de webhook
@@ -97,7 +97,7 @@ def test_repetir_la_verificacion_es_idempotente(
     assert _verificar(client, creada["id"], cabecera).status_code == 200
     segunda = _verificar(client, creada["id"], cabecera)
     assert segunda.status_code == 200
-    assert segunda.json()["estado"] == "pendiente_examen"
+    assert segunda.json()["estado"] == "matriculada"
     assert len(_pagos()) == 1
     assert len(pasarela.busquedas) == 1  # la segunda ya estaba pagada: no llamó a la pasarela
 
@@ -128,7 +128,7 @@ def test_verificar_con_el_pago_ya_registrado_pendiente_lo_aprueba(
     assert [p["estado"] for p in _pagos()] == ["pendiente"]
     pasarela.pago("5005", creada["id"])  # ahora aprobado
     respuesta = _verificar(client, creada["id"], cabecera)
-    assert respuesta.json()["estado"] == "pendiente_examen"
+    assert respuesta.json()["estado"] == "matriculada"
     assert [p["estado"] for p in _pagos()] == ["aprobado"]
 
 
@@ -139,7 +139,7 @@ def test_dos_pagos_aprobados_dejan_uno_aprobado_y_otro_por_devolver(
     pasarela.pago("5006", creada["id"])
     pasarela.pago("5007", creada["id"])
     respuesta = _verificar(client, creada["id"], cabecera)
-    assert respuesta.json()["estado"] == "pendiente_examen"
+    assert respuesta.json()["estado"] == "matriculada"
     assert sorted(p["estado"] for p in _pagos()) == ["aprobado", "por_devolver"]
 
 
@@ -170,7 +170,7 @@ def test_una_inscripcion_ya_pagada_responde_200_sin_llamar_a_la_pasarela(
             # Una inscripción pagada siempre tiene código de carnet (ck_inscripciones_carnet),
             # de 22 caracteres como secrets.token_urlsafe(16) (ck_inscripciones_codigo_carnet).
             text(
-                "UPDATE inscripciones SET estado = 'pendiente_examen',"
+                "UPDATE inscripciones SET estado = 'matriculada',"
                 " codigo_carnet = 'carnet-de-prueba-00001' WHERE id = :id"
             ),
             {"id": creada["id"]},
@@ -178,7 +178,7 @@ def test_una_inscripcion_ya_pagada_responde_200_sin_llamar_a_la_pasarela(
         db.commit()
     respuesta = _verificar(client, creada["id"], cabecera)
     assert respuesta.status_code == 200
-    assert respuesta.json()["estado"] == "pendiente_examen"
+    assert respuesta.json()["estado"] == "matriculada"
     assert pasarela.busquedas == []
 
 
@@ -200,7 +200,7 @@ def test_un_pago_tardio_de_una_reserva_vencida_se_aplica(
     pasarela.pago("5009", creada["id"])
     respuesta = _verificar(client, creada["id"], cabecera)
     assert respuesta.status_code == 200
-    assert respuesta.json()["estado"] == "pendiente_examen"
+    assert respuesta.json()["estado"] == "matriculada"
 
 
 def test_una_falla_de_mercado_pago_es_502_y_no_cambia_nada(

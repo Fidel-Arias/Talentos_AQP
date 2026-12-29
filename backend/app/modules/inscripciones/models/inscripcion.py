@@ -121,7 +121,6 @@ class Inscripcion(IdMixin, Base):
             "estado NOT IN ("
             + en_sql(
                 (
-                    EstadoInscripcion.PENDIENTE_EXAMEN,
                     EstadoInscripcion.MATRICULADA,
                     EstadoInscripcion.EN_REVISION,
                 )
@@ -157,9 +156,10 @@ class Inscripcion(IdMixin, Base):
     alumno_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("alumnos.id"), index=True)
     periodo_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("periodos.id"))
     franja_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("franjas.id"))
-    # Alumno nuevo: se asigna tras el examen. Renovación: al inscribir.
+    # Renovación: se asigna al inscribir. Alumno nuevo: la asigna el admin en el panel.
     horario_id: Mapped[int | None] = mapped_column(BigInteger)
-    # Nivel vigente: del examen, heredado del periodo anterior o por un cambio aprobado.
+    # Nivel vigente: el que eligió el apoderado, heredado del periodo anterior o por un
+    # cambio aprobado.
     nivel_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("niveles.id"))
     es_renovacion: Mapped[bool] = mapped_column(Boolean, server_default=false())
     consentimiento_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("consentimientos.id"))
@@ -172,7 +172,7 @@ class Inscripcion(IdMixin, Base):
         Integer, default=0, server_default=text("0")
     )
     talla_uniforme: Mapped[str | None] = mapped_column(String(2))
-    # Primer día que se presenta. Para alumnos nuevos es el día del examen (RF-12).
+    # Primer día que se presenta (RF-12).
     fecha_inicio: Mapped[date] = mapped_column(Date)
     estado: Mapped[str] = mapped_column(String(20))
     reserva_expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))

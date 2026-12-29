@@ -92,7 +92,7 @@ def admite(categoria: Categoria, edad: int, sexo: Sexo) -> bool:
 
 
 def fecha_de_inicio(periodo: Periodo, hoy: date) -> date:
-    """Primer día que se presenta (RF-12); para un alumno nuevo, el día del examen.
+    """Primer día que se presenta (RF-12).
 
     El inicio de clases del periodo o, si ya empezaron, el siguiente día de clase.
     """

@@ -236,16 +236,14 @@ def test_un_pago_aprobado_matricula_a_la_inscripcion(
     assert pago["mp_status_detail"] == "accredited"
     assert pago["aprobado_en"] is not None
     inscripcion = _inscripcion(creada["id"])
-    assert inscripcion["estado"] == "pendiente_examen"
+    assert inscripcion["estado"] == "matriculada"
     assert len(inscripcion["codigo_carnet"]) == 22
     (registro,) = _eventos()
     assert registro["evento_id"] == "111"
     assert registro["tipo"] == "payment"
     assert registro["mp_payment_id"] == "5001"
     assert registro["procesado_en"] is not None
-    assert client.get(f"{URL}/{creada['id']}", headers=cabecera).json()["estado"] == (
-        "pendiente_examen"
-    )
+    assert client.get(f"{URL}/{creada['id']}", headers=cabecera).json()["estado"] == ("matriculada")
 
 
 def test_yape_queda_con_su_medio(client: TestClient, pasarela: PasarelaFalsa) -> None:
@@ -295,7 +293,7 @@ def test_un_evento_repetido_no_duplica_nada(client: TestClient, pasarela: Pasare
         assert _notificar(client, "5001", cuerpo=evento("5001", 333)).status_code == 200
     assert len(_eventos()) == 1
     assert _estados(creada["id"]) == ["aprobado"]
-    assert _inscripcion(creada["id"])["estado"] == "pendiente_examen"
+    assert _inscripcion(creada["id"])["estado"] == "matriculada"
 
 
 def test_dos_eventos_distintos_del_mismo_pago_dejan_un_solo_pago(
@@ -352,7 +350,7 @@ def test_dos_notificaciones_simultaneas_del_mismo_pago(
 
     assert resultados == [200, 200]
     assert _estados(creada["id"]) == ["aprobado"]
-    assert _inscripcion(creada["id"])["estado"] == "pendiente_examen"
+    assert _inscripcion(creada["id"])["estado"] == "matriculada"
     assert len(_eventos()) == 2
 
 
@@ -375,7 +373,7 @@ def test_un_pago_rechazado_deja_la_reserva_para_reintentar(
     _aprobada(creada, pasarela, "5002")
     _notificar(client, "5002")
     assert _estados(creada["id"]) == ["rechazado", "aprobado"]
-    assert _inscripcion(creada["id"])["estado"] == "pendiente_examen"
+    assert _inscripcion(creada["id"])["estado"] == "matriculada"
 
 
 @pytest.mark.parametrize("estado_mp", ["pending", "in_process", "authorized", "in_mediation"])
@@ -393,7 +391,7 @@ def test_un_pago_en_proceso_queda_pendiente_y_luego_se_aprueba(
     # La misma fila pasa a aprobada: no se crea otro pago.
     (pago,) = _pagos(creada["id"])
     assert pago["estado"] == "aprobado"
-    assert _inscripcion(creada["id"])["estado"] == "pendiente_examen"
+    assert _inscripcion(creada["id"])["estado"] == "matriculada"
 
 
 def test_un_pendiente_puede_resolverse_como_rechazado(
@@ -433,7 +431,7 @@ def test_un_aprobado_con_otro_pendiente_se_registra(
     _notificar(client, "5001")
     _notificar(client, "5002")
     assert _estados(creada["id"]) == ["pendiente", "aprobado"]
-    assert _inscripcion(creada["id"])["estado"] == "pendiente_examen"
+    assert _inscripcion(creada["id"])["estado"] == "matriculada"
     # El pendiente se aprueba después: ya está pagada, va a devolución.
     _aprobada(creada, pasarela, "5001")
     _notificar(client, "5001")
@@ -455,7 +453,7 @@ def test_lo_que_llega_tarde_no_cambia_un_pago_aprobado(
     (pago,) = _pagos(creada["id"])
     assert pago["estado"] == "aprobado"
     assert pago["mp_status_detail"] == "accredited"
-    assert _inscripcion(creada["id"])["estado"] == "pendiente_examen"
+    assert _inscripcion(creada["id"])["estado"] == "matriculada"
 
 
 def test_un_rechazado_no_vuelve_a_pendiente(client: TestClient, pasarela: PasarelaFalsa) -> None:
@@ -536,7 +534,7 @@ def test_un_segundo_pago_aprobado_va_a_devolucion(
     assert _notificar(client, "5002").status_code == 200
     assert _estados(creada["id"]) == ["aprobado", "por_devolver"]
     assert _pagos(creada["id"])[1]["mp_payment_id"] == "5002"
-    assert _inscripcion(creada["id"])["estado"] == "pendiente_examen"
+    assert _inscripcion(creada["id"])["estado"] == "matriculada"
     # Y no vuelve a cambiar con otra notificación.
     _notificar(client, "5002")
     assert _estados(creada["id"]) == ["aprobado", "por_devolver"]
@@ -595,7 +593,7 @@ def test_un_pago_tardio_con_cupo_se_aprueba(
     _aprobada(creada, pasarela)
     assert _notificar(client, "5001").status_code == 200
     assert _estados(creada["id"]) == ["aprobado"]
-    assert _inscripcion(creada["id"])["estado"] == "pendiente_examen"
+    assert _inscripcion(creada["id"])["estado"] == "matriculada"
 
 
 def test_un_pago_tardio_sin_cupo_va_a_devolucion(
@@ -603,7 +601,7 @@ def test_un_pago_tardio_sin_cupo_va_a_devolucion(
 ) -> None:
     creada, _ = _inscribir(client)
     h.vencer(creada["id"])
-    h.llenar(periodo, h.franja_id(), CAPACIDAD, "pendiente_examen")
+    h.llenar(periodo, h.franja_id(), CAPACIDAD, "matriculada")
     _aprobada(creada, pasarela)
     assert _notificar(client, "5001").status_code == 200
     (pago,) = _pagos(creada["id"])
@@ -1102,7 +1100,7 @@ def test_el_admin_ve_el_pago_aprobado_revertido(
     assert revisar["estado"] == "aprobado"
     assert revisar["motivo_devolucion"] == motivo
     assert revisar["mp_payment_id"] == "5001"
-    assert detalle_admin["estado"] == "pendiente_examen"
+    assert detalle_admin["estado"] == "matriculada"
     listado = client.get(f"{URL}/admin/inscripciones", headers=admin).json()
     (item,) = listado["items"]
     assert len(item["pagos_por_devolver"]) == 1
