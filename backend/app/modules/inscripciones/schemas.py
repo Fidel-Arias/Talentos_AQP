@@ -302,6 +302,12 @@ class AnulacionEntrada(BaseModel):
     motivo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 
 
+class RetiroHistorialEntrada(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    motivo: Literal["reserva_vencida", "matricula_duplicada"]
+
+
 class HorarioEntrada(BaseModel):
     """El horario es de la misma franja; el nivel se pide porque ``matriculada`` lo exige
     (ck_inscripciones_matriculada) y sus días deben ser los del horario."""

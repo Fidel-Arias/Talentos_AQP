@@ -69,7 +69,7 @@ def _rutas_admin() -> list[tuple[str, str]]:
 
 def test_hay_rutas_admin() -> None:
     # + la captura del pago (cambio C-17) y el contador de capturas por revisar (VG-35)
-    assert len(_rutas_admin()) == 21
+    assert len(_rutas_admin()) == 22
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), _rutas_admin())
@@ -134,6 +134,55 @@ def test_listado_con_filtros(client: TestClient, admin: tuple[int, Cabecera]) ->
 def test_listado_sin_periodo(client: TestClient, admin: tuple[int, Cabecera]) -> None:
     pagina = client.get(f"{ADMIN}/inscripciones", headers=admin[1]).json()
     assert (pagina["total"], pagina["items"]) == (0, [])
+
+
+@pytest.mark.usefixtures("periodo")
+def test_archivar_reserva_vencida_la_oculta_y_conserva_el_registro(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    inscripcion = _inscribir(client)
+    h.vencer(inscripcion["id"])
+
+    respuesta = client.post(
+        f"{ADMIN}/inscripciones/{inscripcion['id']}/archivar",
+        json={"motivo": "reserva_vencida"},
+        headers=admin[1],
+    )
+
+    assert respuesta.status_code == 200, respuesta.json()
+    assert respuesta.json()["estado"] == "anulada"
+    normal = client.get(f"{ADMIN}/inscripciones", headers=admin[1]).json()
+    archivadas = client.get(
+        f"{ADMIN}/inscripciones", params={"incluir_anuladas": True}, headers=admin[1]
+    ).json()
+    assert normal["items"] == []
+    assert [item["id"] for item in archivadas["items"]] == [inscripcion["id"]]
+
+
+@pytest.mark.usefixtures("periodo")
+def test_no_archiva_inscripcion_con_pago_rechazado_en_historial(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    inscripcion = _inscribir(client)
+    with SessionLocal() as db:
+        db.add(
+            Pago(
+                inscripcion_id=inscripcion["id"],
+                medio="yape_pasarela",
+                monto_centimos=21000,
+                estado="rechazado",
+            )
+        )
+        db.commit()
+
+    respuesta = client.post(
+        f"{ADMIN}/inscripciones/{inscripcion['id']}/archivar",
+        json={"motivo": "matricula_duplicada"},
+        headers=admin[1],
+    )
+
+    assert respuesta.status_code == 409
+    assert respuesta.json()["codigo"] == "ESTADO_NO_PERMITE"
 
 
 # --- Pago manual --------------------------------------------------------------------------
