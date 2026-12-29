@@ -311,7 +311,7 @@ def _hoja_excel(filas: list[list[object]], anchos: list[int], *, filtro: bool = 
 
 def generar_reporte_excel(datos: DatosReporte) -> bytes:
     """Libro XLSX con el listado filtrado y un resumen de inscripciones por estado."""
-    encabezado = [
+    encabezado: list[object] = [
         "Código",
         "Alumno",
         *(["DNI"] if datos.incluir_dni else []),
@@ -334,7 +334,7 @@ def generar_reporte_excel(datos: DatosReporte) -> bytes:
         "N.º de operación",
         "Fecha de operación",
     ]
-    filas = [encabezado]
+    filas: list[list[object]] = [encabezado]
     for item in datos.filas:
         fila: list[object] = [item.codigo, item.alumno]
         if datos.incluir_dni:
