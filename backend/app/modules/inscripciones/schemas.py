@@ -309,7 +309,7 @@ class RetiroHistorialEntrada(BaseModel):
 
 
 class HorarioEntrada(BaseModel):
-    """El horario es de la misma franja; el nivel se pide porque ``matriculada`` lo exige
+    """El horario determina la sede y la franja; el nivel se pide porque ``matriculada`` lo exige
     (ck_inscripciones_matriculada) y sus días deben ser los del horario."""
 
     model_config = ConfigDict(extra="forbid")

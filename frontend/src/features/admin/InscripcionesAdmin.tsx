@@ -283,7 +283,11 @@ export default function InscripcionesAdmin({
                         onClick={() => setSeleccionada(i.id === seleccionada ? null : i.id)}
                         aria-label={`Ver ${i.codigo}`}
                       >
-                        {i.id === seleccionada ? 'Cerrar' : 'Ver'}
+                        {i.id === seleccionada
+                          ? 'Cerrar'
+                          : i.estado === 'matriculada'
+                            ? 'Ver matrícula'
+                            : 'Ver'}
                       </button>
                       {(i.estado === 'pendiente_pago' || i.estado === 'vencida') &&
                         !i.pago &&
@@ -342,13 +346,7 @@ export default function InscripcionesAdmin({
           </div>
         </>
       )}
-      {detalle && (
-        <DetalleInscripcion
-          key={detalle.id}
-          inscripcion={detalle}
-          franja={franjas.find((f) => f.id === detalle.franja_id)}
-        />
-      )}
+      {detalle && <DetalleInscripcion key={detalle.id} inscripcion={detalle} franjas={franjas} />}
     </>
   )
 }

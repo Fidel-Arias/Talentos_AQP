@@ -237,45 +237,84 @@ function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
 
 function AsignarHorarioForm({
   inscripcion,
-  franja,
+  franjas,
 }: {
   inscripcion: InscripcionAdmin
-  franja: FranjaAdmin | undefined
+  franjas: FranjaAdmin[]
 }) {
   const asignar = useAsignarHorario()
   const { data: oferta } = useOferta()
-  const horarios = franja?.horarios.filter((h) => h.activo) ?? []
-  const [horarioId, setHorarioId] = useState(inscripcion.horario_id ?? horarios[0]?.id ?? 0)
-  const dias = horarios.find((h) => h.id === horarioId)?.dias
-  const niveles = oferta?.niveles.filter((n) => n.dias.codigo === dias?.codigo) ?? []
+  const [sedeId, setSedeId] = useState(0)
   const [nivelId, setNivelId] = useState(0)
-  // Por defecto, el nivel que eligió el apoderado al matricular (el examen puede cambiarlo).
-  const nivelInicial = niveles.find((n) => n.nombre === inscripcion.nivel)?.id
-  const nivelElegido = niveles.some((n) => n.id === nivelId)
-    ? nivelId
-    : (nivelInicial ?? niveles[0]?.id ?? 0)
+  const [seleccion, setSeleccion] = useState(0)
+  const actual = franjas.find((f) => f.id === inscripcion.franja_id)
+  const disponibles = franjas.filter(
+    (f) => f.activa && f.categoria_id === actual?.categoria_id && f.horarios.some((h) => h.activo),
+  )
+  const sedes = new Map(disponibles.map((f) => [f.sede_id, f.sede]))
+  const sede = sedeId || actual?.sede_id || 0
+  const niveles = oferta?.niveles ?? []
+  const nivel =
+    niveles.find((n) => n.id === nivelId) ?? niveles.find((n) => n.nombre === inscripcion.nivel)
+  const horarios = disponibles
+    .filter((f) => f.sede_id === sede)
+    .flatMap((f) =>
+      f.horarios
+        .filter((h) => h.activo && h.dias.codigo === nivel?.dias.codigo)
+        .map((h) => ({ ...h, franja: f })),
+    )
+  const elegido =
+    horarios.find((h) => h.id === seleccion) ??
+    horarios.find((h) => h.franja.id === actual?.id) ??
+    (horarios.length === 1 ? horarios[0] : undefined)
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    asignar.mutate({ id: inscripcion.id, horarioId, nivelId: nivelElegido })
+    if (nivel && elegido)
+      asignar.mutate({ id: inscripcion.id, horarioId: elegido.id, nivelId: nivel.id })
   }
 
   return (
-    <form className="formulario-admin" onSubmit={enviar} aria-label="Asignar horario">
-      <h3>Asignar horario</h3>
+    <form
+      className="formulario-admin"
+      onSubmit={enviar}
+      aria-label="Asignar horario"
+      onChange={() => asignar.reset()}
+    >
+      <h3>Cambiar sede, nivel y horario</h3>
       <label>
-        Horario
-        <select value={horarioId} onChange={(e) => setHorarioId(Number(e.target.value))}>
-          {horarios.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.dias.nombre}
+        Sede
+        <select
+          disabled={asignar.isPending}
+          value={sedes.has(sede) ? sede : ''}
+          onChange={(e) => {
+            setSedeId(Number(e.target.value))
+            setSeleccion(0)
+          }}
+        >
+          <option value="" disabled>
+            Elige una sede
+          </option>
+          {Array.from(sedes, ([id, nombre]) => (
+            <option key={id} value={id}>
+              {nombre}
             </option>
           ))}
         </select>
       </label>
       <label>
         Nivel
-        <select value={nivelElegido} onChange={(e) => setNivelId(Number(e.target.value))}>
+        <select
+          disabled={asignar.isPending}
+          value={nivel?.id ?? ''}
+          onChange={(e) => {
+            setNivelId(Number(e.target.value))
+            setSeleccion(0)
+          }}
+        >
+          <option value="" disabled>
+            Elige un nivel
+          </option>
           {niveles.map((n) => (
             <option key={n.id} value={n.id}>
               {n.nombre}
@@ -283,14 +322,33 @@ function AsignarHorarioForm({
           ))}
         </select>
       </label>
-      <button
-        type="submit"
-        className="boton"
-        disabled={asignar.isPending || !horarioId || !nivelElegido}
-      >
-        Asignar
+      <label>
+        Horario
+        <select
+          disabled={asignar.isPending || !horarios.length}
+          value={elegido?.id ?? ''}
+          onChange={(e) => setSeleccion(Number(e.target.value))}
+        >
+          <option value="" disabled>
+            Elige un horario
+          </option>
+          {horarios.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.dias.nombre} · {h.franja.hora_inicio} – {h.franja.hora_fin}
+            </option>
+          ))}
+        </select>
+      </label>
+      {nivel && sedes.has(sede) && !horarios.length && (
+        <p role="status">No hay horarios activos para este nivel en la sede elegida.</p>
+      )}
+      <button type="submit" className="boton" disabled={asignar.isPending || !elegido || !nivel}>
+        {asignar.isPending ? 'Guardando…' : 'Guardar cambios'}
       </button>
-      <Resultado exito={asignar.isSuccess ? 'Horario asignado.' : null} error={asignar.error} />
+      <Resultado
+        exito={asignar.isSuccess ? 'Matrícula actualizada.' : null}
+        error={asignar.error}
+      />
     </form>
   )
 }
@@ -338,10 +396,10 @@ function AnularForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
 
 export default function DetalleInscripcion({
   inscripcion: i,
-  franja,
+  franjas,
 }: {
   inscripcion: InscripcionAdmin
-  franja: FranjaAdmin | undefined
+  franjas: FranjaAdmin[]
 }) {
   // El detalle aparece debajo de la tabla: se lleva a la vista para que se note que se abrió.
   const seccion = useRef<HTMLElement>(null)
@@ -404,7 +462,7 @@ export default function DetalleInscripcion({
       {i.motivo_anulacion && <p>Motivo de anulación: {i.motivo_anulacion}</p>}
       <div className="acciones-admin">
         {PAGABLES.includes(i.estado) && <PagoManualForm inscripcion={i} />}
-        {CON_HORARIO.includes(i.estado) && <AsignarHorarioForm inscripcion={i} franja={franja} />}
+        {CON_HORARIO.includes(i.estado) && <AsignarHorarioForm inscripcion={i} franjas={franjas} />}
         {ANULABLES.includes(i.estado) && <AnularForm inscripcion={i} />}
       </div>
     </section>

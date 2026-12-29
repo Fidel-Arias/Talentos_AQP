@@ -145,7 +145,12 @@ function useAccionInscripcion<V>(accion: (variables: V) => Promise<InscripcionAd
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: accion,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: claves.inscripciones }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: claves.inscripciones }),
+        queryClient.invalidateQueries({ queryKey: claves.franjas }),
+        queryClient.invalidateQueries({ queryKey: ['oferta'] }),
+      ]),
   })
 }
 
