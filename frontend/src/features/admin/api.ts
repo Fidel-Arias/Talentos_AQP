@@ -13,6 +13,7 @@ import type {
   InscripcionAdmin,
   InscripcionAdminEntrada,
   MedioPago,
+  MotivoRetiro,
   NuevaFranja,
   NuevaTarifa,
   PagoManual,
@@ -51,6 +52,8 @@ export const adminApi = {
     apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/pago-manual`, datos),
   anular: (id: number, motivo: string) =>
     apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/anulacion`, { motivo }),
+  archivar: (id: number, motivo: MotivoRetiro) =>
+    apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/archivar`, { motivo }),
   asignarHorario: (id: number, horarioId: number, nivelId: number) =>
     apiPost<InscripcionAdmin>(`${BASE}/inscripciones/${id}/horario`, {
       horario_id: horarioId,
@@ -149,6 +152,11 @@ export const usePagoManual = () =>
 
 export const useAnular = () =>
   useAccionInscripcion((v: { id: number; motivo: string }) => adminApi.anular(v.id, v.motivo))
+
+export const useArchivar = () =>
+  useAccionInscripcion((v: { id: number; motivo: MotivoRetiro }) =>
+    adminApi.archivar(v.id, v.motivo),
+  )
 
 export const useAsignarHorario = () =>
   useAccionInscripcion((v: { id: number; horarioId: number; nivelId: number }) =>

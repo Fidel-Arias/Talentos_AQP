@@ -6,6 +6,7 @@ import type { EstadoInscripcion, Inscripcion, NuevaInscripcion } from '../inscri
 export type MedioManual = 'yape_directo' | 'transferencia' | 'efectivo' | 'plin'
 export type MedioPago = MedioManual | 'yape_pasarela' | 'tarjeta_pasarela'
 export type EstadoPago = 'pendiente' | 'aprobado' | 'rechazado' | 'por_devolver' | 'devuelto'
+export type MotivoRetiro = 'reserva_vencida' | 'matricula_duplicada'
 export type Concepto = 'matricula' | 'mensual' | 'semestral' | 'anual' | 'uniforme'
 
 export interface PagoAdmin {
@@ -41,6 +42,7 @@ export interface FiltrosInscripciones {
   estado?: EstadoInscripcion
   /** Con captura del pago subida y sin pago registrado (cambio C-17). */
   con_captura?: boolean
+  incluir_anuladas?: boolean
   pagina?: number
 }
 
