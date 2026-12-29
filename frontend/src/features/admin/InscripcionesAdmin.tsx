@@ -115,23 +115,31 @@ export default function InscripcionesAdmin({
         />
       )}
       <div className="filtros">
-        <label>
-          Sede
-          <select
-            value={filtros.sede_id ?? ''}
-            onChange={(e) =>
-              filtrar({ sede_id: Number(e.target.value) || undefined, franja_id: undefined })
-            }
-          >
-            <option value="">Todas</option>
-            {sedes.map(([id, nombre]) => (
-              <option key={id} value={id}>
-                {nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
+        <div className="filtro-sede-columna">
+          <label className="filtro-sede">
+            Sede
+            <select
+              aria-label="Sede"
+              value={filtros.sede_id ?? ''}
+              onChange={(e) =>
+                filtrar({ sede_id: Number(e.target.value) || undefined, franja_id: undefined })
+              }
+            >
+              <option value="">Todas</option>
+              {sedes.map(([id, nombre]) => (
+                <option key={id} value={id}>
+                  {nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <small className="filtro-nivel-dias">
+            <strong>Nivel</strong>
+            <span>Avanzado: lunes, miércoles y viernes.</span>
+            <span>Básico e intermedio: martes, jueves y sábado.</span>
+          </small>
+        </div>
+        <label className="filtro-franja">
           Franja
           <select
             value={filtros.franja_id ?? ''}
@@ -145,7 +153,7 @@ export default function InscripcionesAdmin({
             ))}
           </select>
         </label>
-        <label>
+        <label className="filtro-estado">
           Estado
           <select
             value={filtros.estado ?? ''}
@@ -161,7 +169,7 @@ export default function InscripcionesAdmin({
             ))}
           </select>
         </label>
-        <label className="casilla">
+        <label className="casilla filtro-captura">
           <input
             type="checkbox"
             checked={Boolean(filtros.con_captura)}
@@ -169,7 +177,7 @@ export default function InscripcionesAdmin({
           />
           Con captura sin registrar
         </label>
-        <label className="casilla">
+        <label className="casilla filtro-retiradas">
           <input
             type="checkbox"
             checked={Boolean(filtros.incluir_anuladas)}
@@ -277,46 +285,48 @@ export default function InscripcionesAdmin({
                     </td>
                     <td>{formatoSoles(i.monto_total_centimos)}</td>
                     <td>
-                      <button
-                        type="button"
-                        className="enlace"
-                        onClick={() => setSeleccionada(i.id === seleccionada ? null : i.id)}
-                        aria-label={`Ver ${i.codigo}`}
-                      >
-                        {i.id === seleccionada
-                          ? 'Cerrar'
-                          : i.estado === 'matriculada'
-                            ? 'Ver matrícula'
-                            : 'Ver'}
-                      </button>
-                      {(i.estado === 'pendiente_pago' || i.estado === 'vencida') &&
-                        !i.pago &&
-                        i.pagos_por_devolver.length === 0 &&
-                        i.capturas.length === 0 && (
-                          <button
-                            type="button"
-                            className="enlace"
-                            disabled={archivar.isPending}
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  `¿Quitar ${i.codigo} del historial habitual? El registro se conservará como anulado.`,
-                                )
-                              ) {
-                                archivar.mutate({
-                                  id: i.id,
-                                  motivo:
-                                    i.estado === 'vencida'
-                                      ? 'reserva_vencida'
-                                      : 'matricula_duplicada',
-                                })
-                              }
-                            }}
-                            aria-label={`Quitar ${i.codigo} del historial`}
-                          >
-                            Quitar
-                          </button>
-                        )}
+                      <div className="acciones-tabla">
+                        <button
+                          type="button"
+                          className="enlace"
+                          onClick={() => setSeleccionada(i.id === seleccionada ? null : i.id)}
+                          aria-label={`Ver ${i.codigo}`}
+                        >
+                          {i.id === seleccionada
+                            ? 'Cerrar'
+                            : i.estado === 'matriculada'
+                              ? 'Ver matrícula'
+                              : 'Ver'}
+                        </button>
+                        {(i.estado === 'pendiente_pago' || i.estado === 'vencida') &&
+                          !i.pago &&
+                          i.pagos_por_devolver.length === 0 &&
+                          i.capturas.length === 0 && (
+                            <button
+                              type="button"
+                              className="enlace"
+                              disabled={archivar.isPending}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `¿Quitar ${i.codigo} del historial habitual? El registro se conservará como anulado.`,
+                                  )
+                                ) {
+                                  archivar.mutate({
+                                    id: i.id,
+                                    motivo:
+                                      i.estado === 'vencida'
+                                        ? 'reserva_vencida'
+                                        : 'matricula_duplicada',
+                                  })
+                                }
+                              }}
+                              aria-label={`Quitar ${i.codigo} del historial`}
+                            >
+                              Quitar
+                            </button>
+                          )}
+                      </div>
                     </td>
                   </tr>
                 ))}
