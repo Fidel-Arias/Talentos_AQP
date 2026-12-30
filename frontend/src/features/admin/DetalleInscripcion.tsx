@@ -558,7 +558,7 @@ export default function DetalleInscripcion({
             <div className="capturas-admin">
               <h4>Capturas recibidas</h4>
               <p className="nota">
-                Coteja cada movimiento en la app de Yape de la academia antes de registrar el pago.
+                Coteja el movimiento en la app de Yape de la academia antes de registrar el pago.
               </p>
               {i.capturas.map((c) => (
                 <Captura key={c.id} inscripcionId={i.id} captura={c} />
