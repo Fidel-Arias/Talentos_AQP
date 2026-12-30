@@ -10,7 +10,6 @@ import {
   solesACentimos,
 } from '../../lib/formato'
 import { useOferta } from '../inscripciones/api'
-import { textoEstado } from '../inscripciones/estados'
 import type { CapturaPago, EstadoInscripcion } from '../inscripciones/tipos'
 import { TEXTO_MEDIO, adminApi, useAnular, useAsignarHorario, usePagoManual } from './api'
 import { mensajeError } from './errores'
@@ -394,6 +393,23 @@ function AnularForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
   )
 }
 
+function conceptosDePago(i: InscripcionAdmin): string[] {
+  const pension = {
+    mensual: 'Pensión mensual',
+    semestral: 'Pensión semestral',
+    anual: 'Pensión anual',
+  }[i.plan]
+  return ['Matrícula', pension, ...(i.monto_uniforme_centimos > 0 ? ['Uniforme'] : [])]
+}
+
+const TEXTO_ESTADO_PAGO = {
+  pendiente: 'Pendiente',
+  aprobado: 'Confirmado',
+  rechazado: 'Rechazado',
+  por_devolver: 'Por revisar',
+  devuelto: 'Devuelto',
+} as const
+
 export default function DetalleInscripcion({
   inscripcion: i,
   franjas,
@@ -407,64 +423,167 @@ export default function DetalleInscripcion({
     const suave = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     seccion.current?.scrollIntoView?.({ behavior: suave ? 'smooth' : 'auto', block: 'start' })
   }, [])
+  const conceptos = conceptosDePago(i)
   return (
     <section ref={seccion} className="detalle-admin" aria-label={`Detalle de ${i.codigo}`}>
-      <h2>
-        {i.alumno.nombres} {i.alumno.apellidos} · {i.codigo}
-      </h2>
-      <p>
-        DNI {i.alumno.dni_enmascarado} · Apoderado: {i.apoderado.nombres} {i.apoderado.apellidos} ·{' '}
-        {i.apoderado.telefono ?? 'sin teléfono'} · {i.apoderado.correo}
-      </p>
-      <p>
-        <strong>{textoEstado(i)}</strong> · {i.sede} · {rangoHoras(i.hora_inicio, i.hora_fin)} ·{' '}
-        {i.categoria} · Total {formatoSoles(i.monto_total_centimos)} · Inicio{' '}
-        {formatoFecha(i.fecha_inicio)}
-      </p>
-      {i.monto_uniforme_centimos > 0 && (
-        <p>
-          <strong>Compra uniforme{i.talla_uniforme && `, talla ${i.talla_uniforme}`}</strong> (
-          {formatoSoles(i.monto_uniforme_centimos)}, incluido en el total): entregarlo al confirmar
-          el pago.
-        </p>
-      )}
-      {i.pago && (
-        <p>
-          Pago: {TEXTO_MEDIO[i.pago.medio]} · {i.pago.estado}
-          {i.pago.numero_operacion && ` · Op. ${i.pago.numero_operacion}`}
-          {i.pago.fecha_operacion && ` del ${formatoFecha(i.pago.fecha_operacion)}`}
-        </p>
-      )}
-      {i.pagos_por_devolver.map((p, n) => (
-        <div key={p.mp_payment_id ?? n} role="alert" className="alerta-error">
-          <p>
-            <strong>Pago por revisar</strong>
-          </p>
-          <p>
-            {p.monto_confirmado_centimos !== null && formatoSoles(p.monto_confirmado_centimos)} ·{' '}
-            {TEXTO_MEDIO[p.medio]}
-            {p.mp_payment_id && ` · N.º de pago en Mercado Pago: ${p.mp_payment_id}`}
-          </p>
-          {p.motivo_devolucion && <p>Motivo: {p.motivo_devolucion}</p>}
+      <header className="detalle-admin__cabecera">
+        <div>
+          <p className="detalle-admin__codigo">Ficha de inscripción · {i.codigo}</p>
+          <h2>
+            {i.alumno.nombres} {i.alumno.apellidos}
+          </h2>
         </div>
-      ))}
-      {i.capturas.length > 0 && (
-        <div className="capturas-admin">
-          <h3>Captura del pago</h3>
-          <p className="nota">
-            Coteja el movimiento en la app de Yape de la academia antes de registrar el pago.
-          </p>
-          {i.capturas.map((c) => (
-            <Captura key={c.id} inscripcionId={i.id} captura={c} />
+        <div className="detalle-admin__total">
+          <span>Total de inscripción</span>
+          <strong>{formatoSoles(i.monto_total_centimos)}</strong>
+        </div>
+      </header>
+
+      <section className="detalle-admin__bloque detalle-admin__bloque--conceptos">
+        <div>
+          <h3>Conceptos de pago</h3>
+          <p className="detalle-admin__rotulo">Pagando</p>
+        </div>
+        <p className="detalle-admin__resumen-conceptos">{conceptos.join(' + ')}</p>
+        {i.monto_uniforme_centimos > 0 && i.talla_uniforme && (
+          <p className="detalle-admin__talla">Uniforme · talla {i.talla_uniforme}</p>
+        )}
+      </section>
+
+      <div className="detalle-admin__rejilla">
+        <section className="detalle-admin__bloque" aria-labelledby="detalle-alumno">
+          <h3 id="detalle-alumno">Estudiante</h3>
+          <dl className="detalle-admin__datos">
+            <div>
+              <dt>DNI</dt>
+              <dd>{i.alumno.dni_enmascarado}</dd>
+            </div>
+            <div>
+              <dt>Categoría</dt>
+              <dd>{i.categoria}</dd>
+            </div>
+            <div>
+              <dt>Nivel</dt>
+              <dd>{i.nivel ?? 'Por asignar'}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="detalle-admin__bloque" aria-labelledby="detalle-contacto">
+          <h3 id="detalle-contacto">Contacto responsable</h3>
+          <dl className="detalle-admin__datos">
+            <div>
+              <dt>Apoderado</dt>
+              <dd>
+                {i.apoderado.nombres} {i.apoderado.apellidos}
+              </dd>
+            </div>
+            <div>
+              <dt>Teléfono</dt>
+              <dd>{i.apoderado.telefono ?? 'No registrado'}</dd>
+            </div>
+            <div>
+              <dt>Correo</dt>
+              <dd>{i.apoderado.correo}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="detalle-admin__bloque detalle-admin__bloque--ancho">
+          <h3>Horario de entrenamiento</h3>
+          <table className="detalle-admin__horario">
+            <tbody>
+              <tr>
+                <th scope="row">Sede</th>
+                <td>{i.sede}</td>
+              </tr>
+              <tr>
+                <th scope="row">Días</th>
+                <td>{i.dias ?? 'Por asignar'}</td>
+              </tr>
+              <tr>
+                <th scope="row">Horario</th>
+                <td>{rangoHoras(i.hora_inicio, i.hora_fin)}</td>
+              </tr>
+              <tr>
+                <th scope="row">Inicio de clases</th>
+                <td>{formatoFecha(i.fecha_inicio)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section className="detalle-admin__bloque detalle-admin__bloque--ancho">
+          <h3>Pago y comprobantes</h3>
+          {i.pago ? (
+            <dl className="detalle-admin__datos detalle-admin__datos--pago">
+              <div>
+                <dt>Medio</dt>
+                <dd>{TEXTO_MEDIO[i.pago.medio]}</dd>
+              </div>
+              <div>
+                <dt>Estado del pago</dt>
+                <dd>{TEXTO_ESTADO_PAGO[i.pago.estado]}</dd>
+              </div>
+              {i.pago.numero_operacion && (
+                <div>
+                  <dt>Número de operación</dt>
+                  <dd>{i.pago.numero_operacion}</dd>
+                </div>
+              )}
+              {i.pago.fecha_operacion && (
+                <div>
+                  <dt>Fecha de pago</dt>
+                  <dd>{formatoFecha(i.pago.fecha_operacion)}</dd>
+                </div>
+              )}
+            </dl>
+          ) : (
+            <p className="detalle-admin__sin-pago">Aún no hay un pago registrado.</p>
+          )}
+          {i.pagos_por_devolver.map((p, n) => (
+            <div key={p.mp_payment_id ?? n} role="alert" className="alerta-error">
+              <p>
+                <strong>Pago por revisar</strong>
+              </p>
+              <p>
+                {p.monto_confirmado_centimos !== null && formatoSoles(p.monto_confirmado_centimos)}{' '}
+                · {TEXTO_MEDIO[p.medio]}
+                {p.mp_payment_id && ` · N.º de pago en Mercado Pago: ${p.mp_payment_id}`}
+              </p>
+              {p.motivo_devolucion && <p>Motivo: {p.motivo_devolucion}</p>}
+            </div>
           ))}
-        </div>
-      )}
-      {i.motivo_anulacion && <p>Motivo de anulación: {i.motivo_anulacion}</p>}
-      <div className="acciones-admin">
-        {PAGABLES.includes(i.estado) && <PagoManualForm inscripcion={i} />}
-        {CON_HORARIO.includes(i.estado) && <AsignarHorarioForm inscripcion={i} franjas={franjas} />}
-        {ANULABLES.includes(i.estado) && <AnularForm inscripcion={i} />}
+          {i.capturas.length > 0 && (
+            <div className="capturas-admin">
+              <h4>Capturas recibidas</h4>
+              <p className="nota">
+                Coteja el movimiento en la app de Yape de la academia antes de registrar el pago.
+              </p>
+              {i.capturas.map((c) => (
+                <Captura key={c.id} inscripcionId={i.id} captura={c} />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
+
+      {i.motivo_anulacion && (
+        <p className="detalle-admin__anulacion">
+          <strong>Nota de anulación:</strong> {i.motivo_anulacion}
+        </p>
+      )}
+
+      <section className="detalle-admin__acciones" aria-label="Acciones de inscripción">
+        <h3>Acciones</h3>
+        <div className="acciones-admin">
+          {PAGABLES.includes(i.estado) && <PagoManualForm inscripcion={i} />}
+          {CON_HORARIO.includes(i.estado) && (
+            <AsignarHorarioForm inscripcion={i} franjas={franjas} />
+          )}
+          {ANULABLES.includes(i.estado) && <AnularForm inscripcion={i} />}
+        </div>
+      </section>
     </section>
   )
 }
