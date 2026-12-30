@@ -1981,8 +1981,213 @@ label.casilla {
 
 .detalle-admin {
   margin-top: var(--e-6);
-  padding-top: var(--e-5);
+  padding: var(--e-5);
   border-top: 4px solid var(--azul);
+  border-radius: var(--radio);
+  background: var(--gris-fondo);
+}
+
+.detalle-admin__cabecera {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--e-5);
+  margin-bottom: var(--e-4);
+}
+
+.detalle-admin__cabecera h2 {
+  margin: 0;
+}
+
+.detalle-admin__codigo {
+  margin: 0 0 var(--e-1);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.detalle-admin__total {
+  display: grid;
+  gap: var(--e-1);
+  min-width: 180px;
+  padding: var(--e-3) var(--e-4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: #fff;
+}
+
+.detalle-admin__total span,
+.detalle-admin__datos dt {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.detalle-admin__total strong {
+  color: var(--azul);
+  font-size: 1.4rem;
+}
+
+.detalle-admin__bloque {
+  min-width: 0;
+  padding: var(--e-4);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: #fff;
+}
+
+.detalle-admin__bloque h3,
+.detalle-admin__acciones > h3 {
+  margin-top: 0;
+}
+
+.detalle-admin__bloque--conceptos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  margin-bottom: var(--e-4);
+  border-left: 5px solid var(--amarillo);
+}
+
+.detalle-admin__bloque--conceptos h3,
+.detalle-admin__bloque--conceptos p {
+  margin: 0;
+}
+
+.detalle-admin__rotulo {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.detalle-admin__resumen-conceptos {
+  color: var(--azul);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.detalle-admin__talla {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.detalle-admin__rejilla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e-4);
+}
+
+.detalle-admin__bloque--ancho {
+  grid-column: 1 / -1;
+}
+
+.detalle-admin__datos {
+  display: grid;
+  gap: var(--e-2);
+  margin: 0;
+}
+
+.detalle-admin__datos > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.65fr) minmax(0, 1.35fr);
+  gap: var(--e-3);
+  padding-bottom: var(--e-2);
+  border-bottom: 1px solid var(--linea);
+}
+
+.detalle-admin__datos > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.detalle-admin__datos dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detalle-admin__horario {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.detalle-admin__horario th,
+.detalle-admin__horario td {
+  padding: var(--e-3) var(--e-2);
+  border-bottom: 1px solid var(--linea);
+  text-align: left;
+}
+
+.detalle-admin__horario th {
+  width: 190px;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.detalle-admin__horario td {
+  font-weight: 700;
+}
+
+.detalle-admin__horario tr:last-child th,
+.detalle-admin__horario tr:last-child td {
+  border-bottom: 0;
+}
+
+.detalle-admin__sin-pago {
+  margin-bottom: 0;
+  color: var(--texto-suave);
+}
+
+.detalle-admin__anulacion {
+  margin: var(--e-4) 0 0;
+  padding: var(--e-3) var(--e-4);
+  border-left: 4px solid var(--alerta);
+  background: var(--alerta-fondo);
+}
+
+.detalle-admin__acciones {
+  margin-top: var(--e-4);
+}
+
+@media (max-width: 700px) {
+  .detalle-admin__cabecera {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .detalle-admin__total {
+    min-width: 0;
+  }
+
+  .detalle-admin__bloque--conceptos {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .detalle-admin__resumen-conceptos {
+    text-align: left;
+  }
+
+  .detalle-admin__talla {
+    text-align: left;
+  }
+
+  .detalle-admin__rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detalle-admin__bloque--ancho {
+    grid-column: auto;
+  }
+
+  .detalle-admin__horario th {
+    width: 38%;
+  }
 }
 
 .acciones-admin {
