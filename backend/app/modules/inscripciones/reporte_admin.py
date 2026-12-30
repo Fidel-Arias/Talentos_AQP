@@ -82,7 +82,7 @@ class DatosReporte:
 _COLUMNAS: list[tuple[str, str, float, str]] = [
     ("Código", "codigo", 0.08, "LEFT"),
     ("Alumno", "alumno", 0.15, "LEFT"),
-    ("DNI", "dni", 0.065, "LEFT"),
+    ("DNI", "dni", 0.08, "LEFT"),
     ("Apoderado", "apoderado", 0.12, "LEFT"),
     ("Teléfono", "telefono", 0.07, "LEFT"),
     ("Sede · Horario", "_sede_horario", 0.105, "LEFT"),
@@ -164,7 +164,8 @@ def _encabezado(datos: DatosReporte, estilos: dict[str, ParagraphStyle]) -> list
 def _tabla(datos: DatosReporte, estilos: dict[str, ParagraphStyle]) -> Table:
     columnas = _columnas(datos.incluir_dni)
     ancho_util = landscape(A4)[0] - 30 * mm
-    anchos = [ancho_util * peso for _, _, peso, _ in columnas]
+    peso_total = sum(peso for _, _, peso, _ in columnas)
+    anchos = [ancho_util * peso / peso_total for _, _, peso, _ in columnas]
 
     filas_tabla = [
         [Paragraph(titulo, estilos["cabecera"]) for titulo, _, _, _ in columnas],

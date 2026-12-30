@@ -130,7 +130,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
       <h3>Crear cuenta y registrar inscripción</h3>
       <fieldset className="seccion-formulario">
         <legend>Cuenta del apoderado o alumno titular</legend>
-        <label>
+        <label className="campo-cuenta-nombres">
           Nombres
           <input
             required
@@ -139,7 +139,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             onChange={(e) => setNombres(e.target.value)}
           />
         </label>
-        <label>
+        <label className="campo-cuenta-apellidos">
           Apellidos
           <input
             required
@@ -148,7 +148,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             onChange={(e) => setApellidos(e.target.value)}
           />
         </label>
-        <label>
+        <label className="campo-cuenta-correo">
           Correo
           <input
             required
@@ -158,7 +158,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             onChange={(e) => setCorreo(e.target.value)}
           />
         </label>
-        <label>
+        <label className="campo-cuenta-celular">
           Celular
           <input
             required
@@ -168,7 +168,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             onChange={(e) => setTelefono(e.target.value.replace(/[\s-]/g, ''))}
           />
         </label>
-        <label>
+        <label className="campo-cuenta-contrasena">
           Contraseña inicial
           <input
             required
@@ -200,7 +200,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
           )}
           <fieldset className="seccion-formulario">
             <legend>Datos del alumno</legend>
-            <label>
+            <label className="campo-alumno-nombres">
               Nombres
               <input
                 required
@@ -209,7 +209,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 onChange={(e) => setNombresAlumno(e.target.value)}
               />
             </label>
-            <label>
+            <label className="campo-alumno-apellidos">
               Apellidos
               <input
                 required
@@ -218,7 +218,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 onChange={(e) => setApellidosAlumno(e.target.value)}
               />
             </label>
-            <label>
+            <label className="campo-alumno-dni">
               DNI
               <input
                 required
@@ -229,7 +229,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 onChange={(e) => setDni(e.target.value.replace(/\D/g, ''))}
               />
             </label>
-            <label>
+            <label className="campo-alumno-fecha">
               Fecha de nacimiento
               <input
                 required
@@ -242,7 +242,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 }}
               />
             </label>
-            <label>
+            <label className="campo-alumno-sexo">
               Sexo
               <select
                 required
@@ -258,8 +258,8 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 <option value="M">Hombre</option>
               </select>
             </label>
-            {edad !== null && <p>Edad al corte del periodo: {edad} años.</p>}
-            <label>
+            {edad !== null && <p className="edad-corte">Edad al corte del periodo: {edad} años.</p>}
+            <label className="campo-alumno-franja">
               Franja
               <select
                 required
@@ -282,7 +282,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 })}
               </select>
             </label>
-            <label>
+            <label className="campo-alumno-nivel">
               Nivel y días
               <select
                 required
@@ -301,7 +301,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 })}
               </select>
             </label>
-            <label>
+            <label className="campo-alumno-plan">
               Plan
               <select value={plan} onChange={(e) => setPlan(e.target.value as Plan)}>
                 {planesDisponibles.map((p) => (
@@ -311,7 +311,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 ))}
               </select>
             </label>
-            <label>
+            <label className="campo-alumno-uniforme">
               Uniforme
               <select
                 value={tallaUniforme}
@@ -325,11 +325,11 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
                 ))}
               </select>
             </label>
-            <p>Total: {formatoSoles(totalCentimos)}</p>
+            <p className="total-inscripcion">Total: {formatoSoles(totalCentimos)}</p>
             {adulto ? (
               <p>El alumno tiene 18 años o más y acepta como titular de sus datos.</p>
             ) : (
-              <label>
+              <label className="campo-alumno-parentesco">
                 Parentesco
                 <select
                   required
