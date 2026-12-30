@@ -1683,14 +1683,68 @@ p.plazo {
 }
 
 .filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: var(--e-4);
   margin-top: var(--e-5);
   margin-bottom: var(--e-5);
   padding: var(--e-4);
   background: var(--gris-fondo);
+}
+
+.filtros > * {
+  min-width: 0;
+}
+
+.filtros .filtro-sede-columna {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.filtros .filtro-sede-columna {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--e-2);
+}
+
+.filtros .filtro-franja {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.filtros .filtro-estado {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.filtros .filtro-captura {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+}
+
+.filtros .filtro-retiradas {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+}
+
+.filtros > .exportar {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: center;
+}
+
+.filtros .exportar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--e-3);
 }
 
 .filtros label,
@@ -1702,17 +1756,34 @@ p.plazo {
   font-weight: 600;
 }
 
-.filtros .exportar {
-  display: flex;
-  align-items: center;
-  gap: var(--e-3);
-  margin-left: auto;
+.filtros .filtro-nivel-dias {
+  max-width: 19rem;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.filtros .filtro-nivel-dias strong {
+  display: block;
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.filtros .filtro-nivel-dias span {
+  display: block;
 }
 
 label.casilla {
   flex-direction: row;
   align-items: center;
   gap: var(--e-2);
+}
+
+.filtros .exportar,
+.filtros .exportar button,
+.filtros .exportar label {
+  white-space: nowrap;
 }
 
 .tabla-admin {
@@ -1731,6 +1802,15 @@ label.casilla {
   font-size: 0.8rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+.tabla-admin .acciones-tabla {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--e-3);
+  min-height: var(--alto-tactil);
+  white-space: nowrap;
 }
 
 .tabla-admin tbody tr:hover td {
@@ -1785,7 +1865,8 @@ label.casilla {
 @media (max-width: 767px) {
   .tabla-admin-contenedor {
     width: 100%;
-    max-width: calc(100vw - 24px);
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
   }
 
@@ -1821,18 +1902,59 @@ label.casilla {
   }
 
   .filtros {
+    display: flex;
+    flex-direction: column;
     align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .filtros > label,
   .filtros > .exportar,
-  .filtros > .casilla {
+  .filtros > .casilla,
+  .filtros > .filtro-sede-columna {
     width: 100%;
+    max-width: 100%;
+  }
+
+  .filtros .filtro-captura,
+  .filtros .filtro-retiradas {
+    align-self: flex-start;
   }
 
   .filtros .exportar {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
     margin-left: 0;
+  }
+
+  .filtros .exportar > * {
+    width: 100%;
+  }
+
+  .filtros .exportar .casilla {
+    align-self: flex-start;
+  }
+
+  .cabecera,
+  .pie,
+  .pie-columnas,
+  .pie-legal {
+    min-width: 0;
+  }
+
+  .pie-columnas > *,
+  .pie-legal > * {
+    min-width: 0;
+  }
+
+  .pie-marca strong,
+  .pie a,
+  .pie p,
+  .pie li {
+    overflow-wrap: anywhere;
   }
 
   .paginacion {
@@ -1932,6 +2054,87 @@ label.casilla {
   background: #fff;
 }
 
+.formulario-admin[aria-label='Registrar inscripción'] fieldset:first-of-type {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.formulario-admin[aria-label='Registrar inscripción']
+  .seccion-formulario:not(.seccion-pago):not(:first-of-type) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-nombres,
+.formulario-admin[aria-label='Registrar inscripción'] .campo-cuenta-nombres {
+  grid-column: 1;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-apellidos,
+.formulario-admin[aria-label='Registrar inscripción'] .campo-cuenta-apellidos {
+  grid-column: 2;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-dni,
+.formulario-admin[aria-label='Registrar inscripción'] .campo-cuenta-correo {
+  grid-column: 3;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-fecha,
+.formulario-admin[aria-label='Registrar inscripción'] .campo-cuenta-celular {
+  grid-column: 4;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-cuenta-contrasena {
+  grid-column: 5;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-sexo {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-franja {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-nivel {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .edad-corte {
+  grid-column: 4;
+  grid-row: 2;
+  margin: 0;
+  align-self: end;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-plan {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-uniforme {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .total-inscripcion {
+  grid-column: 3;
+  grid-row: 3;
+  margin: 0;
+  align-self: end;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .campo-alumno-parentesco {
+  grid-column: 4;
+  grid-row: 3;
+}
+
+.formulario-admin[aria-label='Registrar inscripción'] .opcion {
+  grid-column: 1 / -1;
+}
+
 .formulario-admin[aria-label='Registrar inscripción'] .seccion-formulario legend {
   padding-inline: var(--e-2);
   color: var(--azul);
@@ -1942,18 +2145,24 @@ label.casilla {
 }
 
 .formulario-admin[aria-label='Registrar inscripción'] .seccion-pago {
-  grid-template-columns: 180px minmax(0, 1fr);
-  align-items: end;
+  grid-template-columns: 180px repeat(3, minmax(0, 1fr));
+  align-items: start;
   padding-block: var(--e-3);
   border-left-color: var(--amarillo);
   background: #fffdf5;
 }
 
+.formulario-admin[aria-label='Registrar inscripción'] .seccion-pago > label {
+  grid-column: 1;
+  grid-row: 1;
+}
+
 .formulario-admin[aria-label='Registrar inscripción'] .datos-pago {
   display: grid;
-  grid-column: 2;
+  grid-column: 2 / -1;
+  grid-row: 1;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
+  align-items: start;
   gap: var(--e-2) var(--e-3);
   min-width: 0;
   padding-left: var(--e-3);
@@ -1999,6 +2208,22 @@ label.casilla {
   min-height: var(--alto-tactil);
   margin-top: var(--e-1);
   margin-bottom: var(--e-2);
+}
+
+@media (max-width: 480px) {
+  .formulario-admin[aria-label='Registrar inscripción'] fieldset:first-of-type,
+  .formulario-admin[aria-label='Registrar inscripción']
+    .seccion-formulario:not(.seccion-pago):not(:first-of-type) {
+    grid-template-columns: 1fr;
+  }
+
+  .formulario-admin[aria-label='Registrar inscripción'] [class^='campo-cuenta-'],
+  .formulario-admin[aria-label='Registrar inscripción'] [class^='campo-alumno-'],
+  .formulario-admin[aria-label='Registrar inscripción'] .edad-corte,
+  .formulario-admin[aria-label='Registrar inscripción'] .total-inscripcion {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
 .formulario-admin fieldset {

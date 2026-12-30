@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from datetime import time, timedelta
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -470,15 +471,25 @@ def archivar(
 
 
 def asignar_horario(db: Session, inscripcion_id: int, datos: HorarioEntrada) -> InscripcionAdmin:
-    """Asigna un horario de la misma franja y el nivel, y deja la inscripción ``matriculada``."""
+    """Actualiza sede, franja, horario y nivel, y deja la inscripción ``matriculada``."""
     actual = db.get(Inscripcion, inscripcion_id)
     if actual is None:
         raise NoEncontrado("La inscripción no existe.")
-    # Orden del §4.4: franja → horario → inscripción.
-    repository.bloquear_franja(db, actual.franja_id)
+    destino_id = db.scalar(select(Horario.franja_id).where(Horario.id == datos.horario_id))
+    if destino_id is None:
+        raise HorarioInvalido("El horario no existe.")
+    origen_id = actual.franja_id
+    # Orden estable incluso si dos traslados intercambian franjas.
+    for franja_id in sorted({origen_id, destino_id}):
+        repository.bloquear_franja(db, franja_id)
+    destino = db.get_one(Franja, destino_id)
+    if destino.categoria_id != db.get_one(Franja, origen_id).categoria_id:
+        raise HorarioInvalido("Elige un horario de la categoría del alumno.")
+    if not destino.activa or not db.get_one(Sede, destino.sede_id).activa:
+        raise HorarioInvalido("La sede o la franja está inactiva.")
     horario = repository.bloquear_horario(db, datos.horario_id)
-    if horario is None or horario.franja_id != actual.franja_id or not horario.activo:
-        raise HorarioInvalido("El horario no es de la franja de la inscripción.")
+    if horario is None or horario.franja_id != destino_id or not horario.activo:
+        raise HorarioInvalido("El horario ya no está disponible.")
     nivel = db.get(Nivel, datos.nivel_id)
     if nivel is None or nivel.grupo_dias_id != horario.grupo_dias_id:
         raise HorarioInvalido("Los días del horario no son los del nivel elegido.")
@@ -488,6 +499,13 @@ def asignar_horario(db: Session, inscripcion_id: int, datos: HorarioEntrada) -> 
     if EstadoInscripcion(inscripcion.estado) not in CON_HORARIO_ASIGNABLE:
         raise EstadoNoPermite("Solo se asigna horario a una inscripción pagada.")
 
+    if inscripcion.franja_id != origen_id:
+        raise EstadoNoPermite("La matrícula cambió. Actualiza la página e inténtalo de nuevo.")
+    if destino_id != origen_id:
+        cupos = repository.capacidad_por_franja(db, [destino_id])
+        usados = repository.ocupacion_por_franja(db, inscripcion.periodo_id, [destino_id])
+        if usados.get(destino_id, 0) >= cupos.get(destino_id, 0):
+            raise CupoAgotado("La franja elegida ya no tiene cupos.")
     if inscripcion.horario_id != horario.id:
         capacidad = repository.capacidad_de_horario(db, horario.id)
         ocupacion = repository.ocupacion_de_horario(
@@ -496,6 +514,7 @@ def asignar_horario(db: Session, inscripcion_id: int, datos: HorarioEntrada) -> 
         if ocupacion >= capacidad:
             raise CupoAgotado("El horario ya no tiene cupos.")
 
+    inscripcion.franja_id = destino_id
     inscripcion.horario_id = horario.id
     inscripcion.nivel_id = nivel.id
     inscripcion.estado = EstadoInscripcion.MATRICULADA

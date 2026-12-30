@@ -3,7 +3,7 @@
 import io
 import zipfile
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import ayudas as h
@@ -11,12 +11,15 @@ import pytest
 from ayudas import CAPACIDAD, CAPACIDAD_DIAS, URL
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.units import mm
 from sqlalchemy import select, text
 
 from app.db.session import SessionLocal
 from app.main import create_app
 from app.modules.auth.models import Rol
 from app.modules.inscripciones.models import Pago
+from app.modules.inscripciones.reporte_admin import DatosReporte, FilaReporte, _estilos, _tabla
 from app.modules.inscripciones.service import hoy_en_lima
 
 ADMIN = f"{URL}/admin"
@@ -387,10 +390,20 @@ def test_asignar_horario(client: TestClient, admin: tuple[int, Cabecera]) -> Non
     respuesta = client.post(url, json=avanzado, headers=cabecera)
     assert (respuesta.status_code, respuesta.json()["codigo"]) == (422, "HORARIO_INVALIDO")
 
-    # Un horario de otra franja tampoco.
-    ajeno = {"horario_id": _horario(client, cabecera, h.franja_id(sede="Cayma"), "MJS"),
-             "nivel_id": _nivel(client, "Básico")}  # fmt: skip
-    assert client.post(url, json=ajeno, headers=cabecera).status_code == 422
+    cayma = h.franja_id(sede="Cayma")
+    libres = _cupos(client, cayma, "LMV")
+    avanzado["horario_id"] = _horario(client, cabecera, cayma, "LMV")
+    traslado = client.post(url, json=avanzado, headers=cabecera)
+    assert traslado.status_code == 200
+    assert traslado.json()["franja_id"] == cayma
+    assert traslado.json()["nivel"] == "Avanzado"
+    assert _cupos(client, cayma, "LMV") == libres - 1
+
+    basico["nivel_id"] = _nivel(client, "Intermedio")
+    regreso = client.post(url, json=basico, headers=cabecera)
+    assert regreso.json()["nivel"] == "Intermedio"
+    assert _cupos(client, cayma, "LMV") == libres
+    basico["nivel_id"] = _nivel(client, "Básico")
 
     respuesta = client.post(url, json=basico, headers=cabecera)
     assert respuesta.status_code == 200
@@ -516,6 +529,42 @@ def test_pdf_reporte_con_formato(client: TestClient, admin: tuple[int, Cabecera]
         f"{ADMIN}/inscripciones.pdf", params={"incluir_dni": "true"}, headers=admin[1]
     )
     assert "71234514" in PdfReader(io.BytesIO(con_dni.content)).pages[0].extract_text()
+
+
+def test_columnas_pdf_caben_en_el_ancho_util() -> None:
+    fila = FilaReporte(
+        codigo="INS-0001",
+        alumno="Daniela Coila",
+        apoderado="Andre Huaroc",
+        telefono="944899860",
+        correo=None,
+        sede="Don Bosco",
+        categoria="Niños",
+        horario="08:00–09:30",
+        nivel=None,
+        dias=None,
+        estado="Reserva vencida",
+        conceptos="Matrícula + Pensión mensual",
+        plan="Mensual",
+        uniforme=None,
+        talla=None,
+        total="S/ 200.00",
+        total_centimos=20000,
+        medio_pago=None,
+        estado_pago=None,
+        numero_operacion=None,
+        fecha_operacion=None,
+    )
+    datos = DatosReporte(
+        filas=[fila],
+        incluir_dni=True,
+        periodo="2027",
+        fecha_emision=datetime.now(UTC),
+    )
+
+    tabla = _tabla(datos, _estilos())
+    ancho_util = landscape(A4)[0] - 30 * mm
+    assert sum(tabla._argW) <= ancho_util
 
 
 # --- Uniforme ----------------------------------------------------------------------------

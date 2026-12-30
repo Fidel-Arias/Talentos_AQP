@@ -507,6 +507,35 @@ describe('Inscripciones', () => {
     expect(screen.queryByRole('form')).toBeNull()
   })
 
+  it('permite elegir otra sede y una hora concreta de Avanzado', async () => {
+    const alumno = inscripcion({ estado: 'matriculada', nivel: 'Intermedio', horario_id: 12 })
+    listar.mockResolvedValue(pagina([alumno]))
+    vi.mocked(adminApi.listarFranjas).mockResolvedValue([
+      ...franjas,
+      ...[8, 10].map((hora) => ({
+        ...franjas[1],
+        id: hora,
+        activa: true,
+        hora_inicio: String(hora).padStart(2, '0') + ':00',
+        hora_fin: String(hora + 1).padStart(2, '0') + ':30',
+        horarios: [{ ...franjas[0].horarios[0], id: 100 + hora }],
+      })),
+    ])
+    const asignar = vi.spyOn(adminApi, 'asignarHorario').mockResolvedValue(alumno)
+    renderizar()
+    await abrir()
+    const form = within(screen.getByRole('form', { name: 'Asignar horario' }))
+    await form.findByRole('option', { name: 'Avanzado' })
+    fireEvent.change(form.getByLabelText('Sede'), { target: { value: '2' } })
+    fireEvent.change(form.getByLabelText('Nivel'), { target: { value: '3' } })
+    const guardar = form.getByRole('button', { name: 'Guardar cambios' })
+    expect(guardar).toBeDisabled()
+    expect(form.getByRole('option', { name: /10:00/ })).toHaveValue('110')
+    fireEvent.change(form.getByLabelText('Horario'), { target: { value: '110' } })
+    fireEvent.click(guardar)
+    await vi.waitFor(() => expect(asignar).toHaveBeenCalledWith(7, 110, 3))
+  })
+
   it('asigna horario con un nivel de los mismos días', async () => {
     listar.mockResolvedValue(pagina([inscripcion({ estado: 'pendiente_examen' })]))
     const asignar = vi
@@ -516,17 +545,14 @@ describe('Inscripciones', () => {
     await abrir()
     const form = screen.getByRole('form', { name: 'Asignar horario' })
 
-    fireEvent.change(within(form).getByLabelText('Horario'), { target: { value: '12' } })
-    // MJS: solo Básico e Intermedio.
-    await vi.waitFor(() =>
-      expect(
-        within(within(form).getByLabelText('Nivel'))
-          .getAllByRole('option')
-          .map((o) => o.textContent),
-      ).toEqual(['Básico', 'Intermedio']),
-    )
-    fireEvent.click(within(form).getByRole('button', { name: 'Asignar' }))
-    await vi.waitFor(() => expect(asignar).toHaveBeenCalledWith(7, 12, 1))
+    const nivel = within(form).getByLabelText('Nivel')
+    await within(nivel).findByRole('option', { name: 'Intermedio' })
+    fireEvent.change(nivel, { target: { value: '3' } })
+    expect(within(form).getByLabelText('Horario')).toHaveValue('11')
+    fireEvent.change(nivel, { target: { value: '2' } })
+    expect(within(form).getByLabelText('Horario')).toHaveValue('12')
+    fireEvent.click(within(form).getByRole('button', { name: 'Guardar cambios' }))
+    await vi.waitFor(() => expect(asignar).toHaveBeenCalledWith(7, 12, 2))
   })
 })
 
