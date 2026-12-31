@@ -307,13 +307,9 @@ def test_dni_de_8_digitos(db: Session) -> None:
         _alumno(db, apoderado, dni="1234567X")
 
 
-def test_datos_personales_obligatorios_salvo_anonimizado(db: Session) -> None:
+def test_datos_personales_pueden_estar_pendientes(db: Session) -> None:
     apoderado = _usuario(db)
-    with pytest.raises(IntegrityError, match="ck_alumnos_datos_personales"), db.begin_nested():
-        db.add(Alumno(apoderado_id=apoderado.id, sexo=Sexo.FEMENINO))
-        db.flush()
-
-    db.add(Alumno(apoderado_id=apoderado.id, sexo=Sexo.FEMENINO, anonimizado_en=datetime.now(UTC)))
+    db.add(Alumno(apoderado_id=apoderado.id, sexo=Sexo.FEMENINO))
     db.flush()
 
 

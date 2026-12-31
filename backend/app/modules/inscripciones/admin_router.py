@@ -17,6 +17,7 @@ from app.modules.inscripciones.schemas import (
     CapturasPendientes,
     CategoriaEntrada,
     CategoriaOferta,
+    CompletarInscripcionAdmin,
     FranjaAdminRespuesta,
     FranjaEntrada,
     HorarioCanchasEntrada,
@@ -44,7 +45,12 @@ router = APIRouter(
 AdminDep = Annotated[ClaimsAcceso, Depends(_solo_admin)]
 SedeQ = Annotated[int | None, Query()]
 FranjaQ = Annotated[int | None, Query()]
+NivelQ = Annotated[int | None, Query()]
 EstadoQ = Annotated[EstadoInscripcion | None, Query()]
+ClasificacionPagoQ = Annotated[
+    str | None,
+    Query(pattern="^(en_revision|pagado_sin_uniforme|pagado_con_uniforme|vencida)$"),
+]
 
 
 @router.get("/inscripciones")
@@ -57,11 +63,22 @@ def listar(
     por_pagina: Annotated[int, Query(ge=1, le=100)] = 50,
     con_captura: bool = False,
     incluir_anuladas: bool = False,
+    nivel_id: NivelQ = None,
+    clasificacion_pago: ClasificacionPagoQ = None,
 ) -> PaginaInscripciones:
     """Inscripciones del periodo vigente, filtrables por sede, franja y estado.
     ``con_captura``: con captura del pago subida y sin pago registrado (cambio C-17)."""
     return admin_service.listar(
-        db, sede_id, franja_id, estado, pagina, por_pagina, con_captura, incluir_anuladas
+        db,
+        sede_id,
+        franja_id,
+        estado,
+        pagina,
+        por_pagina,
+        con_captura,
+        incluir_anuladas,
+        nivel_id,
+        clasificacion_pago,
     )
 
 
@@ -83,6 +100,8 @@ def exportar_excel(
     con_captura: bool = False,
     incluir_anuladas: bool = False,
     incluir_dni: bool = False,
+    nivel_id: NivelQ = None,
+    clasificacion_pago: ClasificacionPagoQ = None,
 ) -> Response:
     """Excel con los mismos filtros; el DNI se incluye solo si se pide (RF-16)."""
     contenido = admin_service.exportar_excel(
@@ -94,6 +113,8 @@ def exportar_excel(
         con_captura,
         incluir_anuladas,
         incluir_dni,
+        nivel_id,
+        clasificacion_pago,
     )
     return Response(
         content=contenido,
@@ -115,6 +136,8 @@ def exportar_pdf(
     con_captura: bool = False,
     incluir_anuladas: bool = False,
     incluir_dni: bool = False,
+    nivel_id: NivelQ = None,
+    clasificacion_pago: ClasificacionPagoQ = None,
 ) -> Response:
     """PDF A4 horizontal con los mismos filtros y datos que el Excel (RF-16)."""
     contenido = admin_service.exportar_pdf(
@@ -126,6 +149,8 @@ def exportar_pdf(
         con_captura,
         incluir_anuladas,
         incluir_dni,
+        nivel_id,
+        clasificacion_pago,
     )
     return Response(
         content=contenido,
@@ -146,6 +171,14 @@ def capturas_pendientes(db: DbSession) -> CapturasPendientes:
 @router.get("/inscripciones/{inscripcion_id}")
 def detalle(inscripcion_id: int, db: DbSession) -> InscripcionAdmin:
     return admin_service.obtener(db, inscripcion_id)
+
+
+@router.patch("/inscripciones/{inscripcion_id}/datos")
+def completar_inscripcion(
+    inscripcion_id: int, datos: CompletarInscripcionAdmin, admin: AdminDep, db: DbSession
+) -> InscripcionAdmin:
+    assert admin.usuario_id
+    return admin_service.completar_inscripcion_admin(db, inscripcion_id, datos)
 
 
 @router.get("/inscripciones/{inscripcion_id}/capturas/{captura_id}", response_class=Response)

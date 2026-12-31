@@ -8,7 +8,6 @@ import {
 import { useOferta } from '../inscripciones/api'
 import {
   TALLAS_UNIFORME,
-  type NuevaInscripcion,
   type Parentesco,
   type Plan,
   type Sexo,
@@ -16,6 +15,7 @@ import {
 } from '../inscripciones/tipos'
 import { mensajeError } from './errores'
 import { useCrearInscripcionAdmin } from './api'
+import type { InscripcionAdminNueva } from './tipos'
 
 const planes: { valor: Plan; nombre: string }[] = [
   { valor: 'mensual', nombre: 'Mensual' },
@@ -45,6 +45,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
   const [numeroOperacion, setNumeroOperacion] = useState('')
   const [fechaOperacion, setFechaOperacion] = useState('')
   const [motivoAnulacion, setMotivoAnulacion] = useState('')
+  const [incompleta, setIncompleta] = useState(false)
   const oferta = useOferta()
   const crear = useCrearInscripcionAdmin()
 
@@ -60,8 +61,9 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
         : [],
     [edad, sexo, oferta.data],
   )
-  const franjas =
-    oferta.data?.franjas.filter((f) => categorias.some((c) => c.id === f.categoria_id)) ?? []
+  const franjas = incompleta
+    ? (oferta.data?.franjas ?? [])
+    : (oferta.data?.franjas.filter((f) => categorias.some((c) => c.id === f.categoria_id)) ?? [])
   const franja = franjas.find((f) => f.id === franjaId)
   const niveles =
     oferta.data?.niveles.filter((n) =>
@@ -78,37 +80,58 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (!oferta.data || !franjaId || !nivelId || !sexo || edad === null || !acepta) return
+    if (!oferta.data || !franjaId || !nivelId) return
+    if (!incompleta && (!sexo || edad === null || !acepta)) return
+    const tieneDatoAlumno = Boolean(
+      nombresAlumno.trim() || apellidosAlumno.trim() || dni || fechaNacimiento || sexo,
+    )
+    if (incompleta && !tieneDatoAlumno) return
     const parentescoFinal: Parentesco = adulto ? 'titular' : (parentesco as Parentesco)
-    if (!parentescoFinal || (resultado === 'anulada' && !motivoAnulacion.trim())) return
-    const inscripcion: NuevaInscripcion = {
-      alumno: {
-        nombres: nombresAlumno.trim(),
-        apellidos: apellidosAlumno.trim(),
-        dni,
-        fecha_nacimiento: fechaNacimiento,
-        sexo,
-      },
+    if (!incompleta && (!parentescoFinal || (resultado === 'anulada' && !motivoAnulacion.trim())))
+      return
+    const alumno: {
+      nombres?: string
+      apellidos?: string
+      dni?: string
+      fecha_nacimiento?: string
+      sexo?: Sexo
+    } = {}
+    if (nombresAlumno.trim()) alumno.nombres = nombresAlumno.trim()
+    if (apellidosAlumno.trim()) alumno.apellidos = apellidosAlumno.trim()
+    if (dni) alumno.dni = dni
+    if (fechaNacimiento) alumno.fecha_nacimiento = fechaNacimiento
+    if (sexo) alumno.sexo = sexo
+    const inscripcion: InscripcionAdminNueva = {
+      alumno,
       franja_id: franjaId,
       nivel_id: nivelId,
       plan,
       talla_uniforme: tallaUniforme || null,
-      consentimiento: {
-        parentesco: parentescoFinal,
-        declara_representacion: true,
-        version: adulto ? VERSION_CONSENTIMIENTO_ADULTO : VERSION_CONSENTIMIENTO,
-      },
+      ...(incompleta
+        ? {}
+        : {
+            consentimiento: {
+              parentesco: parentescoFinal,
+              declara_representacion: true as const,
+              version: adulto ? VERSION_CONSENTIMIENTO_ADULTO : VERSION_CONSENTIMIENTO,
+            },
+          }),
     }
+    const apoderado =
+      incompleta && !nombres.trim() && !apellidos.trim() && !correo && !telefono && !contrasena
+        ? undefined
+        : {
+            nombres: nombres.trim(),
+            apellidos: apellidos.trim(),
+            correo,
+            telefono,
+            contrasena,
+          }
     crear.mutate(
       {
-        apoderado: {
-          nombres: nombres.trim(),
-          apellidos: apellidos.trim(),
-          correo,
-          telefono,
-          contrasena,
-        },
+        ...(apoderado ? { apoderado } : {}),
         inscripcion,
+        incompleta,
         resultado,
         ...(resultado === 'pagada'
           ? {
@@ -128,12 +151,20 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
   return (
     <form className="formulario-admin" aria-label="Registrar inscripción" onSubmit={enviar}>
       <h3>Crear cuenta y registrar inscripción</h3>
+      <label className="opcion">
+        <input
+          type="checkbox"
+          checked={incompleta}
+          onChange={(e) => setIncompleta(e.target.checked)}
+        />
+        Registro especial incompleto
+      </label>
       <fieldset className="seccion-formulario">
         <legend>Cuenta del apoderado o alumno titular</legend>
         <label className="campo-cuenta-nombres">
           Nombres
           <input
-            required
+            required={!incompleta}
             maxLength={100}
             value={nombres}
             onChange={(e) => setNombres(e.target.value)}
@@ -142,7 +173,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
         <label className="campo-cuenta-apellidos">
           Apellidos
           <input
-            required
+            required={!incompleta}
             maxLength={100}
             value={apellidos}
             onChange={(e) => setApellidos(e.target.value)}
@@ -151,7 +182,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
         <label className="campo-cuenta-correo">
           Correo
           <input
-            required
+            required={!incompleta}
             type="email"
             maxLength={254}
             value={correo}
@@ -161,7 +192,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
         <label className="campo-cuenta-celular">
           Celular
           <input
-            required
+            required={!incompleta}
             type="tel"
             pattern="\+?[0-9]{9,14}"
             value={telefono}
@@ -171,7 +202,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
         <label className="campo-cuenta-contrasena">
           Contraseña inicial
           <input
-            required
+            required={!incompleta}
             type="password"
             minLength={8}
             maxLength={128}
@@ -203,7 +234,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             <label className="campo-alumno-nombres">
               Nombres
               <input
-                required
+                required={!incompleta}
                 maxLength={100}
                 value={nombresAlumno}
                 onChange={(e) => setNombresAlumno(e.target.value)}
@@ -212,7 +243,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             <label className="campo-alumno-apellidos">
               Apellidos
               <input
-                required
+                required={!incompleta}
                 maxLength={100}
                 value={apellidosAlumno}
                 onChange={(e) => setApellidosAlumno(e.target.value)}
@@ -221,7 +252,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             <label className="campo-alumno-dni">
               DNI
               <input
-                required
+                required={!incompleta}
                 inputMode="numeric"
                 maxLength={8}
                 pattern="[0-9]{8}"
@@ -232,7 +263,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             <label className="campo-alumno-fecha">
               Fecha de nacimiento
               <input
-                required
+                required={!incompleta}
                 type="date"
                 value={fechaNacimiento}
                 onChange={(e) => {
@@ -245,7 +276,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             <label className="campo-alumno-sexo">
               Sexo
               <select
-                required
+                required={!incompleta}
                 value={sexo}
                 onChange={(e) => {
                   setSexo(e.target.value as Sexo | '')
@@ -332,7 +363,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
               <label className="campo-alumno-parentesco">
                 Parentesco
                 <select
-                  required
+                  required={!incompleta}
                   value={parentesco}
                   onChange={(e) => setParentesco(e.target.value as Parentesco | '')}
                 >
@@ -346,6 +377,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
             <label className="opcion">
               <input
                 type="checkbox"
+                required={!incompleta}
                 checked={acepta}
                 onChange={(e) => setAcepta(e.target.checked)}
               />
@@ -431,8 +463,7 @@ export default function NuevaInscripcionAdmin({ onCreada }: { onCreada: () => vo
               disabled={
                 crear.isPending ||
                 !oferta.data.periodo.inscripciones_abiertas ||
-                !acepta ||
-                (!adulto && !parentesco)
+                (!incompleta && (!acepta || (!adulto && !parentesco)))
               }
             >
               {crear.isPending ? 'Guardando…' : 'Crear cuenta y registrar'}

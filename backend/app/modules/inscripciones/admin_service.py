@@ -7,6 +7,7 @@ que ocupan o liberan cupo siguen el orden de bloqueo franja → horario → insc
 
 import logging
 import secrets
+import uuid
 from collections.abc import Mapping
 from datetime import time, timedelta
 from typing import Any
@@ -16,20 +17,29 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import (
+    CorreoYaRegistrado,
     CupoAgotado,
     EstadoNoPermite,
     HorarioInvalido,
+    InscripcionesCerradas,
     MatriculaDuplicada,
     MontoNoCoincide,
+    NivelSinHorario,
     NoEncontrado,
     OperacionDuplicada,
+    PlanSinPrecio,
     TarifaInvalida,
+    UniformeSinPrecio,
 )
+from app.modules.auth import repository as auth_repository
+from app.modules.auth import seguridad
 from app.modules.auth import service as auth_service
+from app.modules.auth.schemas import RegistroEntrada
 from app.modules.inscripciones import captura_service, repository
 from app.modules.inscripciones import service as inscripciones_service
 from app.modules.inscripciones.comprobante import TEXTO_MEDIO, TEXTO_PLAN, formato_soles
 from app.modules.inscripciones.models import (
+    Alumno,
     Categoria,
     Franja,
     Horario,
@@ -39,7 +49,7 @@ from app.modules.inscripciones.models import (
     Sede,
     Tarifa,
 )
-from app.modules.inscripciones.models.enums import EstadoInscripcion, EstadoPago
+from app.modules.inscripciones.models.enums import Concepto, EstadoInscripcion, EstadoPago
 from app.modules.inscripciones.reporte_admin import (
     ZONA_LIMA,
     DatosReporte,
@@ -54,6 +64,7 @@ from app.modules.inscripciones.schemas import (
     CapturasPendientes,
     CategoriaEntrada,
     CategoriaOferta,
+    CompletarInscripcionAdmin,
     DiasNivel,
     FranjaAdminRespuesta,
     FranjaEntrada,
@@ -63,6 +74,7 @@ from app.modules.inscripciones.schemas import (
     InscripcionAdmin,
     InscripcionAdminEntrada,
     NuevaFranja,
+    NuevaInscripcion,
     PaginaInscripciones,
     PagoAdmin,
     PagoManualEntrada,
@@ -87,13 +99,160 @@ def crear_inscripcion_admin(
     db: Session, admin_id: int, datos: InscripcionAdminEntrada
 ) -> InscripcionAdmin:
     """Crea cuenta, reserva y registra el pago dentro de la transacción del request."""
+    if datos.incompleta:
+        return crear_inscripcion_incompleta(db, admin_id, datos)
+    assert datos.apoderado is not None
     apoderado = auth_service.registrar(db, datos.apoderado)
-    inscripcion_id = inscripciones_service.crear_inscripcion(db, apoderado.id, datos.inscripcion)
+    inscripcion_id = inscripciones_service.crear_inscripcion(
+        db,
+        apoderado.id,
+        NuevaInscripcion(
+            alumno=datos.inscripcion.alumno.model_dump(),
+            franja_id=datos.inscripcion.franja_id,
+            nivel_id=datos.inscripcion.nivel_id,
+            plan=datos.inscripcion.plan,
+            talla_uniforme=datos.inscripcion.talla_uniforme,
+            consentimiento=datos.inscripcion.consentimiento,
+        ),
+    )
     if datos.resultado == "pagada":
         assert datos.pago is not None
         return registrar_pago_manual(db, admin_id, inscripcion_id, datos.pago)
     assert datos.motivo_anulacion is not None
     return anular(db, inscripcion_id, AnulacionEntrada(motivo=datos.motivo_anulacion))
+
+
+def crear_inscripcion_incompleta(
+    db: Session, admin_id: int, datos: InscripcionAdminEntrada
+) -> InscripcionAdmin:
+    """Crea un registro especial pagado con datos personales pendientes."""
+    apoderado = datos.apoderado
+    if apoderado is None:
+        apoderado = RegistroEntrada(
+            nombres="Pendiente",
+            apellidos="Pendiente",
+            correo=f"registro-incompleto-{uuid.uuid4()}@talentosaqp.pe",
+            telefono="+51900000000",
+            contrasena=secrets.token_urlsafe(32),
+        )
+    usuario = auth_service.registrar(db, apoderado)
+
+    entrada = datos.inscripcion.alumno
+    alumno = repository.alumno_por_dni(db, entrada.dni) if entrada.dni else None
+    if alumno is None:
+        alumno = Alumno(
+            apoderado_id=usuario.id,
+            nombres=entrada.nombres,
+            apellidos=entrada.apellidos,
+            dni=entrada.dni,
+            fecha_nacimiento=entrada.fecha_nacimiento,
+            sexo=entrada.sexo,
+        )
+        db.add(alumno)
+        db.flush()
+    else:
+        alumno.nombres = entrada.nombres or alumno.nombres
+        alumno.apellidos = entrada.apellidos or alumno.apellidos
+        alumno.fecha_nacimiento = entrada.fecha_nacimiento or alumno.fecha_nacimiento
+        alumno.sexo = entrada.sexo or alumno.sexo
+
+    periodo = repository.periodo_vigente(db)
+    if periodo is None or not periodo.inscripciones_abiertas:
+        raise InscripcionesCerradas()
+    franja = repository.franja_ofertada(db, datos.inscripcion.franja_id)
+    if franja is None:
+        raise NoEncontrado("La franja no existe.")
+    nivel = db.get(Nivel, datos.inscripcion.nivel_id)
+    if nivel is None:
+        raise NoEncontrado("El nivel no existe.")
+    horario = next(
+        (
+            h
+            for h, _ in repository.horarios_activos(db, [franja.id])
+            if h.grupo_dias_id == nivel.grupo_dias_id
+        ),
+        None,
+    )
+    if horario is None:
+        raise NivelSinHorario()
+
+    tarifas = repository.tarifas_vigentes(db, hoy_en_lima())
+    monto_matricula = tarifas.get(Concepto.MATRICULA)
+    monto_plan = tarifas.get(datos.inscripcion.plan)
+    if monto_matricula is None or monto_plan is None:
+        raise PlanSinPrecio()
+    monto_uniforme = tarifas.get(Concepto.UNIFORME) if datos.inscripcion.talla_uniforme else 0
+    if monto_uniforme is None:
+        raise UniformeSinPrecio()
+
+    repository.bloquear_franja(db, franja.id)
+    repository.bloquear_horario(db, horario.id)
+    capacidad = repository.capacidad_por_franja(db, [franja.id]).get(franja.id, 0)
+    ocupacion = repository.ocupacion_por_franja(db, periodo.id, [franja.id]).get(franja.id, 0)
+    cap_horario = repository.capacidad_por_horario(db, [horario.id]).get(horario.id, 0)
+    ocu_horario = repository.ocupacion_por_horario(db, periodo.id, [horario.id]).get(horario.id, 0)
+    if ocupacion >= capacidad or ocu_horario >= cap_horario:
+        raise CupoAgotado("Ya no hay cupos para ese nivel en la franja elegida.")
+
+    ahora = repository.ahora(db)
+    inscripcion = Inscripcion(
+        alumno_id=alumno.id,
+        periodo_id=periodo.id,
+        franja_id=franja.id,
+        horario_id=horario.id,
+        nivel_id=nivel.id,
+        consentimiento_id=None,
+        plan=datos.inscripcion.plan,
+        monto_matricula_centimos=monto_matricula,
+        monto_plan_centimos=monto_plan,
+        monto_uniforme_centimos=monto_uniforme,
+        talla_uniforme=datos.inscripcion.talla_uniforme,
+        fecha_inicio=inscripciones_service.fecha_de_inicio(
+            periodo, ahora.astimezone(ZONA_LIMA).date()
+        ),
+        estado=EstadoInscripcion.PENDIENTE_PAGO,
+        reserva_expira_en=inscripciones_service.limite_de_pago(ahora),
+    )
+    repository.agregar(db, inscripcion)
+    db.flush()
+    assert datos.pago is not None
+    return registrar_pago_manual(db, admin_id, inscripcion.id, datos.pago)
+
+
+def completar_inscripcion_admin(
+    db: Session, inscripcion_id: int, datos: CompletarInscripcionAdmin
+) -> InscripcionAdmin:
+    """Completa datos personales de un registro especial y su cuenta asociada."""
+    inscripcion = db.get(Inscripcion, inscripcion_id)
+    if inscripcion is None:
+        raise NoEncontrado("La inscripción no existe.")
+    alumno = db.get(Alumno, inscripcion.alumno_id)
+    if alumno is None:
+        raise NoEncontrado("El alumno no existe.")
+
+    for campo, valor in datos.alumno.model_dump(exclude_unset=True).items():
+        setattr(alumno, campo, valor)
+
+    if datos.apoderado is not None:
+        apoderado = auth_repository.obtener_usuario(db, alumno.apoderado_id)
+        if apoderado is None:
+            raise NoEncontrado("El apoderado no existe.")
+        cambios = datos.apoderado.model_dump(exclude_unset=True)
+        correo = cambios.pop("correo", None)
+        contrasena = cambios.pop("contrasena", None)
+        for campo, valor in cambios.items():
+            setattr(apoderado, campo, valor)
+        if correo is not None:
+            correo = auth_service.normalizar_email(correo)
+            existente = auth_repository.obtener_usuario_por_email(db, correo)
+            if existente is not None and existente.id != apoderado.id:
+                raise CorreoYaRegistrado()
+            apoderado.email = correo
+        if contrasena is not None:
+            apoderado.password_hash = seguridad.hashear_contrasena(contrasena)
+
+    db.flush()
+    return obtener(db, inscripcion_id)
 
 
 # Estados que se pueden anular (diseño de datos §4.3). Las vencidas ya no ocupan cupo.
@@ -122,6 +281,8 @@ def _filtro(
     inscripcion_id: int | None = None,
     con_captura: bool = False,
     incluir_anuladas: bool = True,
+    nivel_id: int | None = None,
+    clasificacion_pago: str | None = None,
 ) -> repository.FiltroInscripciones | None:
     """Inscripciones del periodo vigente. None si todavía no hay periodo."""
     periodo = repository.periodo_vigente(db)
@@ -132,6 +293,8 @@ def _filtro(
         inscripcion_id=inscripcion_id,
         sede_id=sede_id,
         franja_id=franja_id,
+        nivel_id=nivel_id,
+        clasificacion_pago=clasificacion_pago,
         estado=estado,
         con_captura=con_captura,
         incluir_anuladas=incluir_anuladas,
@@ -180,6 +343,8 @@ def listar(
     por_pagina: int,
     con_captura: bool = False,
     incluir_anuladas: bool = False,
+    nivel_id: int | None = None,
+    clasificacion_pago: str | None = None,
 ) -> PaginaInscripciones:
     filtro = _filtro(
         db,
@@ -188,6 +353,8 @@ def listar(
         estado,
         con_captura=con_captura,
         incluir_anuladas=incluir_anuladas,
+        nivel_id=nivel_id,
+        clasificacion_pago=clasificacion_pago,
     )
     if filtro is None:
         return PaginaInscripciones(items=[], total=0, pagina=pagina, por_pagina=por_pagina)
@@ -248,6 +415,8 @@ def _datos_reporte(
     con_captura: bool,
     incluir_anuladas: bool,
     incluir_dni: bool,
+    nivel_id: int | None = None,
+    clasificacion_pago: str | None = None,
 ) -> DatosReporte:
     """Datos comunes del Excel y PDF: filtros idénticos y DNI solo si se solicita."""
     filtro = _filtro(
@@ -257,6 +426,8 @@ def _datos_reporte(
         estado,
         con_captura=con_captura,
         incluir_anuladas=incluir_anuladas,
+        nivel_id=nivel_id,
+        clasificacion_pago=clasificacion_pago,
     )
     detalles = repository.buscar_inscripciones(db, filtro) if filtro else []
     inscripciones = _admin(db, detalles)
@@ -327,6 +498,8 @@ def exportar_excel(
     con_captura: bool,
     incluir_anuladas: bool,
     incluir_dni: bool,
+    nivel_id: int | None = None,
+    clasificacion_pago: str | None = None,
 ) -> bytes:
     """Libro XLSX filtrado, con resumen por estado y DNI opcional (RF-16)."""
     return generar_reporte_excel(
@@ -339,6 +512,8 @@ def exportar_excel(
             con_captura,
             incluir_anuladas,
             incluir_dni,
+            nivel_id,
+            clasificacion_pago,
         )
     )
 
@@ -352,6 +527,8 @@ def exportar_pdf(
     con_captura: bool,
     incluir_anuladas: bool,
     incluir_dni: bool,
+    nivel_id: int | None = None,
+    clasificacion_pago: str | None = None,
 ) -> bytes:
     """PDF A4 horizontal con el mismo listado y filtros del Excel (RF-16)."""
     return generar_reporte_pdf(
@@ -364,6 +541,8 @@ def exportar_pdf(
             con_captura,
             incluir_anuladas,
             incluir_dni,
+            nivel_id,
+            clasificacion_pago,
         )
     )
 

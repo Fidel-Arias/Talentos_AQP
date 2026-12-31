@@ -449,9 +449,9 @@ def respuesta_de(
         codigo=codigo_de(i.id),
         periodo=detalle.periodo,
         alumno=AlumnoInscripcion(
-            nombres=detalle.alumno.nombres or "",
-            apellidos=detalle.alumno.apellidos or "",
-            dni_enmascarado=_enmascarar(detalle.alumno.dni),
+            nombres=detalle.alumno.nombres,
+            apellidos=detalle.alumno.apellidos,
+            dni_enmascarado=_enmascarar(detalle.alumno.dni) or None,
         ),
         sede=detalle.sede,
         categoria=detalle.categoria,

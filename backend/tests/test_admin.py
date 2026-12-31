@@ -72,7 +72,108 @@ def _rutas_admin() -> list[tuple[str, str]]:
 
 def test_hay_rutas_admin() -> None:
     # Incluye archivo de historial, captura, contador de capturas y reportes Excel/PDF.
-    assert len(_rutas_admin()) == 23
+    assert len(_rutas_admin()) == 24
+
+
+@pytest.mark.usefixtures("periodo")
+def test_registro_admin_incompleto_reserva_cupo_y_paga(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    respuesta = client.post(
+        f"{ADMIN}/inscripciones",
+        headers=admin[1],
+        json={
+            "incompleta": True,
+            "inscripcion": {
+                "alumno": {"nombres": "Alumno pendiente"},
+                "franja_id": h.franja_id(),
+                "nivel_id": h.nivel_id(),
+                "plan": "mensual",
+                "talla_uniforme": None,
+            },
+            "resultado": "pagada",
+            "pago": _pago(),
+        },
+    )
+
+    assert respuesta.status_code == 201, respuesta.json()
+    datos = respuesta.json()
+    assert datos["alumno"]["nombres"] == "Alumno pendiente"
+    assert datos["alumno"]["apellidos"] is None
+    assert datos["estado"] == "pendiente_examen"
+    assert datos["nivel"] == "Básico"
+    assert datos["pago"]["estado"] == "aprobado"
+    assert datos["apoderado"]["nombres"] == "Pendiente"
+
+
+def test_registro_admin_incompleto_rechaza_todos_los_datos_vacios(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    respuesta = client.post(
+        f"{ADMIN}/inscripciones",
+        headers=admin[1],
+        json={
+            "incompleta": True,
+            "inscripcion": {
+                "alumno": {},
+                "franja_id": h.franja_id(),
+                "nivel_id": h.nivel_id(),
+                "plan": "mensual",
+                "talla_uniforme": None,
+            },
+            "resultado": "pagada",
+            "pago": _pago(),
+        },
+    )
+
+    assert respuesta.status_code == 422
+
+
+@pytest.mark.usefixtures("periodo")
+def test_registro_incompleto_se_puede_completar(
+    client: TestClient, admin: tuple[int, Cabecera]
+) -> None:
+    creada = client.post(
+        f"{ADMIN}/inscripciones",
+        headers=admin[1],
+        json={
+            "incompleta": True,
+            "inscripcion": {
+                "alumno": {"nombres": "Alumno pendiente"},
+                "franja_id": h.franja_id(),
+                "nivel_id": h.nivel_id(),
+                "plan": "mensual",
+                "talla_uniforme": None,
+            },
+            "resultado": "pagada",
+            "pago": _pago(),
+        },
+    ).json()
+
+    respuesta = client.patch(
+        f"{ADMIN}/inscripciones/{creada['id']}/datos",
+        headers=admin[1],
+        json={
+            "alumno": {
+                "apellidos": "Completo",
+                "dni": "71234599",
+                "fecha_nacimiento": "2010-05-10",
+                "sexo": "M",
+            },
+            "apoderado": {
+                "nombres": "Rosa",
+                "apellidos": "Quispe",
+                "correo": "rosa-completa@example.com",
+                "telefono": "987654321",
+            },
+        },
+    )
+
+    assert respuesta.status_code == 200, respuesta.json()
+    datos = respuesta.json()
+    assert datos["alumno"]["apellidos"] == "Completo"
+    assert datos["alumno"]["dni_enmascarado"] == "7•••••99"
+    assert datos["apoderado"]["correo"] == "rosa-completa@example.com"
 
 
 @pytest.mark.parametrize(("metodo", "ruta"), _rutas_admin())
