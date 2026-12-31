@@ -1713,30 +1713,35 @@ p.plazo {
 }
 
 .filtros .filtro-franja {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.filtros .filtro-estado {
   grid-column: 3;
   grid-row: 1;
 }
 
+.filtros .filtro-nivel {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.filtros .filtro-clasificacion {
+  grid-column: 1 / span 2;
+  grid-row: 2;
+}
+
 .filtros .filtro-captura {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 3;
   align-self: center;
 }
 
 .filtros .filtro-retiradas {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 3;
   align-self: center;
 }
 
 .filtros > .exportar {
   grid-column: 3;
-  grid-row: 2;
+  grid-row: 3;
   align-self: center;
 }
 
@@ -1819,6 +1824,18 @@ label.casilla {
 
 .tabla-admin tr[aria-selected='true'] td {
   background: var(--celeste-suave);
+}
+
+.tabla-admin .fila-detalle-admin > td {
+  padding: var(--e-3) var(--e-4);
+  background: var(--gris-fondo);
+  white-space: normal;
+}
+
+.detalle-admin-en-fila {
+  margin: 0;
+  padding-top: var(--e-3);
+  border-top-width: 2px;
 }
 
 /* En celular la tabla se desplaza de lado en vez de romper la página */

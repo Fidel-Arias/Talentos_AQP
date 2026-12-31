@@ -126,7 +126,7 @@ export interface Inscripcion {
   id: number
   codigo: string // "INS-0123", para el mensaje del Yape directo
   periodo: string
-  alumno: { nombres: string; apellidos: string; dni_enmascarado: string }
+  alumno: { nombres: string | null; apellidos: string | null; dni_enmascarado: string | null }
   sede: string
   categoria: string
   hora_inicio: string

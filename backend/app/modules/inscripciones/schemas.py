@@ -18,7 +18,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.modules.auth.schemas import RegistroEntrada
+from app.modules.auth.schemas import Contrasena, Correo, RegistroEntrada, Telefono
 from app.modules.inscripciones.models.enums import (
     Concepto,
     EstadoInscripcion,
@@ -133,6 +133,24 @@ class AlumnoNuevo(BaseModel):
     sexo: Sexo
 
 
+class AlumnoAdminNuevo(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nombres: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+    apellidos: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = (
+        None
+    )
+    dni: Annotated[str, StringConstraints(pattern=r"^[0-9]{8}$")] | None = None
+    fecha_nacimiento: date | None = None
+    sexo: Sexo | None = None
+
+    @model_validator(mode="after")
+    def _al_menos_un_dato(self) -> Self:
+        if not any((self.nombres, self.apellidos, self.dni, self.fecha_nacimiento, self.sexo)):
+            raise ValueError("Completa al menos un dato del alumno.")
+        return self
+
+
 class ConsentimientoEntrada(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -155,10 +173,21 @@ class NuevaInscripcion(BaseModel):
     consentimiento: ConsentimientoEntrada
 
 
+class NuevaInscripcionAdmin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    alumno: AlumnoAdminNuevo
+    franja_id: int
+    nivel_id: int
+    plan: Plan
+    talla_uniforme: TallaUniforme | None = None
+    consentimiento: ConsentimientoEntrada | None = None
+
+
 class AlumnoInscripcion(BaseModel):
-    nombres: str
-    apellidos: str
-    dni_enmascarado: str  # "7•••••12": el DNI completo no sale en los listados
+    nombres: str | None
+    apellidos: str | None
+    dni_enmascarado: str | None  # "7•••••12": el DNI completo no sale en los listados
 
 
 class CapturaResumen(BaseModel):
@@ -278,8 +307,9 @@ class PagoManualEntrada(BaseModel):
 class InscripcionAdminEntrada(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    apoderado: RegistroEntrada
-    inscripcion: NuevaInscripcion
+    apoderado: RegistroEntrada | None = None
+    inscripcion: NuevaInscripcionAdmin
+    incompleta: bool = False
     resultado: Literal["pagada", "anulada"]
     pago: PagoManualEntrada | None = None
     motivo_anulacion: (
@@ -289,11 +319,54 @@ class InscripcionAdminEntrada(BaseModel):
 
     @model_validator(mode="after")
     def _datos_segun_resultado(self) -> Self:
+        if not self.incompleta:
+            alumno = self.inscripcion.alumno
+            if (
+                self.apoderado is None
+                or alumno.nombres is None
+                or alumno.apellidos is None
+                or alumno.dni is None
+                or alumno.fecha_nacimiento is None
+                or alumno.sexo is None
+                or self.inscripcion.consentimiento is None
+            ):
+                raise ValueError("El registro normal requiere todos los datos obligatorios.")
         if self.resultado == "pagada" and (self.pago is None or self.motivo_anulacion is not None):
             raise ValueError("Para una inscripción pagada, registra el pago y no incluyas motivo.")
         if self.resultado == "anulada" and (self.pago is not None or not self.motivo_anulacion):
             raise ValueError("Para anular, indica el motivo y no incluyas pago.")
         return self
+
+
+class AlumnoAdminCompletar(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nombres: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+    apellidos: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = (
+        None
+    )
+    dni: Annotated[str, StringConstraints(pattern=r"^[0-9]{8}$")] | None = None
+    fecha_nacimiento: date | None = None
+    sexo: Sexo | None = None
+
+
+class ApoderadoAdminCompletar(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nombres: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+    apellidos: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = (
+        None
+    )
+    correo: Correo | None = None
+    telefono: Telefono | None = None
+    contrasena: Contrasena | None = None
+
+
+class CompletarInscripcionAdmin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    alumno: AlumnoAdminCompletar
+    apoderado: ApoderadoAdminCompletar | None = None
 
 
 class AnulacionEntrada(BaseModel):

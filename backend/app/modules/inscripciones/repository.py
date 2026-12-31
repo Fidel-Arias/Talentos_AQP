@@ -315,6 +315,8 @@ class FiltroInscripciones:
     periodo_id: int | None = None
     sede_id: int | None = None
     franja_id: int | None = None
+    nivel_id: int | None = None
+    clasificacion_pago: str | None = None
     estado: EstadoInscripcion | None = None
     # Panel: con captura subida y sin pago registrado (cambio C-17).
     con_captura: bool = False
@@ -349,6 +351,20 @@ def _filtrar[S: Select[*tuple[Any, ...]]](consulta: S, filtro: FiltroInscripcion
         consulta = consulta.where(Franja.sede_id == filtro.sede_id)
     if filtro.franja_id is not None:
         consulta = consulta.where(Inscripcion.franja_id == filtro.franja_id)
+    if filtro.nivel_id is not None:
+        consulta = consulta.where(Inscripcion.nivel_id == filtro.nivel_id)
+    if filtro.clasificacion_pago == "pagado_sin_uniforme":
+        consulta = consulta.where(
+            Inscripcion.estado.in_(ESTADOS_PAGADOS), Inscripcion.monto_uniforme_centimos == 0
+        )
+    elif filtro.clasificacion_pago == "pagado_con_uniforme":
+        consulta = consulta.where(
+            Inscripcion.estado.in_(ESTADOS_PAGADOS), Inscripcion.monto_uniforme_centimos > 0
+        )
+    elif filtro.clasificacion_pago == "en_revision":
+        consulta = consulta.where(Inscripcion.estado == EstadoInscripcion.EN_REVISION)
+    elif filtro.clasificacion_pago == "vencida":
+        consulta = consulta.where(_condicion_estado(EstadoInscripcion.VENCIDA))
     if filtro.estado is not None:
         consulta = consulta.where(_condicion_estado(filtro.estado))
     if filtro.con_captura:
