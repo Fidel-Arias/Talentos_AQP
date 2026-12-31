@@ -11,7 +11,14 @@ import {
 } from '../../lib/formato'
 import { useOferta } from '../inscripciones/api'
 import type { CapturaPago, EstadoInscripcion } from '../inscripciones/tipos'
-import { TEXTO_MEDIO, adminApi, useAnular, useAsignarHorario, usePagoManual } from './api'
+import {
+  TEXTO_MEDIO,
+  adminApi,
+  useAnular,
+  useAsignarHorario,
+  useCompletarInscripcionAdmin,
+  usePagoManual,
+} from './api'
 import { mensajeError } from './errores'
 import type { FranjaAdmin, InscripcionAdmin } from './tipos'
 
@@ -230,6 +237,99 @@ function PagoManualForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
         </p>
       )}
       <Resultado exito={null} error={pagar.error} />
+    </form>
+  )
+}
+
+function CompletarDatosForm({ inscripcion }: { inscripcion: InscripcionAdmin }) {
+  const completar = useCompletarInscripcionAdmin()
+  const [nombres, setNombres] = useState(inscripcion.alumno.nombres ?? '')
+  const [apellidos, setApellidos] = useState(inscripcion.alumno.apellidos ?? '')
+  const [dni, setDni] = useState('')
+  const [fechaNacimiento, setFechaNacimiento] = useState('')
+  const [sexo, setSexo] = useState<'F' | 'M' | ''>('')
+  const [correo, setCorreo] = useState(
+    inscripcion.apoderado.correo.includes('registro-incompleto-')
+      ? ''
+      : inscripcion.apoderado.correo,
+  )
+  const [telefono, setTelefono] = useState(inscripcion.apoderado.telefono ?? '')
+
+  return (
+    <form
+      className="formulario-admin"
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        completar.mutate({
+          id: inscripcion.id,
+          datos: {
+            alumno: {
+              nombres,
+              apellidos,
+              dni: dni || undefined,
+              fecha_nacimiento: fechaNacimiento || undefined,
+              sexo: sexo || undefined,
+            },
+            apoderado:
+              correo || telefono
+                ? {
+                    nombres,
+                    apellidos,
+                    correo: correo || undefined,
+                    telefono: telefono || undefined,
+                  }
+                : undefined,
+          },
+        })
+      }}
+      aria-label="Completar datos del registro"
+    >
+      <h3>Completar datos</h3>
+      <label>
+        Nombres
+        <input value={nombres} onChange={(evento) => setNombres(evento.target.value)} />
+      </label>
+      <label>
+        Apellidos
+        <input value={apellidos} onChange={(evento) => setApellidos(evento.target.value)} />
+      </label>
+      <label>
+        DNI
+        <input
+          inputMode="numeric"
+          maxLength={8}
+          value={dni}
+          onChange={(evento) => setDni(evento.target.value.replace(/\D/g, ''))}
+        />
+      </label>
+      <label>
+        Fecha de nacimiento
+        <input
+          type="date"
+          value={fechaNacimiento}
+          onChange={(evento) => setFechaNacimiento(evento.target.value)}
+        />
+      </label>
+      <label>
+        Sexo
+        <select value={sexo} onChange={(evento) => setSexo(evento.target.value as 'F' | 'M' | '')}>
+          <option value="">Selecciona</option>
+          <option value="F">Mujer</option>
+          <option value="M">Hombre</option>
+        </select>
+      </label>
+      <label>
+        Correo del apoderado
+        <input type="email" value={correo} onChange={(evento) => setCorreo(evento.target.value)} />
+      </label>
+      <label>
+        Celular
+        <input value={telefono} onChange={(evento) => setTelefono(evento.target.value)} />
+      </label>
+      <button type="submit" className="boton" disabled={completar.isPending}>
+        Guardar datos
+      </button>
+      <Resultado exito={completar.isSuccess ? 'Datos guardados.' : null} error={completar.error} />
     </form>
   )
 }
@@ -577,6 +677,12 @@ export default function DetalleInscripcion({
       <section className="detalle-admin__acciones" aria-label="Acciones de inscripción">
         <h3>Acciones</h3>
         <div className="acciones-admin">
+          {(i.alumno.nombres === null ||
+            i.alumno.apellidos === null ||
+            i.alumno.dni_enmascarado === null ||
+            i.apoderado.correo.includes('registro-incompleto-')) && (
+            <CompletarDatosForm inscripcion={i} />
+          )}
           {PAGABLES.includes(i.estado) && <PagoManualForm inscripcion={i} />}
           {CON_HORARIO.includes(i.estado) && (
             <AsignarHorarioForm inscripcion={i} franjas={franjas} />

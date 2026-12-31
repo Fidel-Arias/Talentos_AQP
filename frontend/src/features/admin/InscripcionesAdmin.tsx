@@ -1,15 +1,8 @@
-import { useState, type Dispatch, type SetStateAction } from 'react'
+import { Fragment, useState, type Dispatch, type SetStateAction } from 'react'
 import { guardarArchivo } from '../../lib/archivos'
 import { formatoSoles, hoyEnLima, rangoHoras } from '../../lib/formato'
-import type { EstadoInscripcion } from '../inscripciones/tipos'
-import {
-  adminApi,
-  ESTADOS,
-  TEXTO_MEDIO,
-  useArchivar,
-  useFranjasAdmin,
-  useInscripcionesAdmin,
-} from './api'
+import { useOferta } from '../inscripciones/api'
+import { adminApi, TEXTO_MEDIO, useArchivar, useFranjasAdmin, useInscripcionesAdmin } from './api'
 import DetalleInscripcion from './DetalleInscripcion'
 import NuevaInscripcionAdmin from './NuevaInscripcionAdmin'
 import { mensajeError } from './errores'
@@ -57,11 +50,11 @@ export default function InscripcionesAdmin({
   const archivar = useArchivar()
   const { data, isPending, isError, error, refetch } = useInscripcionesAdmin(filtros)
   const { data: franjas = [] } = useFranjasAdmin()
+  const { data: oferta } = useOferta()
 
   const sedes = [...new Map(franjas.map((f) => [f.sede_id, f.sede])).entries()]
   const franjasDeSede = franjas.filter((f) => !filtros.sede_id || f.sede_id === filtros.sede_id)
   const paginas = data ? Math.max(1, Math.ceil(data.total / data.por_pagina)) : 1
-  const detalle = data?.items.find((i) => i.id === seleccionada)
 
   function filtrar(cambios: Partial<FiltrosInscripciones>) {
     setFiltros((actuales) => ({ ...actuales, ...cambios, pagina: 1 }))
@@ -133,14 +126,24 @@ export default function InscripcionesAdmin({
               ))}
             </select>
           </label>
-          <small className="filtro-nivel-dias">
-            <strong>Nivel</strong>
-            <span>Avanzado: lunes, miércoles y viernes.</span>
-            <span>Básico e intermedio: martes, jueves y sábado.</span>
-          </small>
         </div>
+        <label className="filtro-nivel">
+          Nivel
+          <select
+            aria-label="Nivel"
+            value={filtros.nivel_id ?? ''}
+            onChange={(e) => filtrar({ nivel_id: Number(e.target.value) || undefined })}
+          >
+            <option value="">Todos</option>
+            {(oferta?.niveles ?? []).map((nivel) => (
+              <option key={nivel.id} value={nivel.id}>
+                {nivel.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="filtro-franja">
-          Franja
+          Horario
           <select
             value={filtros.franja_id ?? ''}
             onChange={(e) => filtrar({ franja_id: Number(e.target.value) || undefined })}
@@ -153,20 +156,23 @@ export default function InscripcionesAdmin({
             ))}
           </select>
         </label>
-        <label className="filtro-estado">
-          Estado
+        <label className="filtro-clasificacion">
+          Estado de inscripción
           <select
-            value={filtros.estado ?? ''}
+            aria-label="Estado de inscripción"
+            value={filtros.clasificacion_pago ?? ''}
             onChange={(e) =>
-              filtrar({ estado: (e.target.value || undefined) as EstadoInscripcion | undefined })
+              filtrar({
+                clasificacion_pago: (e.target.value ||
+                  undefined) as FiltrosInscripciones['clasificacion_pago'],
+              })
             }
           >
             <option value="">Todos</option>
-            {ESTADOS.map((estado) => (
-              <option key={estado.valor} value={estado.valor}>
-                {estado.texto}
-              </option>
-            ))}
+            <option value="en_revision">En revisión</option>
+            <option value="pagado_sin_uniforme">Pagado: matrícula y plan</option>
+            <option value="pagado_con_uniforme">Pagado: matrícula, plan y uniforme</option>
+            <option value="vencida">Caducado / reserva vencida</option>
           </select>
         </label>
         <label className="casilla filtro-captura">
@@ -254,81 +260,90 @@ export default function InscripcionesAdmin({
               </thead>
               <tbody>
                 {data.items.map((i) => (
-                  <tr key={i.id} aria-selected={i.id === seleccionada}>
-                    <td>{i.codigo}</td>
-                    <td>
-                      {i.alumno.nombres} {i.alumno.apellidos}
-                    </td>
-                    <td>
-                      {i.apoderado.nombres} {i.apoderado.apellidos}
-                      {i.apoderado.telefono && <small> · {i.apoderado.telefono}</small>}
-                    </td>
-                    <td>
-                      {i.sede} · {rangoHoras(i.hora_inicio, i.hora_fin)}
-                    </td>
-                    <td>{i.nivel ?? '—'}</td>
-                    <td>{conceptosPago(i)}</td>
-                    <td>
-                      <Pago inscripcion={i} />
-                      {i.capturas.length > 0 && !i.pago && (
-                        <>
-                          <br />
-                          <strong className="chip chip-pendiente">📎 Captura</strong>
-                        </>
-                      )}
-                      {i.pagos_por_devolver.length > 0 && (
-                        <>
-                          <br />
-                          <strong className="chip chip-pendiente">Pago por revisar</strong>
-                        </>
-                      )}
-                    </td>
-                    <td>{formatoSoles(i.monto_total_centimos)}</td>
-                    <td>
-                      <div className="acciones-tabla">
-                        <button
-                          type="button"
-                          className="enlace"
-                          onClick={() => setSeleccionada(i.id === seleccionada ? null : i.id)}
-                          aria-label={`Ver ${i.codigo}`}
-                        >
-                          {i.id === seleccionada
-                            ? 'Cerrar'
-                            : i.estado === 'matriculada'
-                              ? 'Ver matrícula'
-                              : 'Ver'}
-                        </button>
-                        {(i.estado === 'pendiente_pago' || i.estado === 'vencida') &&
-                          !i.pago &&
-                          i.pagos_por_devolver.length === 0 &&
-                          i.capturas.length === 0 && (
-                            <button
-                              type="button"
-                              className="enlace"
-                              disabled={archivar.isPending}
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    `¿Quitar ${i.codigo} del historial habitual? El registro se conservará como anulado.`,
-                                  )
-                                ) {
-                                  archivar.mutate({
-                                    id: i.id,
-                                    motivo:
-                                      i.estado === 'vencida'
-                                        ? 'reserva_vencida'
-                                        : 'matricula_duplicada',
-                                  })
-                                }
-                              }}
-                              aria-label={`Quitar ${i.codigo} del historial`}
-                            >
-                              Quitar
-                            </button>
-                          )}
-                      </div>
-                    </td>
-                  </tr>
+                  <Fragment key={i.id}>
+                    <tr aria-selected={i.id === seleccionada}>
+                      <td>{i.codigo}</td>
+                      <td>
+                        {i.alumno.nombres} {i.alumno.apellidos}
+                      </td>
+                      <td>
+                        {i.apoderado.nombres} {i.apoderado.apellidos}
+                        {i.apoderado.telefono && <small> · {i.apoderado.telefono}</small>}
+                      </td>
+                      <td>
+                        {i.sede} · {rangoHoras(i.hora_inicio, i.hora_fin)}
+                      </td>
+                      <td>{i.nivel ?? '—'}</td>
+                      <td>{conceptosPago(i)}</td>
+                      <td>
+                        <Pago inscripcion={i} />
+                        {i.capturas.length > 0 && !i.pago && (
+                          <>
+                            <br />
+                            <strong className="chip chip-pendiente">📎 Captura</strong>
+                          </>
+                        )}
+                        {i.pagos_por_devolver.length > 0 && (
+                          <>
+                            <br />
+                            <strong className="chip chip-pendiente">Pago por revisar</strong>
+                          </>
+                        )}
+                      </td>
+                      <td>{formatoSoles(i.monto_total_centimos)}</td>
+                      <td>
+                        <div className="acciones-tabla">
+                          <button
+                            type="button"
+                            className="enlace"
+                            onClick={() => setSeleccionada(i.id === seleccionada ? null : i.id)}
+                            aria-label={`Ver ${i.codigo}`}
+                          >
+                            {i.id === seleccionada
+                              ? 'Cerrar'
+                              : i.estado === 'matriculada'
+                                ? 'Ver matrícula'
+                                : 'Ver'}
+                          </button>
+                          {(i.estado === 'pendiente_pago' || i.estado === 'vencida') &&
+                            !i.pago &&
+                            i.pagos_por_devolver.length === 0 &&
+                            i.capturas.length === 0 && (
+                              <button
+                                type="button"
+                                className="enlace"
+                                disabled={archivar.isPending}
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      `¿Quitar ${i.codigo} del historial habitual? El registro se conservará como anulado.`,
+                                    )
+                                  ) {
+                                    archivar.mutate({
+                                      id: i.id,
+                                      motivo:
+                                        i.estado === 'vencida'
+                                          ? 'reserva_vencida'
+                                          : 'matricula_duplicada',
+                                    })
+                                  }
+                                }}
+                                aria-label={`Quitar ${i.codigo} del historial`}
+                              >
+                                Quitar
+                              </button>
+                            )}
+                        </div>
+                      </td>
+                    </tr>
+                    {i.id === seleccionada && (
+                      <tr className="fila-detalle-admin">
+                        <td colSpan={9}>
+                          <DetalleInscripcion inscripcion={i} franjas={franjas} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -356,7 +371,6 @@ export default function InscripcionesAdmin({
           </div>
         </>
       )}
-      {detalle && <DetalleInscripcion key={detalle.id} inscripcion={detalle} franjas={franjas} />}
     </>
   )
 }

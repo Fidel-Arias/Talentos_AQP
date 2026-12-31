@@ -385,13 +385,19 @@ describe('Inscripciones', () => {
     expect(screen.getAllByText('Rosa Quispe')).toHaveLength(2)
 
     fireEvent.change(screen.getByLabelText('Sede'), { target: { value: '2' } })
-    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'vencida' } })
+    fireEvent.change(screen.getByLabelText('Estado de inscripción'), {
+      target: { value: 'vencida' },
+    })
 
     await vi.waitFor(() =>
-      expect(listar).toHaveBeenLastCalledWith({ pagina: 1, sede_id: 2, estado: 'vencida' }),
+      expect(listar).toHaveBeenLastCalledWith({
+        pagina: 1,
+        sede_id: 2,
+        clasificacion_pago: 'vencida',
+      }),
     )
     // Solo las franjas de la sede elegida.
-    const opciones = within(screen.getByLabelText('Franja')).getAllByRole('option')
+    const opciones = within(screen.getByLabelText('Horario')).getAllByRole('option')
     expect(opciones.map((o) => o.textContent)).toEqual([
       'Todas',
       'Cayma · 08:00–09:30 · Señoritas 13–17',

@@ -44,13 +44,7 @@ class Alumno(IdMixin, Base):
     __tablename__ = "alumnos"
     __table_args__ = (
         CheckConstraint(f"dni ~ '{PATRON_DNI}'", name="dni"),
-        CheckConstraint(f"sexo IN ({en_sql(Sexo)})", name="sexo"),
-        # Mientras no se anonimice (Ley 29733, §7.2), los datos personales son obligatorios.
-        CheckConstraint(
-            "anonimizado_en IS NOT NULL OR (nombres IS NOT NULL AND apellidos IS NOT NULL"
-            " AND dni IS NOT NULL AND fecha_nacimiento IS NOT NULL)",
-            name="datos_personales",
-        ),
+        CheckConstraint(f"sexo IS NULL OR sexo IN ({en_sql(Sexo)})", name="sexo"),
     )
 
     apoderado_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("usuarios.id"), index=True)
@@ -58,7 +52,7 @@ class Alumno(IdMixin, Base):
     apellidos: Mapped[str | None] = mapped_column(String(100))
     dni: Mapped[str | None] = mapped_column(CHAR(8), unique=True)
     fecha_nacimiento: Mapped[date | None] = mapped_column(Date)
-    sexo: Mapped[str] = mapped_column(CHAR(1))
+    sexo: Mapped[str | None] = mapped_column(CHAR(1))
     anonimizado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -162,7 +156,9 @@ class Inscripcion(IdMixin, Base):
     # Nivel vigente: del examen, heredado del periodo anterior o por un cambio aprobado.
     nivel_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("niveles.id"))
     es_renovacion: Mapped[bool] = mapped_column(Boolean, server_default=false())
-    consentimiento_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("consentimientos.id"))
+    consentimiento_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("consentimientos.id")
+    )
     plan: Mapped[str] = mapped_column(String(10))
     # Foto del precio al inscribirse: si cambia la tarifa, lo cobrado no cambia.
     monto_matricula_centimos: Mapped[int] = mapped_column(Integer)
