@@ -1,6 +1,13 @@
 // Contrato de /api/v1/inscripciones/admin (VG-11). Sale de backend/app/modules/inscripciones/
 // schemas.py (sección "Panel admin"). Montos en céntimos y horas "HH:MM" de Lima.
-import type { EstadoInscripcion, Inscripcion, NuevaInscripcion } from '../inscripciones/tipos'
+import type {
+  EstadoInscripcion,
+  Inscripcion,
+  Sexo,
+  TallaUniforme,
+  Plan,
+  Parentesco,
+} from '../inscripciones/tipos'
 
 // 'transferencia' sigue en los pagos históricos y en el comprobante; el panel ya no la registra.
 export type MedioManual = 'yape_directo' | 'transferencia' | 'efectivo' | 'plin'
@@ -39,6 +46,8 @@ export interface PaginaInscripciones {
 export interface FiltrosInscripciones {
   sede_id?: number
   franja_id?: number
+  nivel_id?: number
+  clasificacion_pago?: 'en_revision' | 'pagado_sin_uniforme' | 'pagado_con_uniforme' | 'vencida'
   estado?: EstadoInscripcion
   /** Con captura del pago subida y sin pago registrado (cambio C-17). */
   con_captura?: boolean
@@ -60,19 +69,52 @@ export interface CapturasPendientes {
 }
 
 export interface CuentaApoderadoNueva {
-  nombres: string
-  apellidos: string
-  correo: string
-  telefono: string
-  contrasena: string
+  nombres?: string
+  apellidos?: string
+  correo?: string
+  telefono?: string
+  contrasena?: string
+}
+
+export interface AlumnoAdminNuevo {
+  nombres?: string
+  apellidos?: string
+  dni?: string
+  fecha_nacimiento?: string
+  sexo?: Sexo
+}
+
+export interface InscripcionAdminNueva {
+  alumno: AlumnoAdminNuevo
+  franja_id: number
+  nivel_id: number
+  plan: Plan
+  talla_uniforme: TallaUniforme | null
+  consentimiento?: {
+    parentesco: Parentesco
+    declara_representacion: true
+    version: string
+  }
 }
 
 export interface InscripcionAdminEntrada {
-  apoderado: CuentaApoderadoNueva
-  inscripcion: NuevaInscripcion
+  apoderado?: CuentaApoderadoNueva
+  inscripcion: InscripcionAdminNueva
   resultado: 'pagada' | 'anulada'
   pago?: PagoManual
   motivo_anulacion?: string
+  incompleta?: boolean
+}
+
+export interface CompletarInscripcionAdmin {
+  alumno: AlumnoAdminNuevo
+  apoderado?: {
+    nombres?: string
+    apellidos?: string
+    correo?: string
+    telefono?: string
+    contrasena?: string
+  }
 }
 
 export interface Tarifa {

@@ -7,6 +7,7 @@ import type {
   CambioPeriodo,
   Cancha,
   CapturasPendientes,
+  CompletarInscripcionAdmin,
   CategoriaEntrada,
   FiltrosInscripciones,
   FranjaAdmin,
@@ -37,6 +38,8 @@ function consulta(filtros: FiltrosInscripciones & { incluir_dni?: boolean }): st
 export const adminApi = {
   crearInscripcion: (datos: InscripcionAdminEntrada) =>
     apiPost<InscripcionAdmin>(`${BASE}/inscripciones`, datos),
+  completarInscripcion: (id: number, datos: CompletarInscripcionAdmin) =>
+    apiPatch<InscripcionAdmin>(`${BASE}/inscripciones/${id}/datos`, datos),
   listarInscripciones: (filtros: FiltrosInscripciones) =>
     apiGet<PaginaInscripciones>(`${BASE}/inscripciones${consulta(filtros)}`),
   exportarExcel: (filtros: FiltrosInscripciones, incluirDni: boolean) =>
@@ -120,6 +123,17 @@ export function useCrearInscripcionAdmin() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: claves.inscripciones })
       void queryClient.invalidateQueries({ queryKey: ['oferta'] })
+    },
+  })
+}
+
+export function useCompletarInscripcionAdmin() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: CompletarInscripcionAdmin }) =>
+      adminApi.completarInscripcion(id, datos),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: claves.inscripciones })
     },
   })
 }
